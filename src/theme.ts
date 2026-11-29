@@ -50,4 +50,5 @@ export const stackScreenOptions = {
   headerTitleStyle: { fontFamily: fonts.bold, color: colors.ink },
   headerTintColor: colors.ink,
   headerBackButtonDisplayMode: "minimal",
+  headerShown: false,
 } as const;

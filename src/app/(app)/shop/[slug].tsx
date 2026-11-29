@@ -23,6 +23,7 @@ import {
   TextInput,
   View,
 } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 const ORANGE = colors.orange;
 const THUMB_SIZE = 56;
@@ -49,6 +50,7 @@ const TABS: { key: TabKey; label: string }[] = [
 
 export default function Shop() {
   const { slug } = useLocalSearchParams<{ slug: string }>();
+  const insets = useSafeAreaInsets();
   const now = useNow();
   const cart = useCart();
   const data = useQuery(api.catalog.shopBySlug, { slug });
@@ -423,7 +425,7 @@ export default function Shop() {
       />
       <ScrollView
         style={styles.container}
-        contentContainerStyle={styles.contentContainer}
+        contentContainerStyle={[styles.contentContainer, { paddingBottom: space.lg + insets.bottom }]}
         keyboardShouldPersistTaps="handled">
         <View style={styles.shopHeader}>
           {shop.imageUrl ? (

@@ -13,6 +13,7 @@ import { router } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import {
   Animated,
+  Image,
   BackHandler,
   Easing,
   Platform,
@@ -29,6 +30,9 @@ const ORANGE = "#F26A1B";
 
 const SEARCH_WORDS = ["طعام", "بقالة", "وجبات خفيفة", "المزيد"];
 
+// Small promotional tags on the category tiles, like the ones in the reference design.
+// Purely presentational: categories without an entry simply render without a badge.
+
 export default function Home() {
   const categories = useQuery(api.catalog.categories);
   const addresses = useQuery(api.addresses.mine);
@@ -38,7 +42,7 @@ export default function Home() {
   const [promoOpen, setPromoOpen] = useState(false);
   const [promoProgress] = useState(() => new Animated.Value(0));
   const [placeholder, setPlaceholder] = useState(`ابحث عن ${SEARCH_WORDS[0]}`);
-  const { width, isWebPhone } = useResponsive();
+  const { width } = useResponsive();
   const bannerWidth = Math.min(width, 480) - space.lg * 2 - 24;
 
   // Get the default address or first address
@@ -127,24 +131,44 @@ export default function Home() {
     return () => sub.remove();
   }, [promoOpen, closePromo]);
 
-  // Categories come straight from the catalog, so the row always matches the DB (and its order).
+  // Categories come straight from the catalog, so the grid always matches the DB (and its order).
   const sections = categories ?? [];
 
   return (
     <View style={styles.screen}>
-        <ScrollView
-          contentContainerStyle={[styles.list, Platform.OS === "web" && styles.listWeb]}
-          showsVerticalScrollIndicator={false}
-          scrollEnabled={true}>
-        {/* Full-bleed orange header with search and the wavy bottom edge */}
-        <View style={styles.orangeHeader}>
+      <ScrollView
+        contentContainerStyle={[styles.list, Platform.OS === "web" && styles.listWeb]}
+        showsVerticalScrollIndicator={false}
+        scrollEnabled={true}>
+        {/* Full-bleed orange header with the doodles, location, search and the wavy bottom edge */}
+        <View style={[styles.orangeHeader, { paddingTop: Platform.OS === "web" ? 16 : Math.max(4, insets.top - 4) }]}>
+          {/* Top header icons: hamburger, grocery cart, flowers — big and clear, in background. */}
+          <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+            <Image
+              source={{ uri: "https://img.icons8.com/quill/100/hamburger.png" }}
+              style={[styles.doodle, styles.doodlePad, { width: 72, height: 72, tintColor: "#141414", opacity: 0.4 }]}
+            />
+            <Ionicons
+              name="cart-outline"
+              size={64}
+              color="#141414"
+              style={[styles.doodle, styles.doodleGift, { opacity: 0.4 }]}
+            />
+            <Ionicons
+              name="flower-outline"
+              size={64}
+              color="#141414"
+              style={[styles.doodle, styles.doodleSparkle, { opacity: 0.4 }]}
+            />
+          </View>
+
           {/* Delivery location */}
           <Pressable
             style={styles.deliveryLocation}
             accessibilityRole="button"
             accessibilityLabel="تغيير موقع التوصيل"
             onPress={() => router.push({ pathname: "/select-location", params: { from: "/" } })}>
-            {!hasSavedLocation && <AppText style={styles.deliveryLocationLabel}>التوصيل إلى</AppText>}
+            <AppText style={styles.deliveryLocationLabel}>التوصيل إلى</AppText>
             <AppText
               style={[
                 styles.deliveryLocationValue,
@@ -155,14 +179,10 @@ export default function Home() {
                 ? `${defaultAddress.zoneName}${defaultAddress.street ? `، ${defaultAddress.street}` : ""}${defaultAddress.landmark ? `، ${defaultAddress.landmark}` : ""}`
                 : "حدد موقعك"}
             </AppText>
-            <Ionicons name="chevron-down" size={20} color="#fff" />
+            <Ionicons name="chevron-down" size={18} color="#fff" />
           </Pressable>
-          <View
-            style={[
-              styles.search,
-              searchFocused && styles.searchFocused,
-              isWebPhone ? styles.searchWebPhone : { marginTop: insets.top + space.sm },
-            ]}>
+
+          <View style={[styles.search, searchFocused && styles.searchFocused]}>
             <Ionicons name="search" size={20} color="#333" />
             <TextInput
               accessibilityLabel="ابحث عن الطعام"
@@ -184,42 +204,42 @@ export default function Home() {
               height="100%"
               viewBox="0 0 375 40"
               preserveAspectRatio="none"
-              style={styles.svgWave}
-            >
+              style={styles.svgWave}>
               <Path
-                d="M 0 18 C 20.8 6, 41.7 6, 62.5 18 C 83.3 30, 104.2 30, 125 18 C 145.8 6, 166.7 6, 187.5 18 C 208.3 30, 229.2 30, 250 18 C 270.8 6, 291.7 6, 312.5 18 C 333.3 30, 354.2 30, 375 18 L 375 40 L 0 40 Z"
+                d="M 0 18 C 20.8 14, 41.7 14, 62.5 18 C 83.3 22, 104.2 22, 125 18 C 145.8 14, 166.7 14, 187.5 18 C 208.3 22, 229.2 22, 250 18 C 270.8 14, 291.7 14, 312.5 18 C 333.3 22, 354.2 22, 375 18 L 375 40 L 0 40 Z"
                 fill="#fff"
               />
             </Svg>
           </View>
         </View>
 
-        {/* Order sections — up to two rows (5) of category shortcuts, read right-to-left. */}
+        {/* Category grid — four shortcuts per row, two rows, read right-to-left. */}
         {sections.length > 0 ? (
           <>
             <View style={styles.quickLinks}>
-            {sections.slice(0, 5).map((c, index) => {
-              const isBig = index < 2;
-              return (
-                <Pressable
-                  key={c._id}
-                  accessibilityRole="button"
-                  accessibilityLabel={c.name}
-                  style={[styles.quickLink, isBig ? styles.quickLinkBig : styles.quickLinkSmall]}
-                  onPress={() => router.push({ pathname: "/category/[slug]", params: { slug: c.slug ?? c._id } })}>
-                  <View style={[styles.quickLinkTile, isBig && styles.quickLinkTileBig, { backgroundColor: c.tint }]}>
-                    <AppText style={[styles.quickLinkLabel, isBig && styles.quickLinkLabelBig]} numberOfLines={1}>
-                      {c.name}
-                    </AppText>
-                    <View style={[styles.quickLinkArt, isBig && styles.quickLinkArtBig]}>
-                      <CategoryArt name={c.name} emoji={c.emoji} size={isBig ? 92 : 52} />
+               {sections.slice(0, 8).map((c) => {
+                 return (
+                   <Pressable
+                    key={c._id}
+                    accessibilityRole="button"
+                    accessibilityLabel={c.name}
+                    style={styles.quickLink}
+                    onPress={() =>
+                      router.push({ pathname: "/category/[slug]", params: { slug: c.slug ?? c._id } })
+                    }>
+                     <View style={styles.quickLinkTile}>
+                       <View style={styles.quickLinkArt}>
+                         <CategoryArt name={c.name} emoji={c.emoji} size={52} />
+                       </View>
+                      <AppText style={styles.quickLinkLabel} numberOfLines={2}>
+                        {c.name}
+                      </AppText>
                     </View>
-                  </View>
-                </Pressable>
-              );
-            })}
+                  </Pressable>
+                );
+              })}
             </View>
-            {sections.length > 5 ? (
+            {sections.length > 8 ? (
               <View style={styles.sectionsHeader}>
                 <Pressable
                   accessibilityRole="button"
@@ -233,6 +253,19 @@ export default function Home() {
             ) : null}
           </>
         ) : null}
+
+        {/* Section title above the promo banners. */}
+        <View style={styles.sectionHeader}>
+          <AppText style={styles.sectionTitle}>استخدم ووفر</AppText>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="عرض كل العروض"
+            style={styles.sectionLink}
+            onPress={() => router.navigate("/categories")}>
+            <AppText style={styles.sectionLinkText}>عرض الكل</AppText>
+            <Ionicons name="chevron-back" size={14} color={ORANGE} />
+          </Pressable>
+        </View>
 
         {/* Promo banners: one card at a time, each sliding off to the right as the next arrives. */}
         <View style={styles.bannerWrap}>
@@ -289,7 +322,10 @@ export default function Home() {
 
       {/* Pinned free-delivery ticker glued above the tab bar footer. Tapping it grows the promo sheet upwards. */}
       <Pressable
-        style={styles.ticker}
+        style={[
+          styles.ticker,
+          { paddingBottom: insets.bottom + (Platform.OS === "ios" ? 16 : Platform.OS === "web" ? 8 : 12) },
+        ]}
         accessibilityRole="button"
         accessibilityState={{ expanded: promoOpen }}
         onPress={promoOpen ? closePromo : openPromo}>
@@ -360,7 +396,6 @@ export default function Home() {
           </Animated.View>
         </View>
       ) : null}
-
     </View>
   );
 }
@@ -372,14 +407,54 @@ const styles = StyleSheet.create({
   list: { paddingBottom: 94 },
   listWeb: { paddingBottom: 78 },
   // Header
-  orangeHeader: {
+orangeHeader: {
     backgroundColor: ORANGE,
-    // Room for the wave band so the content never sits inside it (kept tight on purpose).
-    paddingTop: space.xl,
-    paddingBottom: 22,
-    gap: space.md,
+    paddingBottom: 10,
+    gap: space.xs,
     paddingHorizontal: space.lg,
     overflow: "visible",
+  },
+  doodle: { position: "absolute" },
+  doodleGift: { top: -16, right: 92, transform: [{ rotate: "-12deg" }] },
+  doodlePad: { top: -12, right: 4, transform: [{ rotate: "8deg" }] },
+  doodleSparkle: { top: 4, left: 74 },
+  doodleSlice: { top: 34, left: 18, transform: [{ rotate: "12deg" }] },
+   // Header icons row
+   headerIconsRow: {
+     flexDirection: "row",
+     alignItems: "center",
+     justifyContent: "space-around",
+     paddingVertical: space.xs,
+     marginBottom: space.xs,
+   },
+  // reserves the left edge, so the row keeps room on both sides and stays centered.
+deliveryLocation: {
+      minHeight: 36,
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "flex-start",
+      gap: space.xs,
+      paddingLeft: space.md,
+    },
+  deliveryLocationLabel: {
+    color: "#fff",
+    fontFamily: fonts.semibold,
+    fontSize: 15,
+    lineHeight: 22,
+    opacity: 0.95,
+  },
+  deliveryLocationValue: {
+    color: "#fff",
+    fontFamily: fonts.black,
+    fontSize: 19,
+    lineHeight: 26,
+    flexShrink: 1,
+  },
+  deliveryLocationSaved: {
+    opacity: 1,
+  },
+  deliveryLocationEmpty: {
+    opacity: 0.85,
   },
   search: {
     minHeight: 50,
@@ -389,36 +464,10 @@ const styles = StyleSheet.create({
     borderRadius: radius.pill,
     backgroundColor: "#fff",
     paddingHorizontal: space.lg,
+    marginBottom: 8,
   },
-  searchWebPhone: { marginTop: space.md },
   searchFocused: { borderWidth: 2, borderColor: "#141414" },
   searchInput: { flex: 1, minHeight: 46, fontFamily: fonts.medium, fontSize: 15, color: "#000", textAlign: "right" },
-  // Delivery location above search
-  deliveryLocation: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: space.xs,
-    marginBottom: space.xs,
-  },
-  deliveryLocationLabel: {
-    color: "#fff",
-    fontFamily: fonts.bold,
-    fontSize: 16,
-    lineHeight: 22,
-  },
-  deliveryLocationValue: {
-    color: "#fff",
-    fontFamily: fonts.bold,
-    fontSize: 20,
-    lineHeight: 28,
-    flexShrink: 1,
-  },
-  deliveryLocationSaved: {
-    opacity: 1,
-  },
-  deliveryLocationEmpty: {
-    opacity: 0.8,
-  },
   svgWaveWrapper: {
     position: "absolute",
     bottom: -1,
@@ -430,7 +479,7 @@ const styles = StyleSheet.create({
     width: "100%",
     height: "100%",
   },
-  // Order sections — quick category shortcuts above the offers.
+  // Category grid — quick category shortcuts above the offers.
   // The app is RTL (dir="rtl" / forcesRTL), so a plain "row" already starts at the right edge.
   sectionsHeader: {
     alignItems: "center",
@@ -456,56 +505,75 @@ const styles = StyleSheet.create({
   quickLinks: {
     flexDirection: "row",
     flexWrap: "wrap",
-    alignItems: "flex-start",
+    alignItems: "stretch",
     rowGap: space.sm,
     marginTop: space.lg,
     marginBottom: space.xs,
-    paddingHorizontal: space.lg,
+    paddingHorizontal: space.md,
   },
-  // First two tiles span two columns (big); the rest sit three per row.
-  quickLink: { alignItems: "center", paddingHorizontal: 4 },
-  quickLinkBig: { width: "50%" },
-  quickLinkSmall: { width: "33.333%" },
+  quickLink: { width: "25%", paddingHorizontal: 4 },
   quickLinkTile: {
-    width: "100%",
-    maxWidth: "100%",
+     height: 84,
     alignItems: "center",
-    justifyContent: "center",
-    gap: 6,
-    paddingTop: 14,
-    paddingBottom: 12,
+    justifyContent: "space-between",
+    gap: 2,
+    paddingTop: 12,
+    paddingBottom: 6,
     paddingHorizontal: 4,
-    borderRadius: radius.md,
-    backgroundColor: "#F7F2EA",
+    borderRadius: 18,
+    backgroundColor: "#F8F1E7",
     shadowColor: "#000",
-    shadowOpacity: 0.08,
-    shadowRadius: 6,
-    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.06,
+    shadowRadius: 5,
+    shadowOffset: { width: 0, height: 2 },
     elevation: 2,
   },
-  quickLinkTileBig: {
-    maxWidth: "100%",
-    paddingTop: 14,
-    paddingBottom: 14,
-    paddingHorizontal: 14,
-    gap: 8,
+  quickLinkBadge: {
+    position: "absolute",
+    top: 5,
+    right: 5,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 2,
+    backgroundColor: "#141414",
+    borderRadius: 6,
+    paddingHorizontal: 5,
+    paddingVertical: 2,
+  },
+  quickLinkBadgeText: {
+    color: "#fff",
+    fontFamily: fonts.bold,
+    fontSize: 9,
+    lineHeight: 13,
+  },
+  quickLinkBadgeRocket: { fontSize: 9, lineHeight: 13 },
+  quickLinkArt: {
+    alignItems: "center",
+    justifyContent: "center",
+    height: 44,
   },
   quickLinkLabel: {
     color: "#48240C",
-    fontWeight: "800",
-    fontSize: 15,
-    lineHeight: 20,
-    textAlign: "right",
-    alignSelf: "flex-start",
+    fontFamily: fonts.bold,
+    fontSize: 13,
+    lineHeight: 16,
+    textAlign: "center",
     width: "100%",
   },
-  quickLinkLabelBig: { fontSize: 19, lineHeight: 24, textAlign: "right", alignSelf: "flex-start", width: "100%" },
-  // Scale the art up via transform so the tile (section) size stays the same.
-  // Big tiles put the (larger) art on the left; the rest stay centered.
-  quickLinkArt: { alignItems: "center", transform: [{ translateX: -14 }, { scale: 1.5 }] },
-  quickLinkArtBig: { transform: [{ translateX: -14 }, { scale: 1.32 }] },
+  // Section title above the promo carousel.
+  sectionHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: space.lg,
+    marginTop: space.lg,
+    marginBottom: space.sm,
+  },
+  sectionTitle: { color: "#1F1A17", fontFamily: fonts.black, fontSize: 21, lineHeight: 28 },
+  sectionLink: { flexDirection: "row", alignItems: "center", gap: 2 },
+  sectionLinkText: { color: ORANGE, fontFamily: fonts.bold, fontSize: 13 },
   // Banner carousel: the track is wider than a card so the neighbouring offers peek in at the edges.
-  bannerWrap: { marginTop: space.sm, alignItems: "center" },
+  bannerWrap: { marginTop: space.xs, alignItems: "center" },
   banner: {
     borderRadius: radius.lg,
     overflow: "hidden",
@@ -536,9 +604,6 @@ const styles = StyleSheet.create({
   welcomeTextBlock: { gap: 2, alignItems: "flex-start" },
   welcomeTitle: { fontWeight: "800", fontSize: 18 },
   welcomeText: { color: "#5F564F", fontSize: 13 },
-  // Sections
-  sectionHeader: { paddingHorizontal: space.lg, marginTop: space.md, marginBottom: space.lg },
-  useSaveTitle: { fontWeight: "900" },
   // Pinned ticker above the tab bar
   ticker: {
     position: "absolute",
@@ -564,7 +629,6 @@ const styles = StyleSheet.create({
   tickerChip: { backgroundColor: "#311419", borderRadius: 6, paddingHorizontal: 10, paddingVertical: 4 },
   tickerChipText: { color: "#ffff00", fontWeight: "800", fontSize: 16 },
   tickerText: { color: "#fff", fontWeight: "700", fontSize: 15, lineHeight: 22, flexShrink: 1 },
-  tickerSpacer: { flex: 1 },
   // Free-delivery sheet that grows out of the ticker
   promoLayer: { position: "absolute", top: 0, left: 0, right: 0, bottom: 0 },
   promoScrim: { position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: "#141414" },

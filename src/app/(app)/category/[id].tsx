@@ -9,6 +9,7 @@ import { useQuery } from "convex/react";
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { useMemo, useState } from "react";
 import { ActivityIndicator, FlatList, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 const webNoOutline: object = Platform.OS === "web" ? { outlineStyle: "none" } : {};
 
@@ -17,6 +18,7 @@ export default function CategoryShops() {
   // resolve fine server-side (resolveCategory accepts a slug or a row id).
   const { id } = useLocalSearchParams<{ id: string }>();
   const slugParam = Array.isArray(id) ? id[0] : id;
+  const insets = useSafeAreaInsets();
   const now = useNow();
   // "skip" until the route param exists — guards against template paths landing
   // without params on web, which previously sent {} and errored server-side.
@@ -55,7 +57,9 @@ export default function CategoryShops() {
         behavior={Platform.OS === "ios" ? "padding" : "height"}
         keyboardVerticalOffset={Platform.OS === "ios" ? 0 : 100}
       >
-        <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
+        <ScrollView
+          contentContainerStyle={[styles.scrollContent, { paddingBottom: space.lg + insets.bottom }]}
+          keyboardShouldPersistTaps="handled">
           <View style={styles.searchWrapper}>
             <View style={[styles.search, searchFocused && styles.searchFocused]}>
               <Ionicons name="search" size={20} color={colors.muted} />

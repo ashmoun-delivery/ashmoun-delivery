@@ -4,6 +4,7 @@ import { colors, radius, space } from "@/theme";
 import { router, Stack, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useRef } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { returnToOrigin } from "@/lib/navigation";
 import { api } from "@/convex/_generated/api";
 import { useQuery } from "convex/react";
@@ -13,6 +14,7 @@ import { useQuery } from "convex/react";
 // to the caller (checkout, home, ...) automatically.
 export default function SelectLocation() {
   const { from, addressId } = useLocalSearchParams<{ from?: string; addressId?: string }>();
+  const insets = useSafeAreaInsets();
   const openedAt = useRef(0);
   const picked = useLocationPicker((s) => s.picked);
   const addresses = useQuery(api.addresses.mine);
@@ -66,7 +68,7 @@ export default function SelectLocation() {
   );
 
   return (
-    <ScrollView contentContainerStyle={styles.screen}>
+    <ScrollView contentContainerStyle={[styles.screen, { paddingBottom: space.xl + insets.bottom }]}>
       <Stack.Screen options={{ title: "تحديد الموقع", headerTransparent: false }} />
 
       <AppText variant="subtitle" tone="muted">

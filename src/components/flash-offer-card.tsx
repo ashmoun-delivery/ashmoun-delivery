@@ -5,7 +5,6 @@ import { useEffect, useState } from "react";
 import { Animated, Easing, Platform, StyleSheet, View } from "react-native";
 
 const ORANGE = "#F26A1B";
-const LIME = "#E4F222";
 
 // The native driver has no web counterpart; looping on the JS driver keeps the browser quiet.
 const USE_NATIVE_DRIVER = Platform.OS !== "web";
@@ -107,6 +106,19 @@ export function FlashOfferCard({ width }: { width: number }) {
 
   return (
     <View style={[styles.card, { width }]}>
+      {/* The app is RTL, so the text block comes first and the art sits on the left. */}
+      <View style={styles.textBlock}>
+        <View style={styles.kicker}>
+          <AppText style={styles.kickerText}>أشمون مارت</AppText>
+        </View>
+        <AppText style={styles.text}>عروض</AppText>
+        <AppText style={styles.text}>يوم الاثنين</AppText>
+        <Animated.View style={[styles.chip, { transform: [{ scale: chipScale }] }]}>
+          <AppText style={styles.chipText}>حتى 50%</AppText>
+        </Animated.View>
+        <AppText style={styles.note}>* تُطبَّق الشروط والأحكام</AppText>
+      </View>
+
       <View style={styles.food}>
         <Animated.View
           style={[styles.foodInner, { transform: [{ translateY: foodLift }, { rotate: foodTilt }] }]}>
@@ -117,16 +129,6 @@ export function FlashOfferCard({ width }: { width: number }) {
           style={[styles.badge, { transform: [{ rotate: badgeRotate }, { scale: badgeScale }] }]}>
           <AppText style={styles.badgeText}>🕒 FLASH SALE</AppText>
         </Animated.View>
-      </View>
-
-      <View style={styles.textBlock}>
-        <AppText style={styles.text}>عروض</AppText>
-        <AppText style={styles.text}>يوم الاثنين</AppText>
-        <Animated.View style={[styles.chip, { transform: [{ scale: chipScale }] }]}>
-          <AppText style={styles.chipText}>خصم</AppText>
-        </Animated.View>
-        <AppText style={styles.text}>حتى 50%</AppText>
-        <AppText style={styles.note}>* تُطبَّق الشروط والأحكام</AppText>
       </View>
 
       {/* Decorative light pass, drawn above the card content. Three strips soften its edges
@@ -147,7 +149,7 @@ export function FlashOfferCard({ width }: { width: number }) {
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: ORANGE,
+    backgroundColor: "#FFF6EC",
     borderRadius: radius.lg,
     overflow: "hidden",
     minHeight: 170,
@@ -156,7 +158,7 @@ const styles = StyleSheet.create({
   },
   food: {
     flex: 1,
-    backgroundColor: "#F3EDE3",
+    backgroundColor: "#F3E7D8",
     borderRadius: radius.md,
     alignItems: "center",
     justifyContent: "center",
@@ -168,19 +170,27 @@ const styles = StyleSheet.create({
     position: "absolute",
     top: 10,
     left: 10,
-    backgroundColor: "#FF7A1F",
+    backgroundColor: "#fff",
     borderRadius: 999,
     paddingHorizontal: 8,
     paddingVertical: 4,
     borderWidth: 2,
-    borderColor: "#fff",
+    borderColor: ORANGE,
   },
-  badgeText: { color: "#fff", fontSize: 10, fontWeight: "900", letterSpacing: 0.5 },
-  textBlock: { width: 132, alignItems: "center", gap: 2, justifyContent: "center" },
-  text: { color: "#fff", fontWeight: "900", fontSize: 20, lineHeight: 30, textAlign: "center" },
-  chip: { backgroundColor: "#141414", borderRadius: 10, paddingHorizontal: 10, paddingVertical: 2 },
-  chipText: { color: LIME, fontWeight: "900", fontSize: 18 },
-  note: { color: "rgba(255,255,255,0.85)", fontSize: 9, marginTop: 4 },
+  badgeText: { color: ORANGE, fontSize: 10, fontWeight: "900", letterSpacing: 0.5 },
+  textBlock: { width: 138, alignItems: "center", gap: 2, justifyContent: "center" },
+  kicker: {
+    backgroundColor: "#fff",
+    borderRadius: radius.pill,
+    paddingHorizontal: 10,
+    paddingVertical: 2,
+    marginBottom: 2,
+  },
+  kickerText: { color: ORANGE, fontWeight: "900", fontSize: 12 },
+  text: { color: "#48240C", fontWeight: "900", fontSize: 20, lineHeight: 28, textAlign: "center" },
+  chip: { backgroundColor: "#5A2B0D", borderRadius: 8, paddingHorizontal: 10, paddingVertical: 3, marginVertical: 2 },
+  chipText: { color: "#FFF3E0", fontWeight: "900", fontSize: 17, lineHeight: 24 },
+  note: { color: "#8A6A52", fontSize: 9, marginTop: 4 },
   shineSweep: {
     position: "absolute",
     top: -40,

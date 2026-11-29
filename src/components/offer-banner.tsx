@@ -29,16 +29,17 @@ export function OfferBanner({
 }: Props) {
   return (
     <View style={[styles.card, { width, backgroundColor: background }]}>
-      <View style={[styles.art, { backgroundColor: artBackground }]}>
-        <AppText style={styles.emoji}>{emoji}</AppText>
-      </View>
-
+      {/* The app is RTL, so the body comes first and the art block sits on the left. */}
       <View style={styles.body}>
         <View style={styles.kicker}>
           <AppText style={styles.kickerText}>{kicker}</AppText>
         </View>
         <AppText style={styles.headline}>{headline}</AppText>
         <AppText style={styles.note}>{note}</AppText>
+      </View>
+
+      <View style={[styles.art, { backgroundColor: artBackground }]}>
+        <AppText style={styles.emoji}>{emoji}</AppText>
       </View>
     </View>
   );

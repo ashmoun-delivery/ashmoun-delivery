@@ -2,7 +2,6 @@ import { useMutation, useQuery } from "convex/react";
 import { Stack, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { ActivityIndicator, Linking, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import { getNextStatuses, statusLabels, type OrderStatus } from "@/convex/lib/orderStatus";
@@ -132,7 +131,7 @@ export default function AdminOrder() {
   const openUrl = (url: string, failure: string) => Linking.openURL(url).catch(() => setError(failure));
 
   return (
-    <SafeAreaView style={styles.screen} edges={["bottom"]}>
+    <View style={styles.screen}>
       <Stack.Screen options={{ title: orderCode(order._id) }} />
       <ScrollView contentContainerStyle={[styles.content, adminPage]}>
         <View style={wide ? styles.columns : styles.stack}>
@@ -275,7 +274,7 @@ export default function AdminOrder() {
           </View>
         </View>
       ) : null}
-    </SafeAreaView>
+    </View>
   );
 }
 

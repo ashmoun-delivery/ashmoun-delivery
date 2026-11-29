@@ -1,7 +1,7 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { Tabs } from "expo-router";
+import { SafeAreaProvider, useSafeAreaInsets } from "react-native-safe-area-context";
 import type { ComponentProps } from "react";
-import { Platform } from "react-native";
 import { colors, fonts } from "@/theme";
 
 function icon(activeName: ComponentProps<typeof Ionicons>["name"], inactiveName: ComponentProps<typeof Ionicons>["name"]) {
@@ -17,26 +17,41 @@ function icon(activeName: ComponentProps<typeof Ionicons>["name"], inactiveName:
 }
 
 export default function TabsLayout() {
+  const insets = useSafeAreaInsets();
+  const bottomInset = insets.bottom > 0 ? insets.bottom : 20;
+
   return (
-    <Tabs
-      screenOptions={{
-        headerShadowVisible: false,
-        headerStyle: { backgroundColor: colors.background },
-        headerTitleStyle: { fontFamily: fonts.bold, color: colors.ink },
-        sceneStyle: { backgroundColor: colors.background },
-        tabBarActiveTintColor: colors.primary,
-        tabBarInactiveTintColor: colors.muted,
-        tabBarLabelStyle: { fontFamily: fonts.semibold, fontSize: 12, lineHeight: 16 },
-        // Cairo's tall line box overflows the default web tab bar; native bars size with the safe area.
-        tabBarStyle: [
-          { backgroundColor: colors.surface, borderTopColor: colors.border },
-          Platform.OS === "web" && { height: 56, paddingBottom: 2, paddingTop: 2 },
-        ],
-      }}>
-      <Tabs.Screen name="index" options={{ title: "الرئيسية", headerShown: false, tabBarIcon: icon("home", "home-outline") }} />
-      <Tabs.Screen name="categories" options={{ title: "الأقسام", tabBarIcon: icon("grid", "grid-outline") }} />
-      <Tabs.Screen name="orders" options={{ title: "طلباتي", tabBarIcon: icon("receipt", "receipt-outline") }} />
-      <Tabs.Screen name="profile" options={{ title: "حسابي", tabBarIcon: icon("person", "person-outline") }} />
-    </Tabs>
+    <SafeAreaProvider>
+      <Tabs
+        screenOptions={{
+          headerShadowVisible: false,
+          headerStyle: { backgroundColor: colors.background },
+          headerTitleStyle: { fontFamily: fonts.bold, color: colors.ink },
+          sceneStyle: { backgroundColor: colors.background },
+          tabBarActiveTintColor: colors.primary,
+          tabBarInactiveTintColor: colors.muted,
+          tabBarStyle: {
+            backgroundColor: colors.background,
+            borderTopWidth: 0,
+            borderRadius: 0,
+            marginHorizontal: 0,
+            marginBottom: 0,
+            height: 70 + bottomInset,
+            paddingTop: 0,
+            paddingBottom: bottomInset + 16,
+            shadowColor: "#141414",
+            shadowOpacity: 0.12,
+            shadowRadius: 12,
+            shadowOffset: { width: 0, height: 6 },
+            elevation: 10,
+          },
+          tabBarLabelStyle: { fontFamily: fonts.semibold, fontSize: 11, lineHeight: 14 },
+        }}>
+        <Tabs.Screen name="index" options={{ title: "الرئيسية", headerShown: false, tabBarIcon: icon("home", "home-outline") }} />
+        <Tabs.Screen name="orders" options={{ title: "طلباتي", tabBarIcon: icon("receipt", "receipt-outline") }} />
+        <Tabs.Screen name="cart" options={{ title: "السلة", tabBarIcon: icon("cart", "cart-outline") }} />
+        <Tabs.Screen name="profile" options={{ title: "حسابي", tabBarIcon: icon("person", "person-outline") }} />
+      </Tabs>
+    </SafeAreaProvider>
   );
 }

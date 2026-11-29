@@ -13,6 +13,7 @@ import { useMutation, useQuery } from "convex/react";
 import { Stack, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { ActivityIndicator, Linking, Platform, ScrollView, StyleSheet, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 const statusHints: Record<OrderStatus, { text: string; color: string }> = {
   created: { text: "بانتظار تأكيد الطلب", color: colors.warningInk },
@@ -26,6 +27,7 @@ const statusHints: Record<OrderStatus, { text: string; color: string }> = {
 
 export default function OrderTracking() {
   const { id } = useLocalSearchParams<{ id: string }>();
+  const insets = useSafeAreaInsets();
   const order = useQuery(api.orders.get, { orderId: id });
   const cancel = useMutation(api.orders.cancel);
   const [error, setError] = useState<string | null>(null);
@@ -58,7 +60,12 @@ export default function OrderTracking() {
   }
 
   return (
-    <ScrollView contentContainerStyle={[styles.content, Platform.OS === "web" && styles.contentWeb]}>
+    <ScrollView
+      contentContainerStyle={[
+        styles.content,
+        { paddingBottom: space.xxl + insets.bottom },
+        Platform.OS === "web" && styles.contentWeb,
+      ]}>
       <Stack.Screen options={{ title: `طلب ${orderCode(order._id)}` }} />
       <View style={styles.card}>
         <AppText variant="subtitle" style={{ color: hint.color }}>
