@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { api } from "@/convex/_generated/api";
 import { CartBar } from "@/components/cart-bar";
 import { CartTourProvider } from "@/components/cart-tour-provider";
+import { GuestOrderClaimer } from "@/components/guest-order-claimer";
 import { stackScreenOptions } from "@/theme";
 
 // Screens opened from a link still get the tabs underneath, so back always leads somewhere.
@@ -14,10 +15,8 @@ export default function AppLayout() {
   const me = useQuery(api.users.me);
   const segments = useSegments();
   const insets = useSafeAreaInsets();
-  // Tab screens size their own bottom safe area via the tab bar; every other
-  // page gets a bottom inset so content never sits under the home indicator.
-  const onTabs = (segments as readonly string[]).includes("(tabs)");
-  const bottomInset = onTabs ? 0 : insets.bottom;
+  // All pages get bottom safe area padding so content never sits under the home indicator.
+  const bottomInset = insets.bottom;
   return (
     <View style={{ flex: 1, paddingBottom: bottomInset }}>
       <Stack screenOptions={stackScreenOptions}>
@@ -36,6 +35,7 @@ export default function AppLayout() {
       </Stack>
       <CartBar />
       <CartTourProvider />
+      <GuestOrderClaimer />
     </View>
   );
 }

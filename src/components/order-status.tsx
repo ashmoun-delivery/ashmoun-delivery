@@ -11,6 +11,7 @@ const pill = {
   delivered: { ink: colors.successInk, background: colors.successSoft },
   returned: { ink: colors.dangerInk, background: colors.dangerSoft },
   cancelled: { ink: colors.mutedInk, background: colors.border },
+  claimed: { ink: colors.infoInk, background: colors.infoSoft },
 } as const;
 
 export function StatusPill({ status }: { status: OrderStatus }) {

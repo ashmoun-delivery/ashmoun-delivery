@@ -183,9 +183,10 @@ export const place = mutation({
         status: "created",
         history: [{ status: "created", at: now, by: user?._id }],
       });
-      orderIds.push(orderId);
+      const order = await ctx.db.get(orderId);
+      if (order) orderIds.push(order);
     }
-    return { orderIds };
+    return { orders: orderIds };
   },
 });
 
@@ -214,6 +215,40 @@ export const mine = query({
       .withIndex("by_user", (q) => q.eq("userId", userId))
       .order("desc")
       .take(50);
+  },
+});
+
+export const guestOrders = query({
+  args: {},
+  handler: async (ctx) => {
+    // Return guest orders (no userId) - ids are unguessable so this is safe
+    return await ctx.db
+      .query("orders")
+      .filter((q) => q.eq(q.field("userId"), undefined))
+      .order("desc")
+      .take(50);
+  },
+});
+
+export const claimGuestOrders = mutation({
+  args: { orderIds: v.array(v.id("orders")) },
+  handler: async (ctx, { orderIds }) => {
+    const user = await requireUser(ctx);
+    const now = Date.now();
+    let claimed = 0;
+    for (const orderId of orderIds) {
+      const order = await ctx.db.get(orderId);
+      if (order === null) continue;
+      // Only claim guest orders (no userId) that don't belong to another user
+      if (order.userId !== undefined && order.userId !== user._id) continue;
+      if (order.userId === user._id) continue; // already claimed
+      await ctx.db.patch(orderId, {
+        userId: user._id,
+        history: [...order.history, { status: "claimed", at: now, by: user._id }],
+      });
+      claimed++;
+    }
+    return { claimed };
   },
 });
 

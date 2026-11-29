@@ -71,8 +71,8 @@ describe("orders.place", () => {
     const res = await asUser.mutation(api.orders.place, {
       addressId, note: " بسرعة ", items: [line(milk, 2), line(bread)], payment: "cod",
     });
-    expect(res.orderIds).toHaveLength(1);
-    const order = await asUser.query(api.orders.get, { orderId: res.orderIds[0] });
+    expect(res.orders).toHaveLength(1);
+    const order = await asUser.query(api.orders.get, { orderId: res.orders[0]._id });
     expect(order).toMatchObject({
       subtotal: 175, deliveryFee: 15, total: 190, payment: "cod", status: "created", note: "بسرعة",
       address: { zoneName: "سمادون" }, customerPhone: "01012345678",
@@ -86,8 +86,8 @@ describe("orders.place", () => {
     const res = await asUser.mutation(api.orders.place, {
       addressId, note: "", items: [line(milk), line(fries)], payment: "cod",
     });
-    expect(res.orderIds).toHaveLength(2);
-    const orders = await Promise.all(res.orderIds.map((id) => asUser.query(api.orders.get, { orderId: id })));
+    expect(res.orders).toHaveLength(2);
+    const orders = await Promise.all(res.orders.map((o) => asUser.query(api.orders.get, { orderId: o._id })));
     const shopIds = orders.map((o) => o?.shopId).sort();
     expect(shopIds).toEqual([market, sweets].sort());
   });
@@ -127,7 +127,7 @@ describe("orders.place", () => {
   test("other users can't read the order", async () => {
     const { t, asUser, market, addressId, milk } = await setup();
     const res = await asUser.mutation(api.orders.place, { addressId, note: "", items: [line(milk)], payment: "cod" });
-    const orderId = res.orderIds[0];
+    const orderId = res.orders[0]._id;
     const otherId = await t.run(async (ctx) => (await ctx.db.query("users").collect())[1]._id);
     expect(await t.withIdentity({ subject: `${otherId}|s` }).query(api.orders.get, { orderId })).toBeNull();
   });
@@ -157,7 +157,7 @@ describe("guest orders", () => {
       payment: "cod",
       items,
     });
-    const orderId = res.orderIds[0];
+    const orderId = res.orders[0]._id;
     const order = await t.query(api.orders.get, { orderId });
     // Convex omits the field entirely for guests rather than storing null.
     expect(order?.userId).toBeUndefined();
@@ -192,13 +192,13 @@ describe("orders.cancel", () => {
   test("customers can cancel while the order is created, not after it's confirmed", async () => {
     const { t, asUser, market, addressId, milk } = await setup();
     const firstRes = await asUser.mutation(api.orders.place, { addressId, note: "", items: [line(milk)], payment: "cod" });
-    const first = firstRes.orderIds[0];
+    const first = firstRes.orders[0]._id;
     await asUser.mutation(api.orders.cancel, { orderId: first });
     expect((await asUser.query(api.orders.get, { orderId: first }))?.status).toBe("cancelled");
     await expect(asUser.mutation(api.orders.cancel, { orderId: first })).rejects.toThrow("مسبقًا");
 
     const secondRes = await asUser.mutation(api.orders.place, { addressId, note: "", items: [line(milk)], payment: "cod" });
-    const second = secondRes.orderIds[0];
+    const second = secondRes.orders[0]._id;
     await t.run((ctx) => ctx.db.patch(second, { status: "confirmed" }));
     await expect(asUser.mutation(api.orders.cancel, { orderId: second })).rejects.toThrow("لا يمكن");
   });
@@ -206,7 +206,7 @@ describe("orders.cancel", () => {
   test("other users can't cancel someone's order", async () => {
     const { t, asUser, market, addressId, milk } = await setup();
     const res = await asUser.mutation(api.orders.place, { addressId, note: "", items: [line(milk)], payment: "cod" });
-    const orderId = res.orderIds[0];
+    const orderId = res.orders[0]._id;
     const otherId = await t.run(async (ctx) => (await ctx.db.query("users").collect())[1]._id);
     await expect(
       t.withIdentity({ subject: `${otherId}|s` }).mutation(api.orders.cancel, { orderId }),

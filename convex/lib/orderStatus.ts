@@ -7,6 +7,7 @@ export const orderStatus = v.union(
   v.literal("delivered"),
   v.literal("returned"),
   v.literal("cancelled"),
+  v.literal("claimed"),
 );
 
 export type OrderStatus = Infer<typeof orderStatus>;
@@ -14,23 +15,25 @@ export type OrderStatus = Infer<typeof orderStatus>;
 export type Fulfillment = "delivery" | "pickup";
 
 export const nextStatuses: Record<OrderStatus, readonly OrderStatus[]> = {
-  created: ["confirmed", "cancelled"],
+  created: ["confirmed", "cancelled", "claimed"],
   confirmed: ["with_driver", "cancelled"],
   with_driver: ["delivered", "returned"],
   delivered: [],
   returned: [],
   cancelled: [],
+  claimed: [],
 };
 
 // Pickup orders have no driver: the shop hands them over at the branch, so they
 // go straight from confirmed to handed over (delivered).
 const pickupNextStatuses: Record<OrderStatus, readonly OrderStatus[]> = {
-  created: ["confirmed", "cancelled"],
+  created: ["confirmed", "cancelled", "claimed"],
   confirmed: ["delivered", "cancelled"],
   with_driver: ["delivered", "returned"],
   delivered: [],
   returned: [],
   cancelled: [],
+  claimed: [],
 };
 
 export function getNextStatuses(status: OrderStatus, fulfillment: Fulfillment = "delivery") {
@@ -52,4 +55,5 @@ export const statusLabels: Record<OrderStatus, string> = {
   delivered: "تم التسليم",
   returned: "مُرتجَع",
   cancelled: "ملغي",
+  claimed: "تم ربطه بالحساب",
 };

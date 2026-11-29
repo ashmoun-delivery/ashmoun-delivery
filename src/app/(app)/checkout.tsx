@@ -9,13 +9,14 @@ import { isOpenAt } from "@/convex/lib/hours";
 import { cartCount, cartShops, cartSubtotal, useCart } from "@/lib/cart";
 import { errorMessage } from "@/lib/errors";
 import { useGuest } from "@/lib/guest";
+import { useGuestOrders } from "@/lib/guest-orders";
 import { useLocationPicker } from "@/lib/location-picker";
 import { useNow } from "@/lib/use-now";
 import { colors, formatPrice, radius, space } from "@/theme";
 import { useMutation, useQuery } from "convex/react";
 import { router, Stack } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, View, ActivityIndicator } from "react-native";
 
 export default function Checkout() {
   const { lines, clear, setQuantity } = useCart();
@@ -35,6 +36,7 @@ export default function Checkout() {
   const phone = useGuest((s) => s.phone);
   const setName = useGuest((s) => s.setName);
   const setPhone = useGuest((s) => s.setPhone);
+  const addGuestOrder = useGuestOrders((s) => s.add);
   const [note, setNote] = useState("");
   const [paymentMethod, setPaymentMethod] = useState<"cod" | "vfcash" | "instapay">("cod");
   const [fulfillment, setFulfillment] = useState<"delivery" | "pickup">("delivery");
@@ -58,6 +60,7 @@ export default function Checkout() {
   }, [defaultAddress?._id]);
   const address =
     deliverable.find((a) => a._id === chosenId) ?? deliverable.find((a) => a.isDefault) ?? deliverable[0];
+  const isLoadingUser = me === undefined;
   const guest = me === null;
   const [showItems, setShowItems] = useState(false);
   const count = cartCount(lines);
@@ -96,6 +99,7 @@ export default function Checkout() {
 
   async function submit() {
     if (lines.length === 0 || placing) return;
+    if (isLoadingUser) return;
     if (fulfillment === "delivery") {
       // A spot confirmed on the map is the destination; otherwise a saved address is.
       const pin = pickedLoc !== null;
@@ -129,12 +133,30 @@ export default function Checkout() {
       setPlaced(true);
       clear();
       useLocationPicker.getState().setPicked(null);
+      
+      // Store guest orders locally if not logged in
+      const orders = (res as { orders?: any[] })?.orders ?? [];
+      if (guest && orders.length > 0) {
+        for (const order of orders) {
+          addGuestOrder({
+            _id: order._id,
+            _creationTime: order._creationTime,
+            shopName: order.shopName,
+            status: order.status,
+            items: order.items,
+            total: order.total,
+            userId: order.userId,
+          });
+        }
+      }
+      
       router.dismissAll();
-      const ids = (res as { orderIds?: string[] })?.orderIds ?? [];
+      const ids = orders.map((o: any) => o._id);
+      const refresh = Date.now();
       if (ids.length === 1) {
         router.push({ pathname: "/order/[id]/success", params: { id: ids[0] } });
       } else {
-        router.push("/orders");
+        router.push({ pathname: "/orders", params: { refresh } });
       }
     } catch (e) {
       setError(errorMessage(e));
@@ -180,6 +202,16 @@ export default function Checkout() {
     (p): p is string => typeof p === "string" && p.length > 0 && p !== "يرجى تحديد المحل",
   );
   const visibleError = error === "يرجى تحديد المحل" ? null : error;
+
+  if (isLoadingUser) {
+    return (
+      <FormScreen
+        footer={<ActivityIndicator style={{ marginTop: space.xxl }} color={colors.primary} />}
+      >
+        <Stack.Screen options={{ title: "إتمام الطلب" }} />
+      </FormScreen>
+    );
+  }
 
   return (
     <FormScreen

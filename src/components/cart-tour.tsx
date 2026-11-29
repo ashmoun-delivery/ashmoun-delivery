@@ -15,6 +15,7 @@ export function CartTour({
   position = "header",
 }: { visible: boolean; onDismiss: () => void; position?: CartTourPosition }) {
   const [pulse] = useState(() => new Animated.Value(1));
+  const [size, setSize] = useState({ width: 0, height: 0 });
   const insets = useSafeAreaInsets();
 
   useEffect(() => {
@@ -43,8 +44,29 @@ export function CartTour({
   const arrowTop = isHeader ? HEADER_TOP + SLOT_SIZE + space.xs : highlightTop + SLOT_SIZE + space.xs;
   const arrowLeft = isHeader ? space.sm + SLOT_SIZE / 2 - 6 : space.lg + SLOT_SIZE / 2 - 6;
 
+  // The dim layer is split into four rectangles around the slot so the cart icon
+  // stays fully lit (no opacity/shadow) while the rest of the page is dimmed.
+  const cutoutPad = 12;
+  const cutoutLeft = Math.max(0, highlightLeft - cutoutPad);
+  const cutoutTop = Math.max(0, highlightTop - cutoutPad);
+  const cutoutSize = SLOT_SIZE + cutoutPad * 2;
+  const cutoutRight = cutoutLeft + cutoutSize;
+  const cutoutBottom = cutoutTop + cutoutSize;
+
   return (
-    <View style={styles.overlay}>
+    <View
+      style={styles.overlay}
+      onLayout={(e) => setSize({ width: e.nativeEvent.layout.width, height: e.nativeEvent.layout.height })}
+    >
+      <View style={[styles.dim, { top: 0, left: 0, right: 0, height: cutoutTop }]} />
+      <View style={[styles.dim, { top: cutoutBottom, left: 0, right: 0, bottom: 0 }]} />
+      <View style={[styles.dim, { top: cutoutTop, left: 0, width: cutoutLeft, height: cutoutSize }]} />
+      <View
+        style={[
+          styles.dim,
+          { top: cutoutTop, left: cutoutRight, width: Math.max(0, size.width - cutoutRight), height: cutoutSize },
+        ]}
+      />
       <Animated.View
         style={[
           styles.highlightGlow,
@@ -57,7 +79,6 @@ export function CartTour({
           { top: highlightTop, left: highlightLeft, transform: [{ scale: pulse }], borderColor: colors.primary },
         ]}
       />
-      <View style={[styles.highlightFill, { top: highlightTop, left: highlightLeft, backgroundColor: colors.primary }]} />
       <View style={[styles.arrow, { top: arrowTop, left: arrowLeft }]} />
       <View style={[styles.card, { top: cardTop, left: cardLeft }]}>
         <AppText variant="subtitle" tone="ink" style={styles.title}>
@@ -84,11 +105,14 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     bottom: 0,
-    backgroundColor: "rgba(0,0,0,0.6)",
     justifyContent: "flex-start",
     alignItems: "flex-start",
     paddingHorizontal: space.lg,
     zIndex: 100,
+  },
+  dim: {
+    position: "absolute",
+    backgroundColor: "rgba(0,0,0,0.6)",
   },
   highlight: {
     position: "absolute",
@@ -96,13 +120,6 @@ const styles = StyleSheet.create({
     height: SLOT_SIZE,
     borderWidth: 4,
     borderRadius: radius.pill + 8,
-  },
-  highlightFill: {
-    position: "absolute",
-    width: SLOT_SIZE,
-    height: SLOT_SIZE,
-    borderRadius: radius.pill + 8,
-    opacity: 0.15,
   },
   highlightGlow: {
     position: "absolute",

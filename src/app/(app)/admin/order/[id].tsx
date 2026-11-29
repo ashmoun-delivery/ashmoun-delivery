@@ -25,6 +25,7 @@ const actionLabels: Record<OrderStatus, string> = {
   delivered: "تم التسليم",
   returned: "مرتجع",
   cancelled: "إلغاء الطلب",
+  claimed: "تم ربطه بالحساب",
 };
 
 export default function AdminOrder() {

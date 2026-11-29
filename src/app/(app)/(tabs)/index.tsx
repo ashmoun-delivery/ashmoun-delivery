@@ -194,21 +194,11 @@ export default function Home() {
           </View>
         </View>
 
-        {/* Order sections — every category in the DB, read right-to-left in its stored order. */}
+        {/* Order sections — up to two rows (5) of category shortcuts, read right-to-left. */}
         {sections.length > 0 ? (
           <>
-            <View style={styles.sectionsHeader}>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="عرض كل الأقسام"
-                style={styles.showAllButton}
-                onPress={() => router.navigate("/categories")}>
-                <AppText style={styles.showAllText}>عرض الكل</AppText>
-                <Ionicons name="chevron-back" size={16} color={ORANGE} />
-              </Pressable>
-            </View>
             <View style={styles.quickLinks}>
-            {sections.map((c, index) => {
+            {sections.slice(0, 5).map((c, index) => {
               const isBig = index < 2;
               return (
                 <Pressable
@@ -228,7 +218,19 @@ export default function Home() {
                 </Pressable>
               );
             })}
-          </View>
+            </View>
+            {sections.length > 5 ? (
+              <View style={styles.sectionsHeader}>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="عرض كل الأقسام"
+                  style={styles.showAllButton}
+                  onPress={() => router.navigate("/categories")}>
+                  <AppText style={styles.showAllText}>عرض الكل</AppText>
+                  <Ionicons name="chevron-back" size={16} color={ORANGE} />
+                </Pressable>
+              </View>
+            ) : null}
           </>
         ) : null}
 
@@ -431,9 +433,8 @@ const styles = StyleSheet.create({
   // Order sections — quick category shortcuts above the offers.
   // The app is RTL (dir="rtl" / forcesRTL), so a plain "row" already starts at the right edge.
   sectionsHeader: {
-    flexDirection: "row",
-    justifyContent: "flex-end",
-    marginTop: space.md,
+    alignItems: "center",
+    marginTop: space.sm,
     marginBottom: space.xs,
     paddingHorizontal: space.lg,
   },
@@ -441,6 +442,11 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 2,
+    borderWidth: 2,
+    borderColor: ORANGE,
+    borderRadius: radius.md,
+    paddingHorizontal: space.md,
+    paddingVertical: space.xs,
   },
   showAllText: {
     color: ORANGE,
@@ -479,22 +485,25 @@ const styles = StyleSheet.create({
   },
   quickLinkTileBig: {
     maxWidth: "100%",
-    paddingTop: 18,
-    paddingBottom: 16,
-    gap: 10,
+    paddingTop: 14,
+    paddingBottom: 14,
+    paddingHorizontal: 14,
+    gap: 8,
   },
   quickLinkLabel: {
     color: "#48240C",
     fontWeight: "800",
     fontSize: 15,
     lineHeight: 20,
-    textAlign: "center",
+    textAlign: "right",
+    alignSelf: "flex-start",
+    width: "100%",
   },
-  quickLinkLabelBig: { fontSize: 18, lineHeight: 24 },
+  quickLinkLabelBig: { fontSize: 19, lineHeight: 24, textAlign: "right", alignSelf: "flex-start", width: "100%" },
   // Scale the art up via transform so the tile (section) size stays the same.
-  // Only the first two (big) tiles also nudge their art left; the rest stay centered.
-  quickLinkArt: { alignItems: "center", transform: [{ scale: 1.3 }] },
-  quickLinkArtBig: { transform: [{ translateX: -18 }, { scale: 1.18 }] },
+  // Big tiles put the (larger) art on the left; the rest stay centered.
+  quickLinkArt: { alignItems: "center", transform: [{ translateX: -14 }, { scale: 1.5 }] },
+  quickLinkArtBig: { transform: [{ translateX: -14 }, { scale: 1.32 }] },
   // Banner carousel: the track is wider than a card so the neighbouring offers peek in at the edges.
   bannerWrap: { marginTop: space.sm, alignItems: "center" },
   banner: {

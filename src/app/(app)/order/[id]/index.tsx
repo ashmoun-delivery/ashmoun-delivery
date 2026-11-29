@@ -21,6 +21,7 @@ const statusHints: Record<OrderStatus, { text: string; color: string }> = {
   delivered: { text: "تم التوصيل، بالهناء والشفاء", color: colors.successInk },
   returned: { text: "تم إرجاع الطلب", color: colors.dangerInk },
   cancelled: { text: "تم إلغاء الطلب", color: colors.mutedInk },
+  claimed: { text: "تم ربط الطلب بحسابك", color: colors.infoInk },
 };
 
 export default function OrderTracking() {

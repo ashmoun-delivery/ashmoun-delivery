@@ -65,11 +65,11 @@ export function CategoryArt({
   size?: number;
 }) {
   const source = (name && IMAGES[name]) || (emoji && IMAGES[emoji]);
-  // The burger/sandwich and grocery art read small next to the other icons, so
-  // draw them larger (same boost) to keep them visually consistent.
+  // The burger/sandwich reads smallest, so it gets the biggest boost; grocery a
+  // touch smaller than before; the rest draw at their base size.
   const isBurger = source === IMAGES["الطعام"];
   const isGrocery = source === IMAGES["البقالة"];
-  const artSize = isBurger || isGrocery ? size * 1.25 : size;
+  const artSize = isBurger ? size * 1.4 : isGrocery ? size * 1.12 : size;
   return (
     <View style={[styles.wrap, { width: size, height: size }]}>
       {source ? (

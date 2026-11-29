@@ -36,7 +36,7 @@ async function setup() {
   const res = await asCustomer.mutation(api.orders.place, {
     addressId: ids.addressId, note: "", items: [{ productId: ids.milk, quantity: 1, selections: [] }], payment: "cod",
   });
-  const orderId = res.orderIds[0];
+  const orderId = res.orders[0]._id;
   return { t, asCustomer, asAdmin, orderId, ...ids };
 }
 

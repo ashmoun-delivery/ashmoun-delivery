@@ -1,6 +1,6 @@
 import { useQuery } from "convex/react";
 import { router } from "expo-router";
-import { ActivityIndicator, FlatList, Pressable, StyleSheet } from "react-native";
+import { ActivityIndicator, FlatList, Pressable, StyleSheet, View } from "react-native";
 import { api } from "@/convex/_generated/api";
 import { AppText } from "@/components/app-text";
 import { CategoryArt } from "@/components/category-art";
@@ -24,10 +24,12 @@ export default function Categories() {
           accessibilityRole="link"
           onPress={() => router.push({ pathname: "/category/[slug]", params: { slug: item.slug ?? item._id } })}
           style={[styles.tile, { backgroundColor: item.tint }]}>
-          <CategoryArt name={item.name} emoji={item.emoji} />
           <AppText variant="subtitle" style={styles.name}>
             {item.name}
           </AppText>
+          <View style={styles.artWrap}>
+            <CategoryArt name={item.name} emoji={item.emoji} size={96} />
+          </View>
         </Pressable>
       )}
     />
@@ -45,5 +47,6 @@ const styles = StyleSheet.create({
     padding: space.lg,
     justifyContent: "space-between",
   },
-  name: { textAlign: "right" },
+  name: { textAlign: "right", fontSize: 17, fontWeight: "800" },
+  artWrap: { alignSelf: "flex-end" },
 });

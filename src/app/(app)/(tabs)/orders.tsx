@@ -1,12 +1,15 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useQuery } from "convex/react";
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
+import { useEffect, useMemo } from "react";
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, View } from "react-native";
 import { api } from "@/convex/_generated/api";
 import { AppText } from "@/components/app-text";
 import { Button } from "@/components/button";
 import { StatusPill } from "@/components/order-status";
 import { orderCode } from "@/lib/order-code";
+import { useGuestOrders } from "@/lib/guest-orders";
+import type { Id } from "@/convex/_generated/dataModel";
 import { colors, formatPrice, radius, space } from "@/theme";
 
 const dateFormat = new Intl.DateTimeFormat("ar-EG-u-nu-latn", {
@@ -18,14 +21,32 @@ const dateFormat = new Intl.DateTimeFormat("ar-EG-u-nu-latn", {
 });
 
 export default function Orders() {
+  const { refresh } = useLocalSearchParams<{ refresh?: string }>();
   const orders = useQuery(api.orders.mine);
+  const serverGuestOrders = useQuery(api.orders.guestOrders);
+  const guestOrders = useGuestOrders((state) => state.orders);
+  const hydrated = useGuestOrders((state) => state.hydrated);
 
-  if (orders === undefined) return <ActivityIndicator style={styles.loading} color={colors.primary} />;
+  const isLoading = orders === undefined || serverGuestOrders === undefined || !hydrated;
+  const serverOrders = orders ?? [];
+  const serverGuestOrdersList = serverGuestOrders ?? [];
+
+  // Combine server orders with guest orders, avoiding duplicates
+  const allOrders = useMemo(() => {
+    const serverOrderIds = new Set(serverOrders.map((o) => String(o._id)));
+    const serverGuestOrderIds = new Set(serverGuestOrdersList.map((o) => String(o._id)));
+    const allServerIds = new Set([...serverOrderIds, ...serverGuestOrderIds]);
+    const uniqueGuestOrders = guestOrders.filter((o) => !allServerIds.has(String(o._id)));
+    // Sort all orders by creation time descending
+    return [...serverOrders, ...serverGuestOrdersList, ...uniqueGuestOrders].sort((a, b) => b._creationTime - a._creationTime);
+  }, [serverOrders, serverGuestOrdersList, guestOrders]);
+
+  if (isLoading) return <ActivityIndicator style={styles.loading} color={colors.primary} />;
 
   return (
     <FlatList
-      data={orders}
-      keyExtractor={(o) => o._id}
+      data={allOrders}
+      keyExtractor={(o) => String(o._id)}
       contentContainerStyle={styles.list}
       ListEmptyComponent={
         <View style={styles.empty}>
@@ -36,21 +57,24 @@ export default function Orders() {
       }
       renderItem={({ item }) => {
         const ended = item.status === "cancelled" || item.status === "returned";
+        const isGuest = item.userId === undefined;
         return (
           <Pressable
             accessibilityRole="link"
-            onPress={() => router.push({ pathname: "/order/[id]", params: { id: item._id } })}
+            onPress={() => router.push({ pathname: "/order/[id]", params: { id: String(item._id) } })}
             style={({ pressed }) => [styles.card, pressed && styles.pressed]}>
             <View style={styles.row}>
-              <AppText variant="subtitle" numberOfLines={1}>{item.shopName}</AppText>
-              <StatusPill status={item.status} />
+              <AppText variant="subtitle" numberOfLines={1}>
+                {item.shopName} {isGuest && <AppText variant="caption" tone="muted">(زائر)</AppText>}
+              </AppText>
+              <StatusPill status={item.status as any} />
             </View>
             <AppText variant="caption" tone="muted" numberOfLines={1}>
               {item.items.map((i) => `${i.quantity} ${i.name}`).join("، ")}
             </AppText>
             <View style={styles.row}>
               <AppText variant="caption" tone="muted">
-                {orderCode(item._id)} · {dateFormat.format(item._creationTime)}
+                {orderCode(String(item._id))} · {dateFormat.format(item._creationTime)}
               </AppText>
               <View style={styles.totalRow}>
                 <AppText variant="subtitle" tone={ended ? "muted" : "primary"} style={ended && styles.struck}>
