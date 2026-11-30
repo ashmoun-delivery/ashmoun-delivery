@@ -1,6 +1,6 @@
 import { v } from "convex/values";
 import { query, mutation, type QueryCtx } from "./_generated/server";
-import type { Doc } from "./_generated/dataModel";
+import type { Doc, Id } from "./_generated/dataModel";
 import { ensureSlugs } from "./lib/slugs";
 
 // Catalog browsing is public: guests can browse shops, categories and menus without an account.
@@ -17,11 +17,7 @@ async function resolveCategory(ctx: QueryCtx, slug: string): Promise<Doc<"catego
 
 // Shared detail view for the shop page, whichever way the route names the shop.
 async function shopDetailView(ctx: QueryCtx, shop: Doc<"shops">) {
-  const [sections, products, category] = await Promise.all([
-    ctx.db
-      .query("menuSections")
-      .withIndex("by_shop", (q) => q.eq("shopId", shop._id))
-      .collect(),
+  const [products, category] = await Promise.all([
     ctx.db
       .query("products")
       .withIndex("by_shop", (q) => q.eq("shopId", shop._id))
@@ -30,12 +26,13 @@ async function shopDetailView(ctx: QueryCtx, shop: Doc<"shops">) {
   ]);
   return {
     shop,
-    sections: sections
-      .map((section) => ({
-        ...section,
-        products: products.filter((p) => p.sectionId === section._id),
-      }))
-      .filter((section) => section.products.length > 0),
+    sections: [
+      {
+        _id: "all",
+        name: "الكل",
+        products,
+      },
+    ],
     category,
   };
 }
@@ -115,16 +112,41 @@ export const categoryBySlug = query({
   handler: async (ctx, args) => await resolveCategory(ctx, args.slug),
 });
 
+// Shop-page categories are scoped to their section, so the same slug can exist
+// in two sections without clashing.
+async function resolveShopCategory(ctx: QueryCtx, sectionId: Id<"categories">, slug: string) {
+  const bySlug = await ctx.db
+    .query("shopCategories")
+    .withIndex("by_slug", (q) => q.eq("slug", slug))
+    .first();
+  if (bySlug !== null && bySlug.sectionId === sectionId) return bySlug;
+  const byId = ctx.db.normalizeId("shopCategories", slug);
+  const row = byId === null ? null : await ctx.db.get(byId);
+  return row !== null && row.sectionId === sectionId ? row : null;
+}
+
 export const shopsByCategorySlug = query({
-  args: { categorySlug: v.string() },
+  args: { categorySlug: v.string(), shopCategorySlug: v.optional(v.string()) },
   handler: async (ctx, args) => {
     const category = await resolveCategory(ctx, args.categorySlug);
     if (category === null) return [];
-    const shops = await ctx.db
+    let shops = await ctx.db
       .query("shops")
       .withIndex("by_category_sort", (q) => q.eq("categoryId", category._id))
       .filter((q) => q.eq(q.field("paused"), false))
       .collect();
+
+    if (args.shopCategorySlug !== undefined) {
+      const shopCategory = await resolveShopCategory(ctx, category._id, args.shopCategorySlug);
+      if (shopCategory === null) return [];
+      const links = await ctx.db
+        .query("shopCategoryShops")
+        .withIndex("by_category", (q) => q.eq("shopCategoryId", shopCategory._id))
+        .collect();
+      const linked = new Set(links.map((link) => link.shopId));
+      shops = shops.filter((shop) => linked.has(shop._id));
+    }
+
     return shops.map((shop) => ({
       ...shop,
       categoryName: category.name,

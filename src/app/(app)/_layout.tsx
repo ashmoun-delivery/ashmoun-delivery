@@ -17,6 +17,7 @@ export default function AppLayout() {
       <Stack screenOptions={stackScreenOptions}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="shop/[slug]" options={{ title: "" }} />
+        <Stack.Screen name="categories" options={{ headerShown: true, title: "الأقسام", headerBackButtonDisplayMode: "minimal" }} />
         <Stack.Screen name="category/[id]" options={{ headerShown: true, headerBackButtonDisplayMode: "minimal" }} />
         <Stack.Screen name="category/[slug]" options={{ headerShown: true, headerBackButtonDisplayMode: "minimal" }} />
         <Stack.Screen name="order/[id]/index" options={{ title: "" }} />

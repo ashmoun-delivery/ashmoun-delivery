@@ -32,6 +32,8 @@ export default function AdminOrders() {
           <AdminLink label="🛵 المندوبين" onPress={() => router.push("/admin/drivers")} />
           <AdminLink label="📍 المناطق" onPress={() => router.push("/admin/zones")} />
           <AdminLink label="🏪 المحلات" onPress={() => router.push("/admin/shops")} />
+          <AdminLink label="🗂️ الأقسام" onPress={() => router.push("/admin/categories")} />
+          <AdminLink label="🍕 أقسام المحلات" onPress={() => router.push("/admin/shop-categories")} />
         </View>
       </View>
       {orders === undefined ? (

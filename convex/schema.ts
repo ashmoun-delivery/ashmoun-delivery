@@ -79,6 +79,29 @@ export default defineSchema({
   }).index("by_sort", ["sortOrder"])
     .index("by_slug", ["slug"]),
 
+  // Shop-page categories (the strip shown above a section's shops). They are a
+  // separate table from `categories` (the home-page sections) and each one is
+  // attached to exactly one home section.
+  shopCategories: defineTable({
+    name: v.string(),
+    slug: v.optional(v.string()),
+    emoji: v.string(),
+    tint: v.string(),
+    sectionId: v.id("categories"),
+    sortOrder: v.number(),
+  })
+    .index("by_section", ["sectionId", "sortOrder"])
+    .index("by_slug", ["slug"]),
+
+  // Many-to-many: a shop can appear in more than one shop-page category
+  // (e.g. جوهر in both Pizza and Burgers).
+  shopCategoryShops: defineTable({
+    shopCategoryId: v.id("shopCategories"),
+    shopId: v.id("shops"),
+  })
+    .index("by_category", ["shopCategoryId"])
+    .index("by_shop", ["shopId"]),
+
   shops: defineTable({
     name: v.string(),
     categoryId: v.id("categories"),
@@ -99,15 +122,8 @@ export default defineSchema({
     .index("by_category_sort", ["categoryId", "sortOrder"])
     .index("by_slug", ["slug"]),
 
-  menuSections: defineTable({
-    shopId: v.id("shops"),
-    name: v.string(),
-    sortOrder: v.number(),
-  }).index("by_shop", ["shopId", "sortOrder"]),
-
   products: defineTable({
     shopId: v.id("shops"),
-    sectionId: v.id("menuSections"),
     name: v.string(),
     description: v.string(),
     price: v.number(),
@@ -117,8 +133,7 @@ export default defineSchema({
     available: v.boolean(),
     optionGroups: v.array(optionGroup),
   })
-    .index("by_shop", ["shopId"])
-    .index("by_section", ["sectionId"]),
+    .index("by_shop", ["shopId"]),
 
   // One review per user per shop; `add` upserts and refreshes the shop's
   // rating/reviewsCount, so these docs are the source of truth.

@@ -92,7 +92,7 @@ const shops: {
   prepMinutes: number;
   rating: number;
   sortOrder: number;
-  menu: { section: string; products: SeedProduct[] }[];
+  products: SeedProduct[];
 }[] = [
   {
     category: "مطاعم",
@@ -107,33 +107,28 @@ const shops: {
     prepMinutes: 25,
     rating: 4.7,
     sortOrder: 1,
-    menu: [
+    products: [
       {
-        section: "البرجر",
-        products: [
+        name: "كلاسيك برجر",
+        description: "لحم 150 جم، خس، طماطم، صوص الميدان",
+        price: 85,
+        emoji: "🍔",
+        optionGroups: [
           {
-            name: "كلاسيك برجر",
-            description: "لحم 150 جم، خس، طماطم، صوص الميدان",
-            price: 85,
-            emoji: "🍔",
-            optionGroups: [
-              {
-                key: "patty",
-                name: "عدد القطع",
-                min: 1,
-                max: 1,
-                options: [
-                  { key: "single", name: "سنجل", priceDelta: 0 },
-                  { key: "double", name: "دبل", priceDelta: 45 },
-                ],
-              },
-              extras([
-                ["cheese", "جبنة شيدر", 10],
-                ["bacon", "بيف بيكون", 20],
-                ["jalapeno", "هالبينو", 5],
-              ]),
+            key: "patty",
+            name: "عدد القطع",
+            min: 1,
+            max: 1,
+            options: [
+              { key: "single", name: "سنجل", priceDelta: 0 },
+              { key: "double", name: "دبل", priceDelta: 45 },
             ],
           },
+          extras([
+            ["cheese", "جبنة شيدر", 10],
+            ["bacon", "بيف بيكون", 20],
+            ["jalapeno", "هالبينو", 5],
+          ]),
         ],
       },
     ],
@@ -151,13 +146,8 @@ const shops: {
     prepMinutes: 30,
     rating: 4.5,
     sortOrder: 2,
-    menu: [
-      {
-        section: "البرجر",
-        products: [
-          { name: "فولكانو برجر", description: "برجر حار مع جبنة", price: 95, emoji: "🍔" },
-        ],
-      },
+    products: [
+      { name: "فولكانو برجر", description: "برجر حار مع جبنة", price: 95, emoji: "🍔" },
     ],
   },
   {
@@ -173,14 +163,9 @@ const shops: {
     prepMinutes: 15,
     rating: 4.6,
     sortOrder: 3,
-    menu: [
-      {
-        section: "وجبات",
-        products: [
-          { name: "ميل كاتشب", description: "برجر + بطاطس + مشروب", price: 75, emoji: "🍔" },
-          { name: "بطاطس", description: "بطاطس مقلية مقرمشة", price: 25, emoji: "🍟" },
-        ],
-      },
+    products: [
+      { name: "ميل كاتشب", description: "برجر + بطاطس + مشروب", price: 75, emoji: "🍔" },
+      { name: "بطاطس", description: "بطاطس مقلية مقرمشة", price: 25, emoji: "🍟" },
     ],
   },
   {
@@ -196,13 +181,8 @@ const shops: {
     prepMinutes: 40,
     rating: 4.8,
     sortOrder: 4,
-    menu: [
-      {
-        section: "مكسيكي",
-        products: [
-          { name: "تاكو", description: "تاكو لحم مع صوص", price: 45, emoji: "🌮" },
-        ],
-      },
+    products: [
+      { name: "تاكو", description: "تاكو لحم مع صوص", price: 45, emoji: "🌮" },
     ],
   },
   {
@@ -219,13 +199,8 @@ const shops: {
     prepMinutes: 20,
     rating: 4.4,
     sortOrder: 5,
-    menu: [
-      {
-        section: "رئيسية",
-        products: [
-          { name: "مقلوبة", description: "أرز ولحمة وخضار", price: 85, emoji: "🍚" },
-        ],
-      },
+    products: [
+      { name: "مقلوبة", description: "أرز ولحمة وخضار", price: 85, emoji: "🍚" },
     ],
   },
   {
@@ -241,13 +216,8 @@ const shops: {
     prepMinutes: 10,
     rating: 4.3,
     sortOrder: 6,
-    menu: [
-      {
-        section: "مشويات",
-        products: [
-          { name: "شيش طاووق", description: "صدور دجاج مشوية", price: 80, emoji: "🍢" },
-        ],
-      },
+    products: [
+      { name: "شيش طاووق", description: "صدور دجاج مشوية", price: 80, emoji: "🍢" },
     ],
   },
   {
@@ -262,13 +232,8 @@ const shops: {
     prepMinutes: 25,
     rating: 4.5,
     sortOrder: 7,
-    menu: [
-      {
-        section: "بيتزا",
-        products: [
-          { name: "بيتزا مارجريتا", description: "جبنة وصلصة طماطم", price: 70, emoji: "🍕" },
-        ],
-      },
+    products: [
+      { name: "بيتزا مارجريتا", description: "جبنة وصلصة طماطم", price: 70, emoji: "🍕" },
     ],
   },
   {
@@ -284,13 +249,8 @@ const shops: {
     prepMinutes: 25,
     rating: 4.7,
     sortOrder: 8,
-    menu: [
-      {
-        section: "سندوتشات",
-        products: [
-          { name: "سندوتش برجر", description: "لحم مع خس وطماطم", price: 55, emoji: "🍔" },
-        ],
-      },
+    products: [
+      { name: "سندوتش برجر", description: "لحم مع خس وطماطم", price: 55, emoji: "🍔" },
     ],
   },
   {
@@ -305,13 +265,8 @@ const shops: {
     prepMinutes: 15,
     rating: 4.9,
     sortOrder: 9,
-    menu: [
-      {
-        section: "شاورما",
-        products: [
-          { name: "شاورما فراخ", description: "مع ثومية ومخلل", price: 40, emoji: "🌯" },
-        ],
-      },
+    products: [
+      { name: "شاورما فراخ", description: "مع ثومية ومخلل", price: 40, emoji: "🌯" },
     ],
   },
   {
@@ -326,14 +281,9 @@ const shops: {
     prepMinutes: 15,
     rating: 4.9,
     sortOrder: 17,
-    menu: [
-      {
-        section: "مستلزمات",
-        products: [
-          { name: "باراسيتامول 500 مجم", description: "شريط 20 قرص", price: 25, emoji: "💊" },
-          { name: "كمامات طبية", description: "علبة 50 قطعة", price: 45, emoji: "😷" },
-        ],
-      },
+    products: [
+      { name: "باراسيتامول 500 مجم", description: "شريط 20 قرص", price: 25, emoji: "💊" },
+      { name: "كمامات طبية", description: "علبة 50 قطعة", price: 45, emoji: "😷" },
     ],
   },
   {
@@ -349,14 +299,9 @@ const shops: {
     prepMinutes: 15,
     rating: 4.8,
     sortOrder: 18,
-    menu: [
-      {
-        section: "شاورما",
-        products: [
-          { name: "شاورما دجاج", description: "مع ثومية ومخلل", price: 35, emoji: "🥙" },
-          { name: "فلافل", description: "فلافل طازج", price: 15, emoji: "🧆" },
-        ],
-      },
+    products: [
+      { name: "شاورما دجاج", description: "مع ثومية ومخلل", price: 35, emoji: "🥙" },
+      { name: "فلافل", description: "فلافل طازج", price: 15, emoji: "🧆" },
     ],
   },
 ];
@@ -393,7 +338,7 @@ export const run = internalMutation({
       }
     }
     const categoryIds: Map<CategoryKey, Id<"categories">> = await canonicalCategories(ctx);
-    for (const { category, menu, paused = false, ...shop } of shops) {
+    for (const { category, paused = false, products: menuProducts, ...shop } of shops) {
       const categoryId = categoryIds.get(category);
       if (!categoryId) throw new Error(`unknown category ${category}`);
       const existingShop = await ctx.db.query("shops").filter((q) => q.eq(q.field("name"), shop.name)).collect();
@@ -407,34 +352,20 @@ export const run = internalMutation({
       } else {
         shopId = await ctx.db.insert("shops", { ...shop, categoryId, paused, sortOrder: shop.sortOrder });
       }
-      for (const [sortOrder, { section, products }] of menu.entries()) {
-        const existingSection = await ctx.db.query("menuSections")
-          .withIndex("by_shop", (q) => q.eq("shopId", shopId)).filter((q) => q.eq(q.field("name"), section))
-          .collect();
-        const keeperSection = existingSection.sort((a, b) => a._creationTime - b._creationTime)[0];
-        let sectionId: Id<"menuSections">;
-        if (keeperSection !== undefined) {
-          sectionId = keeperSection._id;
-          await ctx.db.patch(sectionId, { name: section, sortOrder });
+      for (const { available = true, optionGroups = [], ...product } of menuProducts) {
+        const existingProduct = await ctx.db.query("products")
+        .withIndex("by_shop", (q) => q.eq("shopId", shopId)).filter((q) => q.eq(q.field("name"), product.name))
+        .collect();
+        const keeperProduct = existingProduct.sort((a, b) => a._creationTime - b._creationTime)[0];
+        if (keeperProduct !== undefined) {
+          await ctx.db.patch(keeperProduct._id, {
+            ...product,
+            shopId,
+            available,
+            optionGroups,
+          });
         } else {
-          sectionId = await ctx.db.insert("menuSections", { shopId, name: section, sortOrder });
-        }
-        for (const { available = true, optionGroups = [], ...product } of products) {
-          const existingProduct = await ctx.db.query("products")
-          .withIndex("by_shop", (q) => q.eq("shopId", shopId)).filter((q) => q.eq(q.field("name"), product.name))
-          .collect();
-          const keeperProduct = existingProduct.sort((a, b) => a._creationTime - b._creationTime)[0];
-          if (keeperProduct !== undefined) {
-            await ctx.db.patch(keeperProduct._id, {
-              ...product,
-              shopId,
-              sectionId,
-              available,
-              optionGroups,
-            });
-          } else {
-            await ctx.db.insert("products", { ...product, shopId, sectionId, available, optionGroups });
-          }
+          await ctx.db.insert("products", { ...product, shopId, available, optionGroups });
         }
       }
     }
@@ -456,9 +387,52 @@ export const run = internalMutation({
     await pruneRemovedSeedShops(ctx);
     // Categories/shops must always carry a slug: the UI routes by it.
     await ensureSlugs(ctx);
+    await seedShopCategories(ctx);
     return "seeded";
   },
 });
+
+// Seed shop categories for the shops page (separate from home-page sections).
+async function seedShopCategories(ctx: MutationCtx): Promise<void> {
+  const restaurants = await ctx.db.query("categories").filter((q) => q.eq(q.field("name"), "المطاعم")).first();
+  if (!restaurants) return;
+
+  const gohar = await ctx.db.query("shops").filter((q) => q.eq(q.field("name"), "جوهر")).first();
+  const volcano = await ctx.db.query("shops").filter((q) => q.eq(q.field("name"), "فولكانو")).first();
+  if (!gohar || !volcano) return;
+
+  // Delete all existing shop categories in المطاعم section
+  const existingCategories = await ctx.db
+    .query("shopCategories")
+    .withIndex("by_section", (q) => q.eq("sectionId", restaurants._id))
+    .collect();
+  
+  for (const cat of existingCategories) {
+    // Delete associated shop links
+    const links = await ctx.db
+      .query("shopCategoryShops")
+      .withIndex("by_category", (q) => q.eq("shopCategoryId", cat._id))
+      .collect();
+    for (const link of links) {
+      await ctx.db.delete(link._id);
+    }
+    // Delete the category
+    await ctx.db.delete(cat._id);
+  }
+
+  // Create Pizza category
+  const pizzaId = await ctx.db.insert("shopCategories", {
+    name: "Pizza",
+    emoji: "🍕",
+    tint: "#C0392B",
+    sectionId: restaurants._id,
+    sortOrder: 0,
+    slug: "pizza",
+  });
+
+  await ctx.db.insert("shopCategoryShops", { shopCategoryId: pizzaId, shopId: gohar._id });
+  await ctx.db.insert("shopCategoryShops", { shopCategoryId: pizzaId, shopId: volcano._id });
+}
 
 // Old spellings that earlier seed generations stored under different names; every one of
 // them must be merged onto the canonical row so re-seeding cannot stack duplicates.
@@ -505,9 +479,8 @@ async function canonicalCategories(ctx: MutationCtx): Promise<Map<CategoryKey, I
   return categoryIds;
 }
 
-// Collapses shops that share a name onto their oldest row: menu sections and products are
-// migrated onto the keeper (duplicate section names map onto the keeper's section), orders
-// are re-pointed, and the duplicate shop row is deleted.
+// Collapses shops that share a name onto their oldest row: products are
+// migrated onto the keeper, orders are re-pointed, and the duplicate shop row is deleted.
 async function dedupeShopsByName(ctx: MutationCtx): Promise<number> {
   const shops = await ctx.db.query("shops").collect();
   const keepers = new Map<string, Doc<"shops">>();
@@ -518,33 +491,6 @@ async function dedupeShopsByName(ctx: MutationCtx): Promise<number> {
     if (keeper === undefined) {
       keepers.set(shop.name, shop);
       continue;
-    }
-    const keeperSections = await ctx.db
-      .query("menuSections")
-      .withIndex("by_shop", (q) => q.eq("shopId", keeper._id))
-      .collect();
-    for (const section of await ctx.db
-      .query("menuSections")
-      .withIndex("by_shop", (q) => q.eq("shopId", shop._id))
-      .collect()) {
-      const replacement = keeperSections.find((s) => s.name === section.name);
-      if (replacement !== undefined) {
-        for (const product of await ctx.db
-          .query("products")
-          .withIndex("by_section", (q) => q.eq("sectionId", section._id))
-          .collect()) {
-          await ctx.db.patch(product._id, { shopId: keeper._id, sectionId: replacement._id });
-        }
-        await ctx.db.delete(section._id);
-      } else {
-        await ctx.db.patch(section._id, { shopId: keeper._id });
-        for (const product of await ctx.db
-          .query("products")
-          .withIndex("by_section", (q) => q.eq("sectionId", section._id))
-          .collect()) {
-          await ctx.db.patch(product._id, { shopId: keeper._id });
-        }
-      }
     }
     for (const product of await ctx.db
       .query("products")
@@ -597,25 +543,13 @@ async function dedupeDriversByName(ctx: MutationCtx): Promise<number> {
 }
 
 // The seed list is the source of truth for the catalog: a shop pruned from it is deleted here
-// together with its menu, so removing an entry from `shops` also removes it from the site.
+// together with its products, so removing an entry from `shops` also removes it from the site.
 // Orders are kept untouched — they store their own snapshots (shopName and item lines) and the
 // UI already renders a missing shop as "not available".
 async function pruneRemovedSeedShops(ctx: MutationCtx): Promise<number> {
   const wanted = new Set(shops.map((shop) => shop.name));
   const orphans = (await ctx.db.query("shops").collect()).filter((shop) => !wanted.has(shop.name));
   for (const shop of orphans) {
-    for (const section of await ctx.db
-      .query("menuSections")
-      .withIndex("by_shop", (q) => q.eq("shopId", shop._id))
-      .collect()) {
-      for (const product of await ctx.db
-        .query("products")
-        .withIndex("by_section", (q) => q.eq("sectionId", section._id))
-        .collect()) {
-        await ctx.db.delete(product._id);
-      }
-      await ctx.db.delete(section._id);
-    }
     for (const product of await ctx.db
       .query("products")
       .withIndex("by_shop", (q) => q.eq("shopId", shop._id))
@@ -637,42 +571,23 @@ export const pruneRemovedShops = internalMutation({
   },
 });
 
-// Merges duplicate menu sections and products left inside one shop by repeated seed runs:
-// each (shop, name) pair keeps its oldest row, products under a merged section are re-pointed
-// first, and only truly duplicate product rows are deleted.
-async function dedupeMenu(ctx: MutationCtx): Promise<{ sections: number; products: number }> {
-  let removedSections = 0;
+// Merges duplicate products left inside one shop by repeated seed runs:
+// each (shop, name) pair keeps its oldest row, and only truly duplicate product rows are deleted.
+async function dedupeMenu(ctx: MutationCtx): Promise<{ products: number }> {
   let removedProducts = 0;
-  const sections = await ctx.db.query("menuSections").collect();
-  const keeperSections = new Map<string, Doc<"menuSections">>();
-  for (const section of sections) {
-    const key = `${section.shopId}|${section.name}`;
-    const keeper = keeperSections.get(key);
-    if (keeper === undefined) {
-      keeperSections.set(key, section);
-      continue;
-    }
-    for (const product of await ctx.db
-      .query("products")
-      .withIndex("by_section", (q) => q.eq("sectionId", section._id))
-      .collect()) {
-      await ctx.db.patch(product._id, { sectionId: keeper._id });
-    }
-    await ctx.db.delete(section._id);
-    removedSections += 1;
-  }
   const products = await ctx.db.query("products").collect();
-  const keeperProducts = new Set<string>();
+  const keeperProducts = new Map<string, Doc<"products">>();
   for (const product of products) {
     const key = `${product.shopId}|${product.name}`;
-    if (keeperProducts.has(key)) {
-      await ctx.db.delete(product._id);
-      removedProducts += 1;
-    } else {
-      keeperProducts.add(key);
+    const keeper = keeperProducts.get(key);
+    if (keeper === undefined) {
+      keeperProducts.set(key, product);
+      continue;
     }
+    await ctx.db.delete(product._id);
+    removedProducts += 1;
   }
-  return { sections: removedSections, products: removedProducts };
+  return { products: removedProducts };
 }
 
 // Fixes seed data that was inserted more than once: merges duplicate/aliased categories,

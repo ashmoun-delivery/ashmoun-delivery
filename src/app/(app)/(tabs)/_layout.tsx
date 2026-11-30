@@ -49,7 +49,7 @@ export default function TabsLayout() {
         }}>
         <Tabs.Screen name="index" options={{ title: "الرئيسية", headerShown: false, tabBarIcon: icon("home", "home-outline") }} />
         <Tabs.Screen name="orders" options={{ title: "طلباتي", tabBarIcon: icon("receipt", "receipt-outline") }} />
-        <Tabs.Screen name="cart" options={{ title: "السلة", tabBarIcon: icon("cart", "cart-outline") }} />
+        <Tabs.Screen name="cart" options={{ title: "السلة", headerShown: false, tabBarIcon: icon("cart", "cart-outline") }} />
         <Tabs.Screen name="profile" options={{ title: "حسابي", tabBarIcon: icon("person", "person-outline") }} />
       </Tabs>
     </SafeAreaProvider>

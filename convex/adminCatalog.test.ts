@@ -44,6 +44,29 @@ test("rejects bad values and non-admins", async () => {
   await expect(asCustomer.mutation(api.adminCatalog.updateZone, { zoneId, deliveryFee: 10 })).rejects.toThrow("غير مصرح");
 });
 
+test("admins add, rename and delete categories", async () => {
+  const { t, asAdmin, asCustomer } = await setup();
+  const categoryId = await asAdmin.mutation(api.adminCatalog.createCategory, { name: "سوشي", emoji: "🍣" });
+  expect(await t.run((ctx) => ctx.db.get(categoryId))).toMatchObject({ name: "سوشي", emoji: "🍣" });
+
+  await asAdmin.mutation(api.adminCatalog.updateCategory, { categoryId, name: "سوشي ورمين", emoji: "🍱" });
+  expect(await t.run((ctx) => ctx.db.get(categoryId))).toMatchObject({ name: "سوشي ورمين", emoji: "🍱" });
+
+  await asAdmin.mutation(api.adminCatalog.deleteCategory, { categoryId });
+  expect(await t.run((ctx) => ctx.db.get(categoryId))).toBeNull();
+
+  // Only admins can manage categories.
+  await expect(asCustomer.mutation(api.adminCatalog.createCategory, { name: "كشري", emoji: "🍲" })).rejects.toThrow("غير مصرح");
+});
+
+test("a category that still has shops can't be deleted", async () => {
+  const { t, asAdmin, shopId } = await setup();
+  const shop = await t.run((ctx) => ctx.db.get(shopId));
+  await expect(
+    asAdmin.mutation(api.adminCatalog.deleteCategory, { categoryId: shop!.categoryId }),
+  ).rejects.toThrow("محلات");
+});
+
 test("a price can't drop below what discount options subtract", async () => {
   const { t, asAdmin } = await setup();
   const burger = await t.run(async (ctx) => (await ctx.db.query("products").collect()).find((p) => p.name === "كلاسيك برجر")!._id);

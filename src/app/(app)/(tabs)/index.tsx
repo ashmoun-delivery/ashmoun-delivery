@@ -407,9 +407,9 @@ const styles = StyleSheet.create({
   list: { paddingBottom: 94 },
   listWeb: { paddingBottom: 78 },
   // Header
-orangeHeader: {
+  orangeHeader: {
     backgroundColor: ORANGE,
-    paddingBottom: 10,
+    paddingBottom: 12,
     gap: space.xs,
     paddingHorizontal: space.lg,
     overflow: "visible",
@@ -464,7 +464,7 @@ deliveryLocation: {
     borderRadius: radius.pill,
     backgroundColor: "#fff",
     paddingHorizontal: space.lg,
-    marginBottom: 8,
+    marginBottom: 2,
   },
   searchFocused: { borderWidth: 2, borderColor: "#141414" },
   searchInput: { flex: 1, minHeight: 46, fontFamily: fonts.medium, fontSize: 15, color: "#000", textAlign: "right" },

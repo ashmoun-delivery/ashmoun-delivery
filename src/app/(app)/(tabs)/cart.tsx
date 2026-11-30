@@ -8,13 +8,13 @@ export default function Cart() {
   return (
     <View style={styles.screen}>
       <View style={styles.header}>
-        <AppText style={styles.title}>السلة</AppText>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="مسح السلة"
-          onPress={() => {}}>
-          <Ionicons name="trash-outline" size={24} color={colors.muted} />
+          accessibilityLabel="رجوع"
+          onPress={() => router.back()}>
+          <Ionicons name="arrow-forward" size={24} color={colors.ink} />
         </Pressable>
+        <AppText style={styles.title}>السلة</AppText>
       </View>
 
       <AppText style={styles.emptyTitle}>السلة فارغة</AppText>
@@ -32,7 +32,7 @@ const styles = StyleSheet.create({
   header: {
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "space-between",
+    gap: space.sm,
     paddingHorizontal: space.lg,
     paddingVertical: space.md,
     borderBottomWidth: 1,

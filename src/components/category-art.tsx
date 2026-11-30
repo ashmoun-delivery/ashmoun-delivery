@@ -1,5 +1,5 @@
 import { Image } from "expo-image";
-import { StyleSheet, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 
 const IMAGES: Record<string, number> = {
   "الطعام": require("../../assets/images/hamburger.png"),
@@ -74,6 +74,10 @@ export function CategoryArt({
     <View style={[styles.wrap, { width: size, height: size }]}>
       {source ? (
         <Image source={source} style={{ width: artSize, height: artSize }} contentFit="contain" />
+      ) : emoji ? (
+        // Categories added from the admin screen may have no bundled artwork yet,
+        // so their emoji stands in for the illustration.
+        <Text style={{ fontSize: size * 0.62, lineHeight: size * 0.82 }}>{emoji}</Text>
       ) : null}
     </View>
   );

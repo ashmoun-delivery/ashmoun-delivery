@@ -1,5 +1,6 @@
 import { AppText } from "@/components/app-text";
 import { ShopCard } from "@/components/shop-card";
+import { ShopCategoryStrip } from "@/components/shop-category-strip";
 import { Unavailable } from "@/components/unavailable";
 import { api } from "@/convex/_generated/api";
 import { useNow } from "@/lib/use-now";
@@ -14,13 +15,17 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 const webNoOutline: object = Platform.OS === "web" ? { outlineStyle: "none" } : {};
 
 export default function CategoryShops() {
-  const { slug } = useLocalSearchParams<{ slug: string }>();
+  const { slug, shopCategory } = useLocalSearchParams<{ slug: string; shopCategory?: string }>();
+  const activeShopCategory = shopCategory || undefined;
   const insets = useSafeAreaInsets();
   const now = useNow();
   // "skip" until the route param exists — guards against template paths landing
   // without params on web, which previously sent {} and errored server-side.
   const category = useQuery(api.catalog.categoryBySlug, slug ? { slug } : "skip");
-  const shops = useQuery(api.catalog.shopsByCategorySlug, slug ? { categorySlug: slug } : "skip");
+  const shops = useQuery(
+    api.catalog.shopsByCategorySlug,
+    slug ? { categorySlug: slug, shopCategorySlug: activeShopCategory } : "skip",
+  );
   const [search, setSearch] = useState("");
   const [searchFocused, setSearchFocused] = useState(false);
 
@@ -44,7 +49,7 @@ export default function CategoryShops() {
       <Stack.Screen
         options={{
           headerShown: true,
-          title: category ? `${category.emoji} ${category.name}` : "",
+          title: category ? category.name : "",
           headerBackButtonDisplayMode: "minimal",
           headerStyle: { backgroundColor: "#FFFFFF" },
         }}
@@ -54,50 +59,61 @@ export default function CategoryShops() {
         behavior={Platform.OS === "ios" ? "padding" : "height"}
         keyboardVerticalOffset={Platform.OS === "ios" ? 0 : 100}
       >
-        <ScrollView
-          contentContainerStyle={[styles.scrollContent, { paddingBottom: space.lg + insets.bottom }]}
-          keyboardShouldPersistTaps="handled">
-          <View style={styles.searchWrapper}>
-            <View style={[styles.search, searchFocused && styles.searchFocused]}>
-              <Ionicons name="search" size={20} color={colors.muted} />
-              <TextInput
-                accessibilityLabel="ابحث عن محلات"
-                placeholder="ابحث عن محلات"
-                placeholderTextColor={colors.muted}
-                returnKeyType="search"
-                clearButtonMode="while-editing"
-                value={search}
-                onChangeText={setSearch}
-                onFocus={() => setSearchFocused(true)}
-                onBlur={() => setSearchFocused(false)}
-                style={[styles.searchInput, webNoOutline]}
+        <View style={styles.contentContainer}>
+          <ScrollView
+            contentContainerStyle={[styles.scrollContent, { paddingBottom: space.lg + insets.bottom }]}
+            keyboardShouldPersistTaps="handled">
+            <View style={styles.searchWrapper}>
+              <View style={[styles.search, searchFocused && styles.searchFocused]}>
+                <Ionicons name="search" size={20} color={colors.muted} />
+                <TextInput
+                  accessibilityLabel="ابحث عن محلات"
+                  placeholder="ابحث عن محلات"
+                  placeholderTextColor={colors.muted}
+                  returnKeyType="search"
+                  clearButtonMode="while-editing"
+                  value={search}
+                  onChangeText={setSearch}
+                  onFocus={() => setSearchFocused(true)}
+                  onBlur={() => setSearchFocused(false)}
+                  style={[styles.searchInput, webNoOutline]}
+                />
+              </View>
+            </View>
+            {/* Categories strip */}
+            <View style={styles.categoryStripContainer}>
+              <ShopCategoryStrip
+                sectionSlug={slug}
+                active={activeShopCategory}
+                onSelect={(category) =>
+                  router.setParams({ shopCategory: category?.slug ?? category?._id ?? "" })
+                }
               />
             </View>
-          </View>
-          <FlatList
-            data={filteredShops ?? []}
-            numColumns={2}
-            keyExtractor={(s) => s._id}
-            contentContainerStyle={styles.list}
-            columnWrapperStyle={styles.row}
-            renderItem={({ item }) => (
-              <Pressable
-                onPress={() => router.push({ pathname: "/shop/[slug]", params: { slug: item.slug ?? item._id } })}
-                style={styles.shopWrapper}>
-                <ShopCard shop={item} now={now} />
-              </Pressable>
-            )}
-            ListEmptyComponent={
-              filteredShops === undefined ? (
-                <ActivityIndicator color={colors.primary} />
-              ) : (
-                <AppText tone="muted" style={styles.emptyText}>
-                  {search.trim() ? "لا توجد محلات مطابقة للبحث" : "لا توجد محلات في هذا القسم بعد"}
-                </AppText>
-              )
-            }
-          />
-        </ScrollView>
+            <FlatList
+              data={filteredShops ?? []}
+              numColumns={1}
+              keyExtractor={(s) => s._id}
+              contentContainerStyle={styles.list}
+              renderItem={({ item }) => (
+                <Pressable
+                  onPress={() => router.push({ pathname: "/shop/[slug]", params: { slug: item.slug ?? item._id } })}
+                  style={styles.shopWrapper}>
+                  <ShopCard shop={item} now={now} />
+                </Pressable>
+              )}
+              ListEmptyComponent={
+                filteredShops === undefined ? (
+                  <ActivityIndicator color={colors.primary} />
+                ) : (
+                  <AppText tone="muted" style={styles.emptyText}>
+                    {search.trim() ? "لا توجد محلات مطابقة للبحث" : "لا توجد محلات في هذا القسم بعد"}
+                  </AppText>
+                )
+              }
+            />
+          </ScrollView>
+        </View>
       </KeyboardAvoidingView>
     </>
   );
@@ -105,11 +121,15 @@ export default function CategoryShops() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: "#FFFFFF" },
-  scrollContent: { flexGrow: 1, paddingBottom: space.lg },
+  contentContainer: { flex: 1 },
+  categoryStripContainer: {
+    backgroundColor: "#FFFFFF",
+  },
+  scrollContent: { flex: 1, paddingBottom: space.lg },
   searchWrapper: {
     paddingHorizontal: space.lg,
-    paddingTop: space.md,
-    paddingBottom: space.sm,
+    paddingTop: 0,
+    paddingBottom: space.xs,
     backgroundColor: "#FFFFFF",
   },
   search: {
@@ -133,7 +153,6 @@ const styles = StyleSheet.create({
     textAlign: "right",
   },
   list: { paddingHorizontal: space.lg, paddingBottom: space.lg, gap: space.md },
-  row: { justifyContent: "space-between" },
-  shopWrapper: { borderRadius: radius.lg, overflow: "hidden", width: "49%" },
+  shopWrapper: { borderRadius: radius.lg, overflow: "hidden", width: "100%" },
   emptyText: { textAlign: "center" },
 });

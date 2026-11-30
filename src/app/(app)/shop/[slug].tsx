@@ -1,17 +1,16 @@
 import { AppText } from "@/components/app-text";
 import { EmojiTile } from "@/components/emoji-tile";
-import { ShopReviews } from "@/components/shop-reviews";
 import { shopState, ShopStatusBadge, todayHoursLabel } from "@/components/shop-status";
 import { Unavailable } from "@/components/unavailable";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import { useCart } from "@/lib/cart";
 import { useNow } from "@/lib/use-now";
-import { colors, fonts, radius, space } from "@/theme";
+import { colors, fonts, formatPrice, radius, space } from "@/theme";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useAction, useMutation, useQuery } from "convex/react";
 import * as ImagePicker from "expo-image-picker";
-import { router, Stack, useLocalSearchParams } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
@@ -25,7 +24,14 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-const ORANGE = colors.orange;
+const BURGUNDY = "#6E2433";
+const PAPER = "#FBF3E7";
+const CREAM = "#F3E7D3";
+const SAGE = "#7E9270";
+const SAGE_SOFT = "#E7ECDF";
+const WARM_BORDER = "#E7D8C3";
+// Editorial palette (warm cream paper, deep burgundy, muted sage-green) drawn from
+// the food-photography brief. Visual only — applies to any store loaded from the DB.
 const THUMB_SIZE = 56;
 
 type TabKey = "menu" | "reviews" | "info";
@@ -44,8 +50,6 @@ type Section = { _id: string; name: string; products: Product[] };
 
 const TABS: { key: TabKey; label: string }[] = [
   { key: "menu", label: "قائمة الطعام" },
-  { key: "reviews", label: "تقييم المطعم" },
-  { key: "info", label: "معلومات المطعم" },
 ];
 
 export default function Shop() {
@@ -63,7 +67,13 @@ export default function Shop() {
 
   const [tab, setTab] = useState<TabKey>("menu");
   const [query, setQuery] = useState("");
-  const [expanded, setExpanded] = useState<Set<string>>(new Set());
+  const [showSearch, setShowSearch] = useState(false);
+  const [expanded, setExpanded] = useState<Set<string>>(() => {
+    if (data?.sections && data.sections.length > 0) {
+      return new Set([data.sections[0]._id]);
+    }
+    return new Set();
+  });
   const [addedItem, setAddedItem] = useState<string | null>(null);
 
   const toggleCategory = useCallback((id: string) => {
@@ -285,18 +295,6 @@ export default function Shop() {
     const open = isExpanded(section._id);
     return (
       <View key={section._id} style={styles.categoryWrapper}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityState={{ expanded: open }}
-          style={styles.categoryHeader}
-          onPress={() => toggleCategory(section._id)}>
-          <AppText variant="subtitle" tone="ink" style={styles.categoryTitle} numberOfLines={1}>
-            {section.name}
-          </AppText>
-          <View style={[styles.chevronWrap, { transform: [{ rotate: `${open ? 180 : 0}deg` }] }]}>
-            <Ionicons name="chevron-down" size={20} color={colors.muted} />
-          </View>
-        </Pressable>
         {open && (
           <View style={styles.content}>
             {section.products.map((item) => renderProductRow(item))}
@@ -307,15 +305,41 @@ export default function Shop() {
   };
 
   const renderMenu = () => (
-    <View style={styles.menuList}>
-      {filteredSections.map((section) => (
-        <View key={section._id}>{renderCategory(section)}</View>
-      ))}
-      {filteredSections.length === 0 && (
-        <AppText variant="body" tone="muted" style={styles.empty}>
-          لا توجد أصناف مطابقة للبحث
-        </AppText>
-      )}
+    <View style={styles.menuContainer}>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={styles.categoriesScrollContent}
+        style={styles.categoriesScroll}>
+        {filteredSections.map((section) => (
+          <Pressable
+            key={section._id}
+            style={styles.categoryChip}
+            onPress={() => toggleCategory(section._id)}>
+            <AppText
+              variant="subtitle"
+              tone={isExpanded(section._id) ? "onPrimary" : "ink"}
+              style={[
+                styles.categoryChipText,
+                isExpanded(section._id) && { fontFamily: fonts.bold },
+              ]}
+              numberOfLines={1}>
+              {section.name}
+            </AppText>
+          </Pressable>
+        ))}
+      </ScrollView>
+
+      <View style={styles.menuList}>
+        {filteredSections.map((section) => (
+          <View key={section._id}>{renderCategory(section)}</View>
+        ))}
+        {filteredSections.length === 0 && (
+          <AppText variant="body" tone="muted" style={styles.empty}>
+            لا توجد أصناف مطابقة للبحث
+          </AppText>
+        )}
+      </View>
     </View>
   );
 
@@ -382,18 +406,28 @@ export default function Shop() {
         معلومات المطعم
       </AppText>
       {shop.description ? (
-        <AppText variant="body" tone="muted" style={styles.infoText} numberOfLines={4}>
+        <AppText variant="body" tone="muted" style={styles.infoText}>
           {shop.description}
         </AppText>
       ) : null}
       <View style={styles.infoRow}>
         <AppText variant="caption" tone="muted" style={styles.infoLabel}>
-          وقت التجهيز
+          الاسم
         </AppText>
         <AppText variant="caption" tone="ink" style={styles.infoValue}>
-          {shop.prepMinutes ? `${shop.prepMinutes} دقيقة` : "غير محدد"}
+          {shop.name}
         </AppText>
       </View>
+      {data.category?.name ? (
+        <View style={styles.infoRow}>
+          <AppText variant="caption" tone="muted" style={styles.infoLabel}>
+            التصنيف
+          </AppText>
+          <AppText variant="caption" tone="ink" style={styles.infoValue}>
+            {data.category.name}
+          </AppText>
+        </View>
+      ) : null}
       <View style={styles.infoRow}>
         <AppText variant="caption" tone="muted" style={styles.infoLabel}>
           الحالة
@@ -410,100 +444,122 @@ export default function Shop() {
           {todayHoursLabel(shop, now)}
         </AppText>
       </View>
+      <View style={styles.infoRow}>
+        <AppText variant="caption" tone="muted" style={styles.infoLabel}>
+          وقت التجهيز
+        </AppText>
+        <AppText variant="caption" tone="ink" style={styles.infoValue}>
+          {shop.prepMinutes ? `${shop.prepMinutes} دقيقة` : "غير محدد"}
+        </AppText>
+      </View>
+      <View style={styles.infoRow}>
+        <AppText variant="caption" tone="muted" style={styles.infoLabel}>
+          الحد الأدنى للطلب
+        </AppText>
+        <AppText variant="caption" tone="ink" style={styles.infoValue}>
+          {shop.minOrder ? formatPrice(shop.minOrder) : "لا يوجد"}
+        </AppText>
+      </View>
+      <View style={styles.infoRow}>
+        <AppText variant="caption" tone="muted" style={styles.infoLabel}>
+          التقييم
+        </AppText>
+        <AppText variant="caption" tone="ink" style={styles.infoValue}>
+          {reviewRating != null && reviewCount > 0
+            ? `${reviewRating.toFixed(1)} (${reviewCount} تقييم)`
+            : "لا توجد تقييمات بعد"}
+        </AppText>
+      </View>
     </View>
   );
 
-  return (
+return (
     <>
-      <Stack.Screen
-        options={{
-          title: shop.name,
-          headerStyle: { backgroundColor: colors.background },
-          headerTintColor: colors.ink,
-          headerTitleStyle: { fontFamily: fonts.bold, color: colors.ink },
-        }}
-      />
+      <View style={styles.customHeader}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="العودة"
+          style={styles.headerButton}
+          onPress={() => router.back()}>
+          <Ionicons name="chevron-back" size={24} color={colors.ink} />
+        </Pressable>
+        <AppText variant="subtitle" tone="ink" style={styles.headerTitle} numberOfLines={1}>
+          {shop.name}
+        </AppText>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={showSearch ? "إغلاق البحث" : "البحث"}
+          style={styles.headerButton}
+          onPress={() => setShowSearch(!showSearch)}>
+          <Ionicons name={showSearch ? "close" : "search"} size={24} color={colors.ink} />
+        </Pressable>
+      </View>
+
+      {showSearch && (
+        <View style={styles.searchBar}>
+          <Ionicons name="search" size={20} color={colors.muted} style={styles.searchIcon} />
+          <TextInput
+            style={styles.searchInput}
+            placeholder="البحث عن أصناف"
+            placeholderTextColor={colors.faint}
+            value={query}
+            onChangeText={setQuery}
+            returnKeyType="search"
+            autoFocus
+          />
+        </View>
+      )}
+
       <ScrollView
         style={styles.container}
         contentContainerStyle={[styles.contentContainer, { paddingBottom: space.lg + insets.bottom }]}
         keyboardShouldPersistTaps="handled">
-        <View style={styles.shopHeader}>
+        <View style={styles.heroWrap}>
           {shop.imageUrl ? (
-            <Image source={{ uri: shop.imageUrl }} style={styles.headerImage} />
-          ) : (
-            <EmojiTile emoji={shop.emoji} tint={colors.primarySoft} size={48} />
-          )}
-          <View style={styles.shopHeaderInfo}>
-            <AppText variant="display" tone="ink" style={styles.shopTitle} numberOfLines={1}>
-              {shop.name}
-            </AppText>
-            <View style={styles.shopMeta}>
-              <ShopStatusBadge state={state} onTint />
-              <AppText variant="caption" tone="muted" style={styles.shopHours}>
-                · {todayHoursLabel(shop, now)}
-              </AppText>
-            </View>
-            {reviewRating != null && reviewCount > 0 && (
-              <AppText variant="caption" tone="primaryInk" style={styles.shopRating}>
-                {reviewRating.toFixed(1)} ({reviewCount} تقييم)
-              </AppText>
-            )}
-            {!reviewCount && (
-              <AppText variant="caption" tone="muted" style={styles.shopRating}>
-                لا توجد تقييمات بعد
-              </AppText>
-            )}
-          </View>
-        </View>
-
-        <View style={styles.tabs}>
-          {TABS.map((t) => {
-            const active = tab === t.key;
-            return (
-              <Pressable
-                key={t.key}
-                accessibilityRole="tab"
-                accessibilityState={{ selected: active }}
-                style={[styles.tab, active && styles.activeTab]}
-                onPress={() => setTab(t.key)}>
-                <AppText
-                  variant="subtitle"
-                  style={[
-                    styles.tabText,
-                    active && { color: colors.ink, fontFamily: fonts.bold },
-                  ]}
-                >
-                  {isPharmacy && t.key === "menu" ? "طلب الدواء" : t.label}
-                </AppText>
-              </Pressable>
-            );
-          })}
-        </View>
-
-        {!isPharmacy && (
-          <View style={styles.searchWrap}>
-            <Ionicons name="search" size={20} color={colors.muted} style={styles.searchIcon} />
-            <TextInput
-              style={styles.searchInput}
-              placeholder="البحث عن أصناف"
-              placeholderTextColor={colors.faint}
-              value={query}
-              onChangeText={setQuery}
-              returnKeyType="search"
+            <Image
+              source={{ uri: shop.imageUrl }}
+              style={styles.heroBg}
+              resizeMode="cover"
             />
-          </View>
-        )}
+          ) : (
+            <View style={[styles.heroBg, styles.heroBgFallback]} />
+          )}
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="عرض كل معلومات المطعم"
+            style={styles.shopHeader}
+            onPress={() => router.push({ pathname: "/shop/[slug]/info", params: { slug } })}>
+            {shop.imageUrl ? (
+              <Image source={{ uri: shop.imageUrl }} style={styles.headerImage} />
+            ) : (
+              <EmojiTile emoji={shop.emoji} tint={SAGE_SOFT} size={48} />
+            )}
+            <View style={styles.shopHeaderInfo}>
+              <AppText variant="display" tone="ink" style={styles.shopTitle} numberOfLines={1}>
+                {shop.name}
+              </AppText>
+              <View style={styles.shopMeta}>
+                <ShopStatusBadge state={state} onTint />
+                <AppText variant="caption" tone="muted" style={styles.shopHours}>
+                  · {todayHoursLabel(shop, now)}
+                </AppText>
+              </View>
+              {reviewRating != null && reviewCount > 0 && (
+                <AppText variant="caption" tone="primaryInk" style={styles.shopRating}>
+                  {reviewRating.toFixed(1)} ({reviewCount} تقييم)
+                </AppText>
+              )}
+              {!reviewCount && (
+                <AppText variant="caption" tone="muted" style={styles.shopRating}>
+                  لا توجد تقييمات بعد
+                </AppText>
+              )}
+            </View>
+            <Ionicons name="chevron-back" size={18} color={SAGE} />
+          </Pressable>
+        </View>
 
-        {isPharmacy && tab === "menu"
-          ? renderPharmacyRequest()
-          : tab === "menu"
-            ? renderMenu()
-            : tab === "reviews"
-              ? (
-          <ShopReviews shopId={shop._id} />
-      ) : (
-          renderInfo()
-        )}
+        {isPharmacy ? renderPharmacyRequest() : renderMenu()}
 
         {addedItem && (
           <View style={styles.addedToast}>
@@ -520,60 +576,46 @@ const styles = StyleSheet.create({
   loading: { marginTop: space.xxl },
   container: { flex: 1, backgroundColor: colors.background },
   contentContainer: { paddingBottom: space.lg },
-  shopHeader: {
+  customHeader: {
     flexDirection: "row",
     alignItems: "center",
-    gap: space.md,
+    justifyContent: "space-between",
     paddingHorizontal: space.lg,
-    paddingTop: space.lg,
-    paddingBottom: space.md,
-    backgroundColor: colors.background,
-  },
-  headerImage: { width: 96, height: 96, borderRadius: radius.lg },
-  shopHeaderInfo: { flex: 1 },
-  shopTitle: { fontSize: 20, lineHeight: 28, fontFamily: fonts.bold },
-  shopMeta: { flexDirection: "row", alignItems: "center", gap: space.sm, marginTop: space.xs },
-  shopHours: { color: colors.muted },
-  shopRating: { marginTop: space.xs },
-  tabs: {
-    flexDirection: "row",
-    paddingHorizontal: space.lg,
-    paddingTop: space.sm,
+    paddingTop: space.md,
+    paddingBottom: space.sm,
     backgroundColor: colors.background,
     borderBottomWidth: 1,
-    borderBottomColor: colors.border,
+    borderBottomColor: WARM_BORDER,
   },
-  tab: {
-    flex: 1,
+  headerButton: {
+    width: 44,
+    height: 44,
     alignItems: "center",
-    paddingVertical: space.sm,
-    borderBottomWidth: 2,
-    borderBottomColor: "transparent",
-    marginBottom: -1,
+    justifyContent: "center",
   },
-  activeTab: {
-    borderBottomColor: colors.primary,
-  },
-  tabText: {
-    fontSize: 15,
-    color: colors.muted,
+  headerTitle: {
+    flex: 1,
     textAlign: "center",
+    fontSize: 18,
+    fontFamily: fonts.bold,
+    color: colors.ink,
   },
-  searchWrap: {
+  searchBar: {
     flexDirection: "row",
     alignItems: "center",
     paddingHorizontal: space.lg,
-    paddingTop: space.sm,
-    paddingBottom: space.md,
+    paddingVertical: space.sm,
     backgroundColor: colors.background,
+    borderBottomWidth: 1,
+    borderBottomColor: WARM_BORDER,
   },
   searchIcon: { marginLeft: space.xs },
   searchInput: {
     flex: 1,
     minHeight: 44,
-    backgroundColor: colors.surface,
+    backgroundColor: PAPER,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: WARM_BORDER,
     borderRadius: radius.md,
     paddingHorizontal: space.md,
     paddingRight: space.lg,
@@ -582,41 +624,97 @@ const styles = StyleSheet.create({
     color: colors.ink,
     textAlign: "right",
   },
+  heroWrap: {
+    position: "relative",
+    paddingTop: 110,
+    paddingBottom: space.lg,
+  },
+  heroBg: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    height: 190,
+    width: "100%",
+  },
+  heroBgFallback: { backgroundColor: BURGUNDY },
+  shopHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: space.md,
+    marginHorizontal: space.lg,
+    marginTop: space.lg,
+    padding: space.lg,
+    backgroundColor: PAPER,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: WARM_BORDER,
+    shadowColor: "#3A2A1A",
+    shadowOpacity: 0.12,
+    shadowRadius: 16,
+    shadowOffset: { width: 0, height: 8 },
+    elevation: 6,
+  },
+  headerImage: { width: 96, height: 96, borderRadius: radius.md, borderWidth: 1, borderColor: WARM_BORDER },
+  shopHeaderInfo: { flex: 1 },
+  shopTitle: { fontSize: 20, lineHeight: 28, fontFamily: fonts.bold, color: colors.ink },
+  shopMeta: { flexDirection: "row", alignItems: "center", gap: space.sm, marginTop: space.xs },
+  shopHours: { color: colors.muted },
+  shopRating: { marginTop: space.xs },
+  menuContainer: {
+    paddingTop: space.md,
+  },
+  categoriesScroll: {
+    paddingHorizontal: space.lg,
+  },
+  categoriesScrollContent: {
+    gap: space.sm,
+    paddingBottom: space.sm,
+    paddingRight: space.lg,
+  },
+  categoryChip: {
+    paddingHorizontal: space.lg,
+    paddingVertical: space.sm,
+    backgroundColor: CREAM,
+    borderRadius: radius.pill,
+    borderWidth: 1,
+    borderColor: WARM_BORDER,
+  },
+  categoryChipText: {
+    fontSize: 14,
+    fontFamily: fonts.regular,
+    color: colors.ink,
+  },
   categoryWrapper: {
-    backgroundColor: colors.surface,
+    backgroundColor: PAPER,
     marginHorizontal: space.lg,
     marginTop: space.sm,
     borderRadius: radius.md,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: WARM_BORDER,
     overflow: "hidden",
+    shadowColor: "#3A2A1A",
+    shadowOpacity: 0.06,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 3 },
+    elevation: 2,
   },
-  categoryHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    backgroundColor: colors.surface,
-    paddingHorizontal: space.lg,
-    paddingVertical: space.md,
-  },
-  categoryTitle: { fontSize: 15, fontFamily: fonts.bold, color: colors.ink },
-  chevronWrap: { alignItems: "center", justifyContent: "center" },
-  content: { backgroundColor: colors.surface, borderTopWidth: 1, borderTopColor: colors.border },
+  content: { backgroundColor: PAPER, borderTopWidth: 1, borderTopColor: WARM_BORDER },
   productRow: {
     flexDirection: "row",
     alignItems: "center",
     paddingHorizontal: space.lg,
     paddingVertical: space.sm,
-    backgroundColor: colors.surface,
+    backgroundColor: PAPER,
     borderBottomWidth: 1,
-    borderBottomColor: "#F0F0F0",
+    borderBottomColor: WARM_BORDER,
   },
   imageWrap: {
     width: THUMB_SIZE,
     height: THUMB_SIZE,
-    backgroundColor: colors.surface,
+    backgroundColor: SAGE_SOFT,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: WARM_BORDER,
     borderRadius: radius.sm,
     alignItems: "center",
     justifyContent: "center",
@@ -630,7 +728,7 @@ const styles = StyleSheet.create({
     width: 34,
     height: 34,
     borderRadius: 17,
-    backgroundColor: ORANGE,
+    backgroundColor: BURGUNDY,
     alignItems: "center",
     justifyContent: "center",
     marginTop: space.xs,
@@ -650,7 +748,7 @@ const styles = StyleSheet.create({
     zIndex: 30,
   },
   addedToastText: {
-    backgroundColor: ORANGE,
+    backgroundColor: BURGUNDY,
     color: "#fff",
     paddingHorizontal: space.md,
     paddingVertical: space.xs,

@@ -31,6 +31,8 @@ export default function AdminLayout() {
         <Stack.Screen name="drivers" options={{ title: "المندوبين" }} />
         <Stack.Screen name="zones" options={{ title: "مناطق التوصيل" }} />
         <Stack.Screen name="shops" options={{ title: "المحلات" }} />
+        <Stack.Screen name="categories" options={{ title: "الأقسام" }} />
+        <Stack.Screen name="shop-categories" options={{ title: "أقسام المحلات" }} />
         <Stack.Screen name="shop/[id]" options={{ title: "" }} />
       </Stack>
     </View>
