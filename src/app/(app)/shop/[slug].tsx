@@ -16,12 +16,16 @@ import {
   ActivityIndicator,
   Alert,
   Image,
+  Modal,
   Pressable,
   ScrollView,
   StyleSheet,
   TextInput,
   View,
+  TouchableOpacity,
+  useWindowDimensions,
 } from "react-native";
+import Animated, { useSharedValue, useAnimatedStyle, withTiming } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 const BURGUNDY = "#6E2433";
@@ -68,24 +72,53 @@ export default function Shop() {
   const [tab, setTab] = useState<TabKey>("menu");
   const [query, setQuery] = useState("");
   const [showSearch, setShowSearch] = useState(false);
-  const [expanded, setExpanded] = useState<Set<string>>(() => {
-    if (data?.sections && data.sections.length > 0) {
-      return new Set([data.sections[0]._id]);
-    }
-    return new Set();
-  });
   const [addedItem, setAddedItem] = useState<string | null>(null);
+  const [selectedCategoryIndex, setSelectedCategoryIndex] = useState(0);
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  
+  // Animated indicator for category selection
+  const indicatorX = useSharedValue(0);
+  const indicatorWidth = useSharedValue(0);
+  const chipLayouts = useSharedValue<Record<number, { x: number; width: number }>>({});
+  const scrollRef = useRef<React.ElementRef<typeof ScrollView>>(null);
+  const categoryRefs = useRef<Record<string, React.ElementRef<typeof View>>>({});
+  const categoryBarRef = useRef<React.ElementRef<typeof View>>(null);
+  const scrollOffsetRef = useRef(0);
+  const [scrollTarget, setScrollTarget] = useState<string | null>(null);
+  const [scrollTick, setScrollTick] = useState(0);
 
-  const toggleCategory = useCallback((id: string) => {
-    setExpanded((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
+  // Scroll to the pressed category's items (refs are read in effects).
+  useEffect(() => {
+    if (!scrollTarget) return;
+    const target = categoryRefs.current[scrollTarget];
+    const scroll = scrollRef.current;
+    if (!target || !scroll) return;
+    // measureInWindow callback signature is (x, y, width, height) — we need y.
+    target.measureInWindow((_tx, targetY) => {
+      scroll.measureInWindow((_sx, scrollY) => {
+        categoryBarRef.current?.measureInWindow((_bx, _by, _bw, barH) => {
+          const contentY = scrollOffsetRef.current + (targetY - scrollY);
+          scroll.scrollTo({ y: Math.max(0, contentY - barH), animated: true });
+        });
+      });
     });
-  }, []);
+  }, [scrollTick, scrollTarget]);
 
-  const isExpanded = useCallback((id: string) => expanded.has(id), [expanded]);
+  // Bottom-sheet slide-up animation (backdrop stays put, only the sheet moves)
+  const { height: windowHeight } = useWindowDimensions();
+  const sheetY = useSharedValue(windowHeight);
+  useEffect(() => {
+    sheetY.value = drawerOpen ? withTiming(0, { duration: 300 }) : windowHeight;
+  }, [drawerOpen, windowHeight]);
+
+  // Update indicator when the selected chip changes
+  useEffect(() => {
+    const layout = chipLayouts.value[selectedCategoryIndex];
+    if (layout) {
+      indicatorX.value = withTiming(layout.x, { duration: 250 });
+      indicatorWidth.value = withTiming(layout.width, { duration: 250 });
+    }
+  }, [data?.sections, selectedCategoryIndex]);
 
   const [imageUri, setImageUri] = useState<string | null>(null);
   const [description, setDescription] = useState("");
@@ -292,56 +325,148 @@ export default function Shop() {
   };
 
   const renderCategory = (section: Section) => {
-    const open = isExpanded(section._id);
     return (
       <View key={section._id} style={styles.categoryWrapper}>
-        {open && (
-          <View style={styles.content}>
-            {section.products.map((item) => renderProductRow(item))}
-          </View>
-        )}
+        <View style={styles.content}>
+          {section.products.map((item) => renderProductRow(item))}
+        </View>
       </View>
     );
   };
 
-  const renderMenu = () => (
-    <View style={styles.menuContainer}>
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={styles.categoriesScrollContent}
-        style={styles.categoriesScroll}>
-        {filteredSections.map((section) => (
-          <Pressable
-            key={section._id}
-            style={styles.categoryChip}
-            onPress={() => toggleCategory(section._id)}>
-            <AppText
-              variant="subtitle"
-              tone={isExpanded(section._id) ? "onPrimary" : "ink"}
-              style={[
-                styles.categoryChipText,
-                isExpanded(section._id) && { fontFamily: fonts.bold },
-              ]}
-              numberOfLines={1}>
-              {section.name}
-            </AppText>
-          </Pressable>
-        ))}
-      </ScrollView>
+const renderMenu = () => {
+    const toggleDrawer = () => {
+      setDrawerOpen(true);
+    };
 
-      <View style={styles.menuList}>
-        {filteredSections.map((section) => (
-          <View key={section._id}>{renderCategory(section)}</View>
-        ))}
-        {filteredSections.length === 0 && (
-          <AppText variant="body" tone="muted" style={styles.empty}>
-            لا توجد أصناف مطابقة للبحث
-          </AppText>
-        )}
+return (
+      <View style={styles.menuContainer}>
+        {/* Category Bar - Sticky at top */}
+        <View ref={categoryBarRef} collapsable={false} style={styles.categoryBar}>
+          <View style={styles.categoriesScrollWrapper}>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.categoriesScrollContent}
+              style={styles.categoriesScroll}>
+              {/* Hamburger menu drawer trigger - next to the first section */}
+              <TouchableOpacity
+                style={styles.drawerTrigger}
+                onPress={toggleDrawer}
+                accessibilityLabel="فتح قائمة الأقسام"
+                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+                <Ionicons name="menu" size={24} color={colors.ink} />
+              </TouchableOpacity>
+              {filteredSections.map((section, index) => (
+                <Pressable
+                  key={section._id}
+                  onLayout={(e) => {
+                    const { x, width } = e.nativeEvent.layout;
+                    chipLayouts.value = { ...chipLayouts.value, [index]: { x, width } };
+                  }}
+                  style={[
+                    styles.categoryChip,
+                    index === selectedCategoryIndex && styles.categoryChipActive,
+                  ]}
+                  onPress={() => {
+                    setSelectedCategoryIndex(index);
+                    setScrollTarget(section._id);
+                    setScrollTick((t) => t + 1);
+                  }}>
+                  <View style={styles.categoryChipLabel}>
+                    <AppText
+                      variant="subtitle"
+                      style={[styles.categoryChipText, styles.categoryChipTextBold, styles.categoryChipTextSizer]}
+                      numberOfLines={1}>
+                      {section.name}
+                    </AppText>
+                    <AppText
+                      variant="subtitle"
+                      style={[
+                        styles.categoryChipText,
+                        index === selectedCategoryIndex && styles.categoryChipTextActive,
+                        styles.categoryChipTextOverlay,
+                      ]}
+                      numberOfLines={1}>
+                      {section.name}
+                    </AppText>
+                  </View>
+                </Pressable>
+              ))}
+
+              {/* Dark track behind the indicator so the line looks connected */}
+              <Animated.View style={[
+                styles.indicatorTrack,
+                {
+                  transform: [{ translateX: indicatorX }],
+                  width: indicatorWidth,
+                },
+              ]} />
+
+              {/* Animated indicator line - inside content so it scrolls with chips */}
+              <Animated.View style={[
+                styles.indicator,
+                {
+                  transform: [{ translateX: indicatorX }],
+                  width: indicatorWidth,
+                },
+              ]} />
+            </ScrollView>
+          </View>
+        </View>
+
+        <View style={styles.menuList}>
+          {filteredSections.map((section) => (
+            <View
+              key={section._id}
+              collapsable={false}
+              ref={(el) => { if (el) categoryRefs.current[section._id] = el; }}>
+              {renderCategory(section)}
+            </View>
+          ))}
+          {filteredSections.length === 0 && (
+            <AppText variant="body" tone="muted" style={styles.empty}>
+              لا توجد أصناف مطابقة للبحث
+            </AppText>
+          )}
+        </View>
+
+        {/* Sections bottom sheet - slides up from the bottom */}
+        <Modal
+          visible={drawerOpen}
+          transparent
+          animationType="none"
+          onRequestClose={() => setDrawerOpen(false)}>
+          <Pressable style={styles.drawerBackdrop} onPress={() => setDrawerOpen(false)}>
+            <Animated.View style={[styles.drawerSheet, { paddingBottom: insets.bottom + space.lg }, { transform: [{ translateY: sheetY }] }]}>
+              <Pressable onPress={(e) => e.stopPropagation()}>
+                <View style={styles.drawerHandle} />
+                <AppText variant="subtitle" tone="ink" style={styles.drawerTitle}>الأقسام</AppText>
+                <ScrollView style={styles.drawerList}>
+                  {filteredSections.map((section, index) => (
+                    <Pressable
+                      key={section._id}
+                      style={styles.drawerItem}
+                      onPress={() => {
+                        setSelectedCategoryIndex(index);
+                        setDrawerOpen(false);
+                        setScrollTarget(section._id);
+                        setScrollTick((t) => t + 1);
+                      }}>
+                      <AppText variant="subtitle" tone="ink" style={styles.drawerItemName}>
+                        {section.name}
+                      </AppText>
+                      <Ionicons name="chevron-back" size={18} color={colors.muted} />
+                    </Pressable>
+                  ))}
+                </ScrollView>
+              </Pressable>
+            </Animated.View>
+          </Pressable>
+        </Modal>
       </View>
-    </View>
-  );
+    );
+  };
 
   const renderPharmacyRequest = () => {
     const disabled = submitting || (imageUri === null && description.trim().length === 0);
@@ -475,45 +600,13 @@ export default function Shop() {
 
 return (
     <>
-      <View style={styles.customHeader}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="العودة"
-          style={styles.headerButton}
-          onPress={() => router.back()}>
-          <Ionicons name="chevron-back" size={24} color={colors.ink} />
-        </Pressable>
-        <AppText variant="subtitle" tone="ink" style={styles.headerTitle} numberOfLines={1}>
-          {shop.name}
-        </AppText>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={showSearch ? "إغلاق البحث" : "البحث"}
-          style={styles.headerButton}
-          onPress={() => setShowSearch(!showSearch)}>
-          <Ionicons name={showSearch ? "close" : "search"} size={24} color={colors.ink} />
-        </Pressable>
-      </View>
-
-      {showSearch && (
-        <View style={styles.searchBar}>
-          <Ionicons name="search" size={20} color={colors.muted} style={styles.searchIcon} />
-          <TextInput
-            style={styles.searchInput}
-            placeholder="البحث عن أصناف"
-            placeholderTextColor={colors.faint}
-            value={query}
-            onChangeText={setQuery}
-            returnKeyType="search"
-            autoFocus
-          />
-        </View>
-      )}
-
       <ScrollView
+        ref={scrollRef}
         style={styles.container}
         contentContainerStyle={[styles.contentContainer, { paddingBottom: space.lg + insets.bottom }]}
-        keyboardShouldPersistTaps="handled">
+        keyboardShouldPersistTaps="handled"
+        scrollEventThrottle={16}
+        onScroll={(e) => { scrollOffsetRef.current = e.nativeEvent.contentOffset.y; }}>
         <View style={styles.heroWrap}>
           {shop.imageUrl ? (
             <Image
@@ -523,6 +616,36 @@ return (
             />
           ) : (
             <View style={[styles.heroBg, styles.heroBgFallback]} />
+          )}
+          <View style={[styles.customHeader, { top: insets.top, zIndex: 100 }]}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="العودة"
+              style={styles.headerButton}
+              onPress={() => router.back()}>
+              <Ionicons name="chevron-back" size={24} color={colors.ink} />
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={showSearch ? "إغلاق البحث" : "البحث"}
+              style={styles.headerButton}
+              onPress={() => setShowSearch(!showSearch)}>
+              <Ionicons name={showSearch ? "close" : "search"} size={24} color={colors.ink} />
+            </Pressable>
+          </View>
+          {showSearch && (
+            <View style={styles.searchBar}>
+              <Ionicons name="search" size={20} color={colors.muted} style={styles.searchIcon} />
+              <TextInput
+                style={styles.searchInput}
+                placeholder="البحث عن أصناف"
+                placeholderTextColor={colors.faint}
+                value={query}
+                onChangeText={setQuery}
+                returnKeyType="search"
+                autoFocus
+              />
+            </View>
           )}
           <Pressable
             accessibilityRole="button"
@@ -557,7 +680,7 @@ return (
             </View>
             <Ionicons name="chevron-back" size={18} color={SAGE} />
           </Pressable>
-        </View>
+          </View>
 
         {isPharmacy ? renderPharmacyRequest() : renderMenu()}
 
@@ -577,21 +700,25 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background },
   contentContainer: { paddingBottom: space.lg },
   customHeader: {
+    position: "absolute",
+    left: 0,
+    right: 0,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
     paddingHorizontal: space.lg,
     paddingTop: space.md,
     paddingBottom: space.sm,
-    backgroundColor: colors.background,
-    borderBottomWidth: 1,
-    borderBottomColor: WARM_BORDER,
+    backgroundColor: "transparent",
+    zIndex: 50,
   },
   headerButton: {
     width: 44,
     height: 44,
     alignItems: "center",
     justifyContent: "center",
+    backgroundColor: "#fff",
+    borderRadius: 22,
   },
   headerTitle: {
     flex: 1,
@@ -626,7 +753,7 @@ const styles = StyleSheet.create({
   },
   heroWrap: {
     position: "relative",
-    paddingTop: 110,
+    height: 190,
     paddingBottom: space.lg,
   },
   heroBg: {
@@ -639,16 +766,19 @@ const styles = StyleSheet.create({
   },
   heroBgFallback: { backgroundColor: BURGUNDY },
   shopHeader: {
+    position: "absolute",
+    left: space.lg,
+    right: space.lg,
+    bottom: -60,
     flexDirection: "row",
     alignItems: "center",
     gap: space.md,
-    marginHorizontal: space.lg,
-    marginTop: space.lg,
     padding: space.lg,
     backgroundColor: PAPER,
     borderRadius: radius.lg,
     borderWidth: 1,
     borderColor: WARM_BORDER,
+    borderBottomWidth: 0,
     shadowColor: "#3A2A1A",
     shadowOpacity: 0.12,
     shadowRadius: 16,
@@ -662,28 +792,122 @@ const styles = StyleSheet.create({
   shopHours: { color: colors.muted },
   shopRating: { marginTop: space.xs },
   menuContainer: {
-    paddingTop: space.md,
+    paddingTop: space.xxl + 40,
   },
-  categoriesScroll: {
-    paddingHorizontal: space.lg,
-  },
-  categoriesScrollContent: {
-    gap: space.sm,
-    paddingBottom: space.sm,
-    paddingRight: space.lg,
-  },
-  categoryChip: {
+  categoryBar: {
+    position: "sticky",
+    top: 0,
+    zIndex: 99,
+    backgroundColor: colors.background,
     paddingHorizontal: space.lg,
     paddingVertical: space.sm,
-    backgroundColor: CREAM,
-    borderRadius: radius.pill,
-    borderWidth: 1,
-    borderColor: WARM_BORDER,
+    paddingTop: space.sm + 16, // safe area top
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  categoriesScrollWrapper: {
+    flex: 1,
+    position: "relative",
+    flexDirection: "row",
+    alignItems: "center",
+  },
+  categoriesScroll: {
+    flex: 1,
+  },
+  categoriesScrollContent: {
+    gap: space.xs,
+    paddingBottom: 4, // space for indicator
+  },
+  categoryChip: {
+    paddingHorizontal: space.md,
+    paddingVertical: space.xs,
+    backgroundColor: "transparent",
+  },
+  categoryChipActive: {},
+  categoryChipLabel: {
+    position: "relative",
+    justifyContent: "center",
   },
   categoryChipText: {
     fontSize: 14,
     fontFamily: fonts.regular,
+    color: colors.muted,
+  },
+  categoryChipTextActive: {
     color: colors.ink,
+    fontFamily: fonts.bold,
+  },
+  categoryChipTextBold: {
+    fontFamily: fonts.bold,
+  },
+  categoryChipTextSizer: {
+    opacity: 0,
+  },
+  categoryChipTextOverlay: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+  },
+  drawerBackdrop: {
+    flex: 1,
+    backgroundColor: "rgba(31, 26, 23, 0.45)",
+    justifyContent: "flex-end",
+  },
+  drawerSheet: {
+    backgroundColor: PAPER,
+    borderTopLeftRadius: radius.lg,
+    borderTopRightRadius: radius.lg,
+    paddingHorizontal: space.lg,
+    paddingTop: space.sm,
+  },
+  drawerHandle: {
+    alignSelf: "center",
+    width: 40,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: WARM_BORDER,
+    marginBottom: space.md,
+  },
+  drawerTitle: {
+    marginBottom: space.sm,
+  },
+  drawerList: {
+    maxHeight: 360,
+  },
+  drawerItem: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingVertical: space.md,
+    borderBottomWidth: 1,
+    borderBottomColor: WARM_BORDER,
+  },
+  drawerItemName: {
+    flex: 1,
+  },
+  indicatorTrack: {
+    position: "absolute",
+    bottom: 0,
+    left: 0,
+    height: 5,
+    backgroundColor: "#3D0F18",
+    borderRadius: 2.5,
+  },
+  indicator: {
+    position: "absolute",
+    bottom: 1,
+    left: 0,
+    height: 3,
+    backgroundColor: BURGUNDY,
+    borderRadius: 1.5,
+  },
+  drawerTrigger: {
+    paddingRight: space.xs,
+    paddingLeft: space.sm,
+    paddingVertical: space.xs,
   },
   categoryWrapper: {
     backgroundColor: PAPER,
@@ -699,7 +923,7 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 3 },
     elevation: 2,
   },
-  content: { backgroundColor: PAPER, borderTopWidth: 1, borderTopColor: WARM_BORDER },
+  content: { backgroundColor: PAPER },
   productRow: {
     flexDirection: "row",
     alignItems: "center",

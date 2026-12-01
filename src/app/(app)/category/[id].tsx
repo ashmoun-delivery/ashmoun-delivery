@@ -49,14 +49,20 @@ export default function CategoryShops() {
 
   return (
     <>
-      <Stack.Screen
-        options={{
-          headerShown: true,
-          title: category ? `${category.emoji} ${category.name}` : "",
-          headerBackButtonDisplayMode: "minimal",
-          headerStyle: { backgroundColor: "#FFFFFF" },
-        }}
-      />
+      <Stack.Screen options={{ headerShown: false }} />
+      <View style={[styles.customHeader, { paddingTop: insets.top }]}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="العودة"
+          style={styles.headerButton}
+          onPress={() => router.back()}>
+          <Ionicons name="chevron-back" size={22} color={colors.ink} />
+        </Pressable>
+        <AppText variant="subtitle" tone="ink" style={styles.headerTitle} numberOfLines={1}>
+          {category ? `${category.emoji} ${category.name}` : ""}
+        </AppText>
+        <View style={styles.headerButton} />
+      </View>
       <KeyboardAvoidingView
         style={styles.container}
         behavior={Platform.OS === "ios" ? "padding" : "height"}
@@ -65,14 +71,6 @@ export default function CategoryShops() {
         <ScrollView
           contentContainerStyle={[styles.scrollContent, { paddingBottom: space.lg + insets.bottom }]}
           keyboardShouldPersistTaps="handled">
-          {/* Shop-page categories for this section: filter the list below. */}
-          <ShopCategoryStrip
-            sectionSlug={slugParam}
-            active={activeShopCategory}
-            onSelect={(category) =>
-              router.setParams({ shopCategory: category?.slug ?? category?._id ?? "" })
-            }
-          />
           <View style={styles.searchWrapper}>
             <View style={[styles.search, searchFocused && styles.searchFocused]}>
               <Ionicons name="search" size={20} color={colors.muted} />
@@ -89,6 +87,16 @@ export default function CategoryShops() {
                 style={[styles.searchInput, webNoOutline]}
               />
             </View>
+          </View>
+          {/* Shop-page categories for this section: filter the list below. */}
+          <View style={styles.categoryStripContainer}>
+            <ShopCategoryStrip
+              sectionSlug={slugParam}
+              active={activeShopCategory}
+              onSelect={(category) =>
+                router.setParams({ shopCategory: category?.slug ?? category?._id ?? "" })
+              }
+            />
           </View>
           <FlatList
             data={filteredShops ?? []}
@@ -120,6 +128,19 @@ export default function CategoryShops() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: "#FFFFFF" },
+  customHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: "#FFFFFF",
+    paddingHorizontal: space.sm,
+    paddingBottom: space.xs,
+  },
+  headerButton: { width: 36, height: 36, alignItems: "center", justifyContent: "center" },
+  headerTitle: { flex: 1, textAlign: "center" },
+  categoryStripContainer: {
+    backgroundColor: "#FFFFFF",
+    paddingBottom: space.md,
+  },
   scrollContent: { flexGrow: 1, paddingBottom: space.lg },
   searchWrapper: {
     paddingHorizontal: space.lg,

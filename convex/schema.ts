@@ -122,8 +122,20 @@ export default defineSchema({
     .index("by_category_sort", ["categoryId", "sortOrder"])
     .index("by_slug", ["slug"]),
 
+  productCategories: defineTable({
+    shopId: v.id("shops"),
+    name: v.string(),
+    slug: v.optional(v.string()),
+    emoji: v.string(),
+    tint: v.string(),
+    sortOrder: v.number(),
+  })
+    .index("by_shop", ["shopId", "sortOrder"])
+    .index("by_slug", ["slug"]),
+
   products: defineTable({
     shopId: v.id("shops"),
+    categoryId: v.optional(v.id("productCategories")),
     name: v.string(),
     description: v.string(),
     price: v.number(),
@@ -133,7 +145,8 @@ export default defineSchema({
     available: v.boolean(),
     optionGroups: v.array(optionGroup),
   })
-    .index("by_shop", ["shopId"]),
+    .index("by_shop", ["shopId"])
+    .index("by_shop_category", ["shopId", "categoryId"]),
 
   // One review per user per shop; `add` upserts and refreshes the shop's
   // rating/reviewsCount, so these docs are the source of truth.

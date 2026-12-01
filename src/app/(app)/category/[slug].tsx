@@ -46,14 +46,20 @@ export default function CategoryShops() {
 
   return (
     <>
-      <Stack.Screen
-        options={{
-          headerShown: true,
-          title: category ? category.name : "",
-          headerBackButtonDisplayMode: "minimal",
-          headerStyle: { backgroundColor: "#FFFFFF" },
-        }}
-      />
+      <Stack.Screen options={{ headerShown: false }} />
+      <View style={[styles.customHeader, { paddingTop: insets.top }]}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="العودة"
+          style={styles.headerButton}
+          onPress={() => router.back()}>
+          <Ionicons name="chevron-back" size={22} color={colors.ink} />
+        </Pressable>
+        <AppText variant="subtitle" tone="ink" style={styles.headerTitle} numberOfLines={1}>
+          {category ? category.name : ""}
+        </AppText>
+        <View style={styles.headerButton} />
+      </View>
       <KeyboardAvoidingView
         style={styles.container}
         behavior={Platform.OS === "ios" ? "padding" : "height"}
@@ -121,9 +127,19 @@ export default function CategoryShops() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: "#FFFFFF" },
+  customHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: "#FFFFFF",
+    paddingHorizontal: space.sm,
+    paddingBottom: space.xs,
+  },
+  headerButton: { width: 36, height: 36, alignItems: "center", justifyContent: "center" },
+  headerTitle: { flex: 1, textAlign: "center" },
   contentContainer: { flex: 1 },
   categoryStripContainer: {
     backgroundColor: "#FFFFFF",
+    paddingBottom: space.md,
   },
   scrollContent: { flex: 1, paddingBottom: space.lg },
   searchWrapper: {

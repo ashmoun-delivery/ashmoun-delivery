@@ -29,7 +29,6 @@ import type * as pharmacyRequests from "../pharmacyRequests.js";
 import type * as push from "../push.js";
 import type * as reviews from "../reviews.js";
 import type * as seed from "../seed.js";
-import type * as seedCategories from "../seedCategories.js";
 import type * as shopCategories from "../shopCategories.js";
 import type * as users from "../users.js";
 import type * as verificationCodes from "../verificationCodes.js";
@@ -63,7 +62,6 @@ declare const fullApi: ApiFromModules<{
   push: typeof push;
   reviews: typeof reviews;
   seed: typeof seed;
-  seedCategories: typeof seedCategories;
   shopCategories: typeof shopCategories;
   users: typeof users;
   verificationCodes: typeof verificationCodes;

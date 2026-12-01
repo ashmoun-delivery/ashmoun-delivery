@@ -1,5 +1,5 @@
 import { ConvexError, v } from "convex/values";
-import type { MutationCtx } from "./_generated/server";
+import type { MutationCtx, QueryCtx } from "./_generated/server";
 import { mutation, query } from "./_generated/server";
 import type { Id } from "./_generated/dataModel";
 import { requireAdmin } from "./lib/session";
@@ -203,5 +203,139 @@ export const deleteCategory = mutation({
       throw new ConvexError("لا يمكن حذف قسم رئيسي يحتوي على أقسام محلات — احذفها أولًا");
     }
     await ctx.db.delete(categoryId);
+  },
+});
+
+// Product Categories (menu categories within a shop)
+
+function cleanProductCategoryName(name: string): string {
+  const clean = name.trim();
+  if (clean.length === 0) throw new ConvexError("اسم قسم القائمة مطلوب");
+  if (clean.length > 40) throw new ConvexError("اسم قسم القائمة طويل جدًا");
+  return clean;
+}
+
+function cleanProductCategoryEmoji(emoji: string): string {
+  const clean = emoji.trim();
+  if (clean.length === 0) throw new ConvexError("رمز قسم القائمة مطلوب");
+  if (clean.length > 8) throw new ConvexError("رمز قسم القائمة غير صحيح");
+  return clean;
+}
+
+async function productCategorySlug(
+  ctx: MutationCtx,
+  shopId: Id<"shops">,
+  name: string,
+  exclude?: Id<"productCategories">,
+): Promise<string> {
+  const base = slugify(name) || "category";
+  const taken = new Set(
+    (await ctx.db.query("productCategories").withIndex("by_shop", (q) => q.eq("shopId", shopId)).collect())
+      .filter((row) => row._id !== exclude && row.slug !== undefined)
+      .map((row) => row.slug as string),
+  );
+  if (!taken.has(base)) return base;
+  let n = 2;
+  while (taken.has(`${base}-${n}`)) n += 1;
+  return `${base}-${n}`;
+}
+
+export const createProductCategory = mutation({
+  args: { shopId: v.id("shops"), name: v.string(), emoji: v.string(), tint: v.optional(v.string()) },
+  handler: async (ctx, { shopId, name, emoji, tint }) => {
+    await requireAdmin(ctx);
+    const cleanName = cleanProductCategoryName(name);
+    const cleanEmoji = cleanProductCategoryEmoji(emoji);
+    const categories = await ctx.db.query("productCategories").withIndex("by_shop", (q) => q.eq("shopId", shopId)).collect();
+    if (categories.some((row) => row.name === cleanName)) {
+      throw new ConvexError("هذا القسم موجود بالفعل في هذا المحل");
+    }
+    const sortOrder = categories.reduce((max, row) => Math.max(max, row.sortOrder), -1) + 1;
+    return await ctx.db.insert("productCategories", {
+      shopId,
+      name: cleanName,
+      emoji: cleanEmoji,
+      tint: tint?.trim() || "#FDE7D9",
+      sortOrder,
+      slug: await productCategorySlug(ctx, shopId, cleanName),
+    });
+  },
+});
+
+export const updateProductCategory = mutation({
+  args: {
+    categoryId: v.id("productCategories"),
+    name: v.optional(v.string()),
+    emoji: v.optional(v.string()),
+    tint: v.optional(v.string()),
+  },
+  handler: async (ctx, { categoryId, name, emoji, tint }) => {
+    await requireAdmin(ctx);
+    const category = await ctx.db.get(categoryId);
+    if (category === null) throw new ConvexError("قسم القائمة غير موجود");
+
+    const changes: { name?: string; emoji?: string; tint?: string; slug?: string } = {};
+    if (name !== undefined) {
+      const cleanName = cleanProductCategoryName(name);
+      const sameName = (
+        await ctx.db.query("productCategories").withIndex("by_shop", (q) => q.eq("shopId", category.shopId)).collect()
+      ).some((row) => row._id !== categoryId && row.name === cleanName);
+      if (sameName) throw new ConvexError("هذا القسم موجود بالفعل في هذا المحل");
+      changes.name = cleanName;
+      if (cleanName !== category.name) changes.slug = await productCategorySlug(ctx, category.shopId, cleanName, categoryId);
+    }
+    if (emoji !== undefined) changes.emoji = cleanProductCategoryEmoji(emoji);
+    if (tint !== undefined) changes.tint = tint.trim() || "#FDE7D9";
+
+    await ctx.db.patch(categoryId, changes);
+  },
+});
+
+export const deleteProductCategory = mutation({
+  args: { categoryId: v.id("productCategories") },
+  handler: async (ctx, { categoryId }) => {
+    await requireAdmin(ctx);
+    const category = await ctx.db.get(categoryId);
+    if (category === null) throw new ConvexError("قسم القائمة غير موجود");
+    const product = await ctx.db.query("products").withIndex("by_shop_category", (q) => q.eq("shopId", category.shopId).eq("categoryId", categoryId)).first();
+    if (product !== null) throw new ConvexError("لا يمكن حذف قسم يحتوي على منتجات — انقل المنتجات لقسم آخر أولًا");
+    await ctx.db.delete(categoryId);
+  },
+});
+
+export const reorderProductCategories = mutation({
+  args: { shopId: v.id("shops"), categoryIds: v.array(v.id("productCategories")) },
+  handler: async (ctx, { shopId, categoryIds }) => {
+    await requireAdmin(ctx);
+    for (let i = 0; i < categoryIds.length; i++) {
+      await ctx.db.patch(categoryIds[i], { sortOrder: i });
+    }
+  },
+});
+
+export const getProductCategories = query({
+  args: { shopId: v.id("shops") },
+  handler: async (ctx, { shopId }) => {
+    await requireAdmin(ctx);
+    return await ctx.db.query("productCategories").withIndex("by_shop", (q) => q.eq("shopId", shopId)).collect();
+  },
+});
+
+export const updateProductCategoryByAdmin = mutation({
+  args: {
+    productId: v.id("products"),
+    categoryId: v.optional(v.id("productCategories")),
+  },
+  handler: async (ctx, { productId, categoryId }) => {
+    await requireAdmin(ctx);
+    const product = await ctx.db.get(productId);
+    if (product === null) throw new ConvexError("المنتج غير موجود");
+    if (categoryId !== undefined) {
+      const cat = await ctx.db.get(categoryId);
+      if (cat === null || cat.shopId !== product.shopId) {
+        throw new ConvexError("القسم غير موجود في هذا المحل");
+      }
+    }
+    await ctx.db.patch(productId, { categoryId: categoryId ?? undefined });
   },
 });

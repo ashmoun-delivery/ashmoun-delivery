@@ -68,6 +68,7 @@ type SeedProduct = {
   emoji: string;
   available?: boolean;
   optionGroups?: OptionGroup[];
+  productCategory?: string;
 };
 
 const extras = (options: [key: string, name: string, priceDelta: number][]): OptionGroup => ({
@@ -108,29 +109,23 @@ const shops: {
     rating: 4.7,
     sortOrder: 1,
     products: [
-      {
-        name: "كلاسيك برجر",
-        description: "لحم 150 جم، خس، طماطم، صوص الميدان",
-        price: 85,
-        emoji: "🍔",
-        optionGroups: [
-          {
-            key: "patty",
-            name: "عدد القطع",
-            min: 1,
-            max: 1,
-            options: [
-              { key: "single", name: "سنجل", priceDelta: 0 },
-              { key: "double", name: "دبل", priceDelta: 45 },
-            ],
-          },
-          extras([
-            ["cheese", "جبنة شيدر", 10],
-            ["bacon", "بيف بيكون", 20],
-            ["jalapeno", "هالبينو", 5],
-          ]),
-        ],
-      },
+      { name: "كلاسيك برجر", description: "لحم 150 جم، خس، طماطم، صوص الميدان", price: 85, emoji: "🍔", productCategory: "البرجر", optionGroups: [
+        {
+          key: "patty",
+          name: "عدد القطع",
+          min: 1,
+          max: 1,
+          options: [
+            { key: "single", name: "سنجل", priceDelta: 0 },
+            { key: "double", name: "دبل", priceDelta: 45 },
+          ],
+        },
+        extras([
+          ["cheese", "جبنة شيدر", 10],
+          ["bacon", "بيف بيكون", 20],
+          ["jalapeno", "هالبينو", 5],
+        ]),
+      ]},
     ],
   },
   {
@@ -147,7 +142,7 @@ const shops: {
     rating: 4.5,
     sortOrder: 2,
     products: [
-      { name: "فولكانو برجر", description: "برجر حار مع جبنة", price: 95, emoji: "🍔" },
+      { name: "فولكانو برجر", description: "برجر حار مع جبنة", price: 95, emoji: "🍔", productCategory: "البرجر" },
     ],
   },
   {
@@ -164,8 +159,8 @@ const shops: {
     rating: 4.6,
     sortOrder: 3,
     products: [
-      { name: "ميل كاتشب", description: "برجر + بطاطس + مشروب", price: 75, emoji: "🍔" },
-      { name: "بطاطس", description: "بطاطس مقلية مقرمشة", price: 25, emoji: "🍟" },
+      { name: "ميل كاتشب", description: "برجر + بطاطس + مشروب", price: 75, emoji: "🍔", productCategory: "الوجبات" },
+      { name: "بطاطس", description: "بطاطس مقلية مقرمشة", price: 25, emoji: "🍟", productCategory: "المقبلات" },
     ],
   },
   {
@@ -182,7 +177,7 @@ const shops: {
     rating: 4.8,
     sortOrder: 4,
     products: [
-      { name: "تاكو", description: "تاكو لحم مع صوص", price: 45, emoji: "🌮" },
+      { name: "تاكو", description: "تاكو لحم مع صوص", price: 45, emoji: "🌮", productCategory: "التاكو" },
     ],
   },
   {
@@ -200,7 +195,7 @@ const shops: {
     rating: 4.4,
     sortOrder: 5,
     products: [
-      { name: "مقلوبة", description: "أرز ولحمة وخضار", price: 85, emoji: "🍚" },
+      { name: "مقلوبة", description: "أرز ولحمة وخضار", price: 85, emoji: "🍚", productCategory: "الأطباق الرئيسية" },
     ],
   },
   {
@@ -217,7 +212,7 @@ const shops: {
     rating: 4.3,
     sortOrder: 6,
     products: [
-      { name: "شيش طاووق", description: "صدور دجاج مشوية", price: 80, emoji: "🍢" },
+      { name: "شيش طاووق", description: "صدور دجاج مشوية", price: 80, emoji: "🍢", productCategory: "المشويات" },
     ],
   },
   {
@@ -233,7 +228,7 @@ const shops: {
     rating: 4.5,
     sortOrder: 7,
     products: [
-      { name: "بيتزا مارجريتا", description: "جبنة وصلصة طماطم", price: 70, emoji: "🍕" },
+      { name: "بيتزا مارجريتا", description: "جبنة وصلصة طماطم", price: 70, emoji: "🍕", productCategory: "البيتزا" },
     ],
   },
   {
@@ -250,7 +245,7 @@ const shops: {
     rating: 4.7,
     sortOrder: 8,
     products: [
-      { name: "سندوتش برجر", description: "لحم مع خس وطماطم", price: 55, emoji: "🍔" },
+      { name: "سندوتش برجر", description: "لحم مع خس وطماطم", price: 55, emoji: "🍔", productCategory: "السندوتشات" },
     ],
   },
   {
@@ -266,7 +261,7 @@ const shops: {
     rating: 4.9,
     sortOrder: 9,
     products: [
-      { name: "شاورما فراخ", description: "مع ثومية ومخلل", price: 40, emoji: "🌯" },
+      { name: "شاورما فراخ", description: "مع ثومية ومخلل", price: 40, emoji: "🌯", productCategory: "الشاورما" },
     ],
   },
   {
@@ -282,8 +277,8 @@ const shops: {
     rating: 4.9,
     sortOrder: 17,
     products: [
-      { name: "باراسيتامول 500 مجم", description: "شريط 20 قرص", price: 25, emoji: "💊" },
-      { name: "كمامات طبية", description: "علبة 50 قطعة", price: 45, emoji: "😷" },
+      { name: "باراسيتامول 500 مجم", description: "شريط 20 قرص", price: 25, emoji: "💊", productCategory: "الأدوية" },
+      { name: "كمامات طبية", description: "علبة 50 قطعة", price: 45, emoji: "😷", productCategory: "المستلزمات" },
     ],
   },
   {
@@ -300,8 +295,8 @@ const shops: {
     rating: 4.8,
     sortOrder: 18,
     products: [
-      { name: "شاورما دجاج", description: "مع ثومية ومخلل", price: 35, emoji: "🥙" },
-      { name: "فلافل", description: "فلافل طازج", price: 15, emoji: "🧆" },
+      { name: "شاورما دجاج", description: "مع ثومية ومخلل", price: 35, emoji: "🥙", productCategory: "الشاورما" },
+      { name: "فلافل", description: "فلافل طازج", price: 15, emoji: "🧆", productCategory: "المقبلات" },
     ],
   },
 ];
@@ -310,6 +305,93 @@ const drivers = [
   { name: "محمود حسن", phone: "01001234567" },
   { name: "أحمد سعيد", phone: "01112345678" },
 ];
+
+// Product categories per shop (keyed by shop name)
+const productCategories: Record<string, { name: string; emoji: string; tint: string; sortOrder: number }[]> = {
+  "جوهر": [
+    { name: "البرجر", emoji: "🍔", tint: "#FDE7D9", sortOrder: 0 },
+    { name: "الإضافات", emoji: "🧀", tint: "#FFF1CC", sortOrder: 1 },
+  ],
+  "فولكانو": [
+    { name: "البرجر", emoji: "🍔", tint: "#FCE3E1", sortOrder: 0 },
+  ],
+  "كاتشب": [
+    { name: "الوجبات", emoji: "🍔", tint: "#FFF1CC", sortOrder: 0 },
+    { name: "المقبلات", emoji: "🍟", tint: "#FFF1CC", sortOrder: 1 },
+  ],
+  "مكسيكانو": [
+    { name: "التاكو", emoji: "🌮", tint: "#F6E6D6", sortOrder: 0 },
+  ],
+  "الأصلى": [
+    { name: "الأطباق الرئيسية", emoji: "🍲", tint: "#E3EEFB", sortOrder: 0 },
+  ],
+  "ابو يارا": [
+    { name: "المشويات", emoji: "🍢", tint: "#DDF3EA", sortOrder: 0 },
+  ],
+  "البرنس": [
+    { name: "البيتزا", emoji: "🍕", tint: "#FBE4EE", sortOrder: 0 },
+  ],
+  "قرمشة": [
+    { name: "السندوتشات", emoji: "🥪", tint: "#FDE7D9", sortOrder: 0 },
+  ],
+  "سعيد السورى": [
+    { name: "الشاورما", emoji: "🌯", tint: "#E6F4F1", sortOrder: 0 },
+  ],
+  "صيدلية الشفاء": [
+    { name: "الأدوية", emoji: "💊", tint: "#E6F4F1", sortOrder: 0 },
+    { name: "المستلزمات", emoji: "😷", tint: "#E6F4F1", sortOrder: 1 },
+  ],
+  "شاورما الشام": [
+    { name: "الشاورما", emoji: "🥙", tint: "#FCE3E1", sortOrder: 0 },
+    { name: "المقبلات", emoji: "🧆", tint: "#FCE3E1", sortOrder: 1 },
+  ],
+};
+
+// TEST MODE: when true, every shop is seeded with a fixed test menu —
+// 4 product categories, each holding 4 items — instead of the authored menu.
+// Flip back to false to restore the real seed data.
+const TEST_MODE = true;
+const TEST_CATEGORIES_PER_SHOP = 4;
+const TEST_ITEMS_PER_CATEGORY = 4;
+
+function testProductCategories(): { name: string; emoji: string; tint: string; sortOrder: number }[] {
+  const emojis = ["🍽️", "🥗", "🍲", "🧁"];
+  const tints = ["#FDE7D9", "#E6F4F1", "#E3EEFB", "#FCE7F1"];
+  return Array.from({ length: TEST_CATEGORIES_PER_SHOP }, (_, i) => ({
+    name: `القسم ${i + 1}`,
+    emoji: emojis[i % emojis.length],
+    tint: tints[i % tints.length],
+    sortOrder: i,
+  }));
+}
+
+async function seedProductCategories(ctx: MutationCtx, shopId: Id<"shops">): Promise<Map<string, Id<"productCategories">>> {
+  const shop = await ctx.db.get(shopId);
+  if (!shop) return new Map();
+
+  const categories = TEST_MODE ? testProductCategories() : productCategories[shop.name];
+  if (!categories) return new Map();
+  
+  // Delete existing product categories for this shop
+  const existing = await ctx.db.query("productCategories").withIndex("by_shop", (q) => q.eq("shopId", shopId)).collect();
+  for (const cat of existing) {
+    await ctx.db.delete(cat._id);
+  }
+  
+  const result = new Map<string, Id<"productCategories">>();
+  for (const cat of categories) {
+    const id = await ctx.db.insert("productCategories", {
+      shopId,
+      name: cat.name,
+      emoji: cat.emoji,
+      tint: cat.tint,
+      sortOrder: cat.sortOrder,
+      slug: cat.name,
+    });
+    result.set(cat.name, id);
+  }
+  return result;
+}
 
 export const run = internalMutation({
   args: {},
@@ -352,7 +434,36 @@ export const run = internalMutation({
       } else {
         shopId = await ctx.db.insert("shops", { ...shop, categoryId, paused, sortOrder: shop.sortOrder });
       }
-      for (const { available = true, optionGroups = [], ...product } of menuProducts) {
+      // Create product categories for this shop
+      const productCategoryIds = await seedProductCategories(ctx, shopId);
+      if (TEST_MODE) {
+        // Remove any existing products for this shop, then seed the fixed test menu.
+        for (const existingProduct of await ctx.db
+          .query("products")
+          .withIndex("by_shop", (q) => q.eq("shopId", shopId))
+          .collect()) {
+          await ctx.db.delete(existingProduct._id);
+        }
+        let itemNumber = 1;
+        for (const categoryName of productCategoryIds.keys()) {
+          const categoryId = productCategoryIds.get(categoryName)!;
+          for (let i = 0; i < TEST_ITEMS_PER_CATEGORY; i++) {
+            await ctx.db.insert("products", {
+              shopId,
+              name: `صنف ${itemNumber}`,
+              description: "صنف تجريبي",
+              price: 20 + itemNumber * 5,
+              emoji: "🍽️",
+              available: true,
+              optionGroups: [],
+              categoryId,
+            });
+            itemNumber += 1;
+          }
+        }
+        continue;
+      }
+      for (const { available = true, optionGroups = [], productCategory, ...product } of menuProducts) {
         const existingProduct = await ctx.db.query("products")
         .withIndex("by_shop", (q) => q.eq("shopId", shopId)).filter((q) => q.eq(q.field("name"), product.name))
         .collect();
@@ -363,9 +474,10 @@ export const run = internalMutation({
             shopId,
             available,
             optionGroups,
+            categoryId: productCategory ? productCategoryIds.get(productCategory) : undefined,
           });
         } else {
-          await ctx.db.insert("products", { ...product, shopId, available, optionGroups });
+          await ctx.db.insert("products", { ...product, shopId, available, optionGroups, categoryId: productCategory ? productCategoryIds.get(productCategory) : undefined });
         }
       }
     }
@@ -388,6 +500,9 @@ export const run = internalMutation({
     // Categories/shops must always carry a slug: the UI routes by it.
     await ensureSlugs(ctx);
     await seedShopCategories(ctx);
+    // The home grid mirrors the seed list: anything that isn't one of the eight sections
+    // below is removed here, so an old or manual category can't linger on the site.
+    await pruneStrayCategories(ctx);
     return "seeded";
   },
 });
@@ -434,6 +549,47 @@ async function seedShopCategories(ctx: MutationCtx): Promise<void> {
   await ctx.db.insert("shopCategoryShops", { shopCategoryId: pizzaId, shopId: volcano._id });
 }
 
+// The seed list is the source of truth for the home sections too: every category that isn't
+// one of the canonical eight is deleted along with its shop-page categories and links, so the
+// home grid can only ever show the sections seeded here.
+async function pruneStrayCategories(ctx: MutationCtx): Promise<number> {
+  const wanted = new Set<string>(categories.map((category) => category.name));
+  let removed = 0;
+  for (const category of await ctx.db.query("categories").collect()) {
+    if (wanted.has(category.name)) continue;
+    for (const shopCategory of await ctx.db
+      .query("shopCategories")
+      .withIndex("by_section", (q) => q.eq("sectionId", category._id))
+      .collect()) {
+      for (const link of await ctx.db
+        .query("shopCategoryShops")
+        .withIndex("by_category", (q) => q.eq("shopCategoryId", shopCategory._id))
+        .collect()) {
+        await ctx.db.delete(link._id);
+      }
+      await ctx.db.delete(shopCategory._id);
+    }
+    // Defensive: a shop left under a removed section would be unreachable, so it goes too.
+    // Seed shops are always re-pointed at a canonical section above, so this only catches
+    // shops that were never part of the seed.
+    for (const shop of await ctx.db
+      .query("shops")
+      .withIndex("by_category", (q) => q.eq("categoryId", category._id))
+      .collect()) {
+      for (const product of await ctx.db
+        .query("products")
+        .withIndex("by_shop", (q) => q.eq("shopId", shop._id))
+        .collect()) {
+        await ctx.db.delete(product._id);
+      }
+      await ctx.db.delete(shop._id);
+    }
+    await ctx.db.delete(category._id);
+    removed += 1;
+  }
+  return removed;
+}
+
 // Old spellings that earlier seed generations stored under different names; every one of
 // them must be merged onto the canonical row so re-seeding cannot stack duplicates.
 const CATEGORY_ALIASES: Record<string, string[]> = {
@@ -441,10 +597,10 @@ const CATEGORY_ALIASES: Record<string, string[]> = {
   الصيدليات: ["صيدليات", "صيدلية", "صيديليات"],
   البقالة: ["بقالة", "بقاليات"],
   الورود: ["زهور", "زهورات"],
-  "الخضروات والفاكهة": ["خضروات وفاكهة", "الفاكهة", "الخضروات", "فواكه", "خضروات"],
-  المخبوزات: ["مخبوزات", "مخبز"],
+  "الخضروات والفاكهة": ["خضروات وفاكهة", "خضار وفاكهة", "الفاكهة", "الخضروات", "فواكه", "خضروات"],
+  المخبوزات: ["مخبوزات", "مخبز", "المخابز"],
   الحلويات: ["حلويات"],
-  الكافيه: ["كافيه", "قهوة"],
+  الكافيه: ["كافيه", "كافيهات", "قهوة"],
 };
 
 // One row per canonical category, with its fields synced and every alias (or exact-name

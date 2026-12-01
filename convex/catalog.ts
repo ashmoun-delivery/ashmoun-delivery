@@ -17,22 +17,42 @@ async function resolveCategory(ctx: QueryCtx, slug: string): Promise<Doc<"catego
 
 // Shared detail view for the shop page, whichever way the route names the shop.
 async function shopDetailView(ctx: QueryCtx, shop: Doc<"shops">) {
-  const [products, category] = await Promise.all([
+  const [products, categories, category] = await Promise.all([
     ctx.db
       .query("products")
       .withIndex("by_shop", (q) => q.eq("shopId", shop._id))
       .collect(),
+    ctx.db
+      .query("productCategories")
+      .withIndex("by_shop", (q) => q.eq("shopId", shop._id))
+      .collect(),
     shop.categoryId === undefined ? null : ctx.db.get(shop.categoryId),
   ]);
+
+  // Group products by category
+  const categoryMap = new Map(categories.map((c) => [c._id, { ...c, products: [] as Doc<"products">[] }]));
+  const uncategorized: Doc<"products">[] = [];
+
+  for (const product of products) {
+    if (product.categoryId && categoryMap.has(product.categoryId)) {
+      categoryMap.get(product.categoryId)!.products.push(product);
+    } else {
+      uncategorized.push(product);
+    }
+  }
+
+  const sections = [
+    ...(uncategorized.length > 0
+      ? [{ _id: "uncategorized", name: "غير مصنف", products: uncategorized }]
+      : []),
+    ...categories
+      .filter((c) => categoryMap.get(c._id)!.products.length > 0)
+      .map((c) => categoryMap.get(c._id)!),
+  ];
+
   return {
     shop,
-    sections: [
-      {
-        _id: "all",
-        name: "الكل",
-        products,
-      },
-    ],
+    sections,
     category,
   };
 }

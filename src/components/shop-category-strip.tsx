@@ -39,7 +39,7 @@ export function ShopCategoryStrip({
           }}
           style={styles.item}>
           <View style={[styles.circle, styles.allCircle, active === undefined && styles.circleActive]}>
-            <Ionicons name="grid-outline" size={18} color={colors.ink} />
+            <Ionicons name="grid-outline" size={22} color={colors.ink} />
           </View>
           <AppText style={[styles.label, active === undefined && styles.labelActive]}>الكل</AppText>
         </Pressable>
@@ -62,7 +62,7 @@ export function ShopCategoryStrip({
                   { backgroundColor: category.tint || "#F8F1E7" },
                   isActive && styles.circleActive,
                 ]}>
-                <CategoryArt name={category.name} emoji={category.emoji} size={30} />
+                <CategoryArt name={category.name} emoji={category.emoji} size={36} />
               </View>
               <AppText numberOfLines={1} style={[styles.label, isActive && styles.labelActive]}>
                 {category.name}
@@ -82,14 +82,14 @@ const styles = StyleSheet.create({
     overflow: "hidden",
   },
   row: {
-    gap: space.sm,
+    gap: space.xs,
     paddingHorizontal: space.lg,
     paddingRight: space.xl,
   },
-  item: { width: 64, height: 59, alignItems: "center", justifyContent: "center", gap: 1 },
+  item: { width: 64, height: 82, alignItems: "center", justifyContent: "center", gap: 1 },
   circle: {
-    width: 44,
-    height: 44,
+    width: 54,
+    height: 54,
     borderRadius: radius.pill,
     alignItems: "center",
     justifyContent: "center",
@@ -101,8 +101,8 @@ const styles = StyleSheet.create({
   label: {
     color: colors.ink,
     fontFamily: fonts.semibold,
-    fontSize: 11,
-    lineHeight: 14,
+    fontSize: 13,
+    lineHeight: 16,
     textAlign: "center",
     width: "100%",
   },
