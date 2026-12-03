@@ -15,8 +15,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
+  I18nManager,
   Image,
   Modal,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -30,7 +32,6 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 const BURGUNDY = "#6E2433";
 const PAPER = "#FBF3E7";
-const CREAM = "#F3E7D3";
 const SAGE = "#7E9270";
 const SAGE_SOFT = "#E7ECDF";
 const WARM_BORDER = "#E7D8C3";
@@ -75,15 +76,33 @@ export default function Shop() {
   const [addedItem, setAddedItem] = useState<string | null>(null);
   const [selectedCategoryIndex, setSelectedCategoryIndex] = useState(0);
   const [drawerOpen, setDrawerOpen] = useState(false);
-  
-  // Animated indicator for category selection
-  const indicatorX = useSharedValue(0);
-  const indicatorWidth = useSharedValue(0);
-  const chipLayouts = useSharedValue<Record<number, { x: number; width: number }>>({});
+  const [chipsAvailableWidth, setChipsAvailableWidth] = useState(0);
+  const [chipsContentWidth, setChipsContentWidth] = useState(0);
+  const [lastChipWidth, setLastChipWidth] = useState(0);
+  const { height: windowHeight } = useWindowDimensions();
+
+  // Cap the visible strip so the last reachable category is always cut in half:
+  // the half-visible next chip is the hint that more categories can be scrolled
+  // into view. When the categories genuinely overflow, the full width is used.
+  const chipsVisibleWidth =
+    chipsAvailableWidth > 0 && chipsContentWidth > 0 && lastChipWidth > 0
+      ? Math.max(
+          1,
+          Math.min(chipsAvailableWidth, chipsContentWidth - lastChipWidth / 2),
+        )
+      : chipsAvailableWidth;
+
   const scrollRef = useRef<React.ElementRef<typeof ScrollView>>(null);
+  const chipsScrollRef = useRef<React.ElementRef<typeof ScrollView>>(null);
+  const chipsViewportRef = useRef<React.ElementRef<typeof View>>(null);
+  const chipRefs = useRef<Record<number, React.ElementRef<typeof View>>>({});
+  const chipsContentWidthRef = useRef(0);
+  const chipsViewportWidthRef = useRef(0);
+  const chipsScrollXRef = useRef(0);
   const categoryRefs = useRef<Record<string, React.ElementRef<typeof View>>>({});
   const categoryBarRef = useRef<React.ElementRef<typeof View>>(null);
   const scrollOffsetRef = useRef(0);
+  const programmaticScrollRef = useRef(false);
   const [scrollTarget, setScrollTarget] = useState<string | null>(null);
   const [scrollTick, setScrollTick] = useState(0);
 
@@ -105,20 +124,70 @@ export default function Shop() {
   }, [scrollTick, scrollTarget]);
 
   // Bottom-sheet slide-up animation (backdrop stays put, only the sheet moves)
-  const { height: windowHeight } = useWindowDimensions();
   const sheetY = useSharedValue(windowHeight);
   useEffect(() => {
     sheetY.value = drawerOpen ? withTiming(0, { duration: 300 }) : windowHeight;
   }, [drawerOpen, windowHeight]);
 
-  // Update indicator when the selected chip changes
-  useEffect(() => {
-    const layout = chipLayouts.value[selectedCategoryIndex];
-    if (layout) {
-      indicatorX.value = withTiming(layout.x, { duration: 250 });
-      indicatorWidth.value = withTiming(layout.width, { duration: 250 });
-    }
-  }, [data?.sections, selectedCategoryIndex]);
+  // The chip bar follows the app direction: on native that's I18nManager, on
+  // the web it's the <html dir> that the root layout sets.
+  const isRtlLayout =
+    I18nManager.isRTL ||
+    (Platform.OS === "web" &&
+      typeof document !== "undefined" &&
+      document.documentElement.dir === "rtl");
+
+  // Slide the tapped chip into view, but never past the real categories: the
+  // offset is clamped so the row stops as soon as the last chip is fully shown
+  // (and returns to the very start for the first one) instead of scrolling into
+  // empty space.
+  const scrollChipBarTo = useCallback(
+    (index: number) => {
+      const chip = chipRefs.current[index];
+      const row = chipsViewportRef.current;
+      if (!chip || !row) return;
+      row.measureInWindow((rowX, _rowY, rowWidth) => {
+        chip.measureInWindow((chipX, _chipY, chipWidth) => {
+          const contentWidth = chipsContentWidthRef.current;
+          const viewportWidth = rowWidth || chipsViewportWidthRef.current;
+          if (contentWidth <= 0 || viewportWidth <= 0) return;
+          const maxOffset = Math.max(0, contentWidth - viewportWidth);
+          const current = chipsScrollXRef.current;
+          // How far the row is currently scrolled away from its start edge.
+          const distanceFromStart = !isRtlLayout
+            ? current
+            : Platform.OS === "android"
+              ? maxOffset - current
+              : Platform.OS === "web"
+                ? -current
+                : current;
+          // How far the tapped chip sits from that start edge (right in RTL).
+          const chipOffset = isRtlLayout
+            ? distanceFromStart + (rowX + rowWidth - (chipX + chipWidth))
+            : distanceFromStart + (chipX - rowX);
+          // The first chip keeps the row at its very start (menu visible). Every
+          // other chip is aligned to the start, clamped so the row ends exactly
+          // where the last category ends — no scrolling into blank space.
+          const target =
+            index === 0 ? 0 : Math.min(Math.max(chipOffset, 0), maxOffset);
+          // Each platform numbers the same position differently: iOS uses the
+          // distance from the start edge, Android measures scrollX from the left
+          // (so its RTL start is maxOffset), and browsers use a negative
+          // scrollLeft from the RTL start.
+          const x =
+            !isRtlLayout
+              ? target
+              : Platform.OS === "android"
+                ? maxOffset - target
+                : Platform.OS === "web"
+                  ? -target
+                  : target;
+          chipsScrollRef.current?.scrollTo({ x, animated: true });
+        });
+      });
+    },
+    [isRtlLayout],
+  );
 
   const [imageUri, setImageUri] = useState<string | null>(null);
   const [description, setDescription] = useState("");
@@ -230,8 +299,10 @@ export default function Shop() {
 
   const addToCart = useCallback(
     (shopId: Id<"shops">, shopName: string, item: Product, shop: { hours: any; paused: boolean }) => {
-      const hasRequired = item.optionGroups.some((g) => g.min > 0);
-      if (hasRequired || !item.available) {
+      // Any item with choices (size, sauce, extras…) needs the product page so
+      // the customer can pick them; plain items go straight to the cart.
+      const hasOptions = item.optionGroups.length > 0;
+      if (hasOptions || !item.available) {
         router.push({ pathname: "/product/[id]", params: { id: item._id } });
         return;
       }
@@ -272,53 +343,77 @@ export default function Shop() {
   const isPharmacy = data.category?.slug === "pharmacies";
 
   const renderProductRow = (item: Product) => {
-    const hasRequired = item.optionGroups.some((g) => g.min > 0);
+    const hasOptions = item.optionGroups.length > 0;
 
     return (
       <Pressable
         key={item._id}
         accessibilityRole="link"
         disabled={!item.available}
-        onPress={() =>
-          !item.available || hasRequired
-            ? router.push({ pathname: "/product/[id]", params: { id: item._id } })
-            : null
-        }
-        style={styles.productRow}>
-        {/* Right section – product image */}
+        onPress={() => {
+          if (!item.available || hasOptions) {
+            router.push({ pathname: "/product/[id]", params: { id: item._id } });
+          } else {
+            addToCart(shop._id, shop.name, item, shop);
+          }
+        }}
+        style={styles.productCard}>
+         {/* Product image */}
         <View style={styles.imageWrap}>
           {item.imageUrl ? (
-            <Image source={{ uri: item.imageUrl }} style={styles.thumb} resizeMode="contain" />
+            <Image source={{ uri: item.imageUrl }} style={styles.thumb} resizeMode="cover" />
           ) : (
-            <EmojiTile emoji={item.emoji} tint={shop.tint} size={THUMB_SIZE} />
+            <View style={styles.emojiFill}>
+              <AppText style={styles.emojiText}>{item.emoji}</AppText>
+            </View>
           )}
+          {/* Overlay action button inside image */}
+          <View style={[styles.imageAction, hasOptions ? styles.imageActionLeft : styles.imageActionRight]}>
+            {hasOptions ? (
+              <Pressable
+                style={styles.arrowButton}
+                accessibilityRole="button"
+                accessibilityLabel={`عرض تفاصيل ${item.name}`}
+                disabled={!item.available}
+                onPress={(e) => {
+                  e.stopPropagation();
+                  router.push({ pathname: "/product/[id]", params: { id: item._id } });
+                }}>
+                <Ionicons name="chevron-back" size={20} color={colors.onPrimary} />
+              </Pressable>
+            ) : (
+              <Pressable
+                style={styles.addButton}
+                accessibilityRole="button"
+                accessibilityLabel={`إضافة ${item.name}`}
+                disabled={!item.available}
+                onPress={(e) => {
+                  e.stopPropagation();
+                  addToCart(shop._id, shop.name, item, shop);
+                }}>
+                <AppText variant="subtitle" tone="onPrimary" style={styles.addIcon}>
+                  +
+                </AppText>
+              </Pressable>
+            )}
+          </View>
         </View>
-        {/* Middle section – product information */}
+        {/* Product information */}
         <View style={styles.info}>
-          <AppText variant="subtitle" tone="ink" style={styles.name} numberOfLines={2}>
+          <AppText variant="subtitle" tone="ink" style={styles.name} numberOfLines={1}>
             {item.name}
           </AppText>
           {item.description ? (
-            <AppText variant="caption" tone="muted" style={styles.desc} numberOfLines={2}>
+            <AppText variant="caption" tone="muted" style={styles.desc} numberOfLines={1}>
               {item.description}
             </AppText>
           ) : null}
         </View>
-        {/* Left section – add to cart */}
-        <View style={styles.priceColumn}>
-          <Pressable
-            style={styles.addButton}
-            accessibilityRole="button"
-            accessibilityLabel={`إضافة ${item.name}`}
-            disabled={!item.available}
-            onPress={(e) => {
-              e.stopPropagation();
-              addToCart(shop._id, shop.name, item, shop);
-            }}>
-            <AppText variant="subtitle" tone="onPrimary" style={styles.addIcon}>
-              +
-            </AppText>
-          </Pressable>
+        {/* Footer – price */}
+        <View style={styles.cardFooter}>
+          <AppText variant="subtitle" tone="ink" style={styles.cardPrice}>
+            {formatPrice(item.price)}
+          </AppText>
         </View>
       </Pressable>
     );
@@ -326,11 +421,14 @@ export default function Shop() {
 
   const renderCategory = (section: Section) => {
     return (
-      <View key={section._id} style={styles.categoryWrapper}>
+      <>
+        <AppText variant="subtitle" tone="ink" style={styles.categoryTitle}>
+          {section.name}
+        </AppText>
         <View style={styles.content}>
           {section.products.map((item) => renderProductRow(item))}
         </View>
-      </View>
+      </>
     );
   };
 
@@ -343,10 +441,31 @@ return (
       <View style={styles.menuContainer}>
         {/* Category Bar - Sticky at top */}
         <View ref={categoryBarRef} collapsable={false} style={styles.categoryBar}>
-          <View style={styles.categoriesScrollWrapper}>
+          <View
+            onLayout={(e) => setChipsAvailableWidth(e.nativeEvent.layout.width)}
+            style={styles.categoriesScrollWrapper}>
+            <View
+              ref={chipsViewportRef}
+              collapsable={false}
+              style={[
+                styles.categoriesScrollFrame,
+                chipsVisibleWidth > 0 ? { width: chipsVisibleWidth } : { flex: 1 },
+              ]}>
             <ScrollView
+              ref={chipsScrollRef}
               horizontal
               showsHorizontalScrollIndicator={false}
+              onScroll={(e) => {
+                chipsScrollXRef.current = e.nativeEvent.contentOffset.x;
+              }}
+              scrollEventThrottle={16}
+              onLayout={(e) => {
+                chipsViewportWidthRef.current = e.nativeEvent.layout.width;
+              }}
+              onContentSizeChange={(width) => {
+                chipsContentWidthRef.current = width;
+                setChipsContentWidth(width);
+              }}
               contentContainerStyle={styles.categoriesScrollContent}
               style={styles.categoriesScroll}>
               {/* Hamburger menu drawer trigger - next to the first section */}
@@ -360,16 +479,24 @@ return (
               {filteredSections.map((section, index) => (
                 <Pressable
                   key={section._id}
+                  ref={(el) => {
+                    if (el) chipRefs.current[index] = el;
+                  }}
+                  collapsable={false}
                   onLayout={(e) => {
-                    const { x, width } = e.nativeEvent.layout;
-                    chipLayouts.value = { ...chipLayouts.value, [index]: { x, width } };
+                    if (index === filteredSections.length - 1) {
+                      setLastChipWidth(e.nativeEvent.layout.width);
+                    }
                   }}
                   style={[
                     styles.categoryChip,
                     index === selectedCategoryIndex && styles.categoryChipActive,
                   ]}
-                  onPress={() => {
+                   onPress={() => {
+                    programmaticScrollRef.current = true;
+                    setTimeout(() => { programmaticScrollRef.current = false; }, 600);
                     setSelectedCategoryIndex(index);
+                    scrollChipBarTo(index);
                     setScrollTarget(section._id);
                     setScrollTick((t) => t + 1);
                   }}>
@@ -391,27 +518,15 @@ return (
                       {section.name}
                     </AppText>
                   </View>
+                  {index === selectedCategoryIndex && (
+                    <View style={styles.categoryUnderlineTrack}>
+                      <View style={styles.categoryUnderline} />
+                    </View>
+                  )}
                 </Pressable>
               ))}
-
-              {/* Dark track behind the indicator so the line looks connected */}
-              <Animated.View style={[
-                styles.indicatorTrack,
-                {
-                  transform: [{ translateX: indicatorX }],
-                  width: indicatorWidth,
-                },
-              ]} />
-
-              {/* Animated indicator line - inside content so it scrolls with chips */}
-              <Animated.View style={[
-                styles.indicator,
-                {
-                  transform: [{ translateX: indicatorX }],
-                  width: indicatorWidth,
-                },
-              ]} />
             </ScrollView>
+            </View>
           </View>
         </View>
 
@@ -447,8 +562,11 @@ return (
                     <Pressable
                       key={section._id}
                       style={styles.drawerItem}
-                      onPress={() => {
+                       onPress={() => {
+                        programmaticScrollRef.current = true;
+                        setTimeout(() => { programmaticScrollRef.current = false; }, 600);
                         setSelectedCategoryIndex(index);
+                        scrollChipBarTo(index);
                         setDrawerOpen(false);
                         setScrollTarget(section._id);
                         setScrollTick((t) => t + 1);
@@ -606,7 +724,42 @@ return (
         contentContainerStyle={[styles.contentContainer, { paddingBottom: space.lg + insets.bottom }]}
         keyboardShouldPersistTaps="handled"
         scrollEventThrottle={16}
-        onScroll={(e) => { scrollOffsetRef.current = e.nativeEvent.contentOffset.y; }}>
+        onScroll={(e) => {
+          scrollOffsetRef.current = e.nativeEvent.contentOffset.y;
+          if (programmaticScrollRef.current) return;
+          const scrollY = e.nativeEvent.contentOffset.y;
+          const contentH = e.nativeEvent.contentSize.height;
+          const layoutH = e.nativeEvent.layoutMeasurement.height;
+          const nearBottom = scrollY + layoutH >= contentH - 80;
+          const scroll = scrollRef.current;
+          if (!scroll) return;
+          scroll.measureInWindow((_sx, scrollScreenY) => {
+            categoryBarRef.current?.measureInWindow((_bx, _by, _bw, barH) => {
+              let best = filteredSections.length - 1;
+              let bestY = -Infinity;
+              let found = false;
+              filteredSections.forEach((section, index) => {
+                const ref = categoryRefs.current[section._id];
+                if (!ref) return;
+                ref.measureInWindow((_cx, catScreenY) => {
+                  const catContentY = scrollY + (catScreenY - scrollScreenY);
+                  if (!nearBottom && catContentY <= scrollY + barH + 1 && catContentY > bestY) {
+                    bestY = catContentY;
+                    best = index;
+                    found = true;
+                  }
+                  if (index === filteredSections.length - 1) {
+                    if (!found && !nearBottom) best = selectedCategoryIndex;
+                    if (best !== selectedCategoryIndex) {
+                      setSelectedCategoryIndex(best);
+                      scrollChipBarTo(best);
+                    }
+                  }
+                });
+              });
+            });
+          });
+        }}>
         <View style={styles.heroWrap}>
           {shop.imageUrl ? (
             <Image
@@ -623,7 +776,7 @@ return (
               accessibilityLabel="العودة"
               style={styles.headerButton}
               onPress={() => router.back()}>
-              <Ionicons name="chevron-back" size={24} color={colors.ink} />
+              <Ionicons name="chevron-forward" size={24} color={colors.ink} />
             </Pressable>
             <Pressable
               accessibilityRole="button"
@@ -652,33 +805,50 @@ return (
             accessibilityLabel="عرض كل معلومات المطعم"
             style={styles.shopHeader}
             onPress={() => router.push({ pathname: "/shop/[slug]/info", params: { slug } })}>
-            {shop.imageUrl ? (
-              <Image source={{ uri: shop.imageUrl }} style={styles.headerImage} />
-            ) : (
-              <EmojiTile emoji={shop.emoji} tint={SAGE_SOFT} size={48} />
-            )}
-            <View style={styles.shopHeaderInfo}>
-              <AppText variant="display" tone="ink" style={styles.shopTitle} numberOfLines={1}>
-                {shop.name}
-              </AppText>
-              <View style={styles.shopMeta}>
-                <ShopStatusBadge state={state} onTint />
-                <AppText variant="caption" tone="muted" style={styles.shopHours}>
-                  · {todayHoursLabel(shop, now)}
+            <View style={styles.shopHeaderLeft}>
+              {shop.imageUrl ? (
+                <Image source={{ uri: shop.imageUrl }} style={styles.headerImage} />
+              ) : (
+                <EmojiTile emoji={shop.emoji} tint={SAGE_SOFT} size={48} />
+              )}
+              <View style={styles.shopPrepTime}>
+                <Ionicons name="time-outline" size={16} color={colors.muted} />
+                <AppText variant="caption" tone="ink" style={styles.shopValue}>
+                  {shop.prepMinutes ? `${shop.prepMinutes} دقيقة` : "غير محدد"}
                 </AppText>
               </View>
-              {reviewRating != null && reviewCount > 0 && (
-                <AppText variant="caption" tone="primaryInk" style={styles.shopRating}>
-                  {reviewRating.toFixed(1)} ({reviewCount} تقييم)
-                </AppText>
-              )}
-              {!reviewCount && (
-                <AppText variant="caption" tone="muted" style={styles.shopRating}>
-                  لا توجد تقييمات بعد
-                </AppText>
-              )}
             </View>
-            <Ionicons name="chevron-back" size={18} color={SAGE} />
+            <View style={styles.shopHeaderInfo}>
+              <View style={styles.shopHeaderTop}>
+                <AppText variant="display" tone="ink" style={styles.shopTitle} numberOfLines={1}>
+                  {shop.name}
+                </AppText>
+                {shop.description && (
+                  <AppText variant="caption" tone="muted" style={styles.shopDescription} numberOfLines={2}>
+                    {shop.description}
+                  </AppText>
+                )}
+                <View style={styles.shopMeta}>
+                  <ShopStatusBadge state={state} onTint />
+                  <AppText variant="caption" tone="muted" style={styles.shopHours}>
+                    {todayHoursLabel(shop, now)}
+                  </AppText>
+                </View>
+                {reviewRating != null && reviewCount > 0 && (
+                  <AppText variant="caption" tone="primaryInk" style={styles.shopRating}>
+                    {reviewRating.toFixed(1)} ({reviewCount} تقييم)
+                  </AppText>
+                )}
+                {!reviewCount && (
+                  <AppText variant="caption" tone="muted" style={styles.shopRating}>
+                    لا توجد تقييمات بعد
+                  </AppText>
+                )}
+              </View>
+            </View>
+            <View style={{ marginLeft: "auto", marginTop: space.xs }}>
+              <Ionicons name="chevron-back" size={18} color={SAGE} />
+            </View>
           </Pressable>
           </View>
 
@@ -697,7 +867,7 @@ return (
 
 const styles = StyleSheet.create({
   loading: { marginTop: space.xxl },
-  container: { flex: 1, backgroundColor: colors.background },
+   container: { flex: 1, backgroundColor: "#FFFFFF" },
   contentContainer: { paddingBottom: space.lg },
   customHeader: {
     position: "absolute",
@@ -717,7 +887,12 @@ const styles = StyleSheet.create({
     height: 44,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "#fff",
+    backgroundColor: "#FFFFFF",
+    shadowColor: "#000",
+    shadowOpacity: 0.3,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 8,
     borderRadius: 22,
   },
   headerTitle: {
@@ -769,53 +944,62 @@ const styles = StyleSheet.create({
     position: "absolute",
     left: space.lg,
     right: space.lg,
-    bottom: -60,
+    bottom: -65,
     flexDirection: "row",
-    alignItems: "center",
-    gap: space.md,
-    padding: space.lg,
-    backgroundColor: PAPER,
+    alignItems: "flex-start",
+    gap: space.xs,
+    padding: space.sm,
+    backgroundColor: "#FFFFFF",
     borderRadius: radius.lg,
     borderWidth: 1,
     borderColor: WARM_BORDER,
-    borderBottomWidth: 0,
-    shadowColor: "#3A2A1A",
-    shadowOpacity: 0.12,
-    shadowRadius: 16,
-    shadowOffset: { width: 0, height: 8 },
-    elevation: 6,
+    zIndex: 2,
   },
-  headerImage: { width: 96, height: 96, borderRadius: radius.md, borderWidth: 1, borderColor: WARM_BORDER },
+  headerImage: { width: 80, height: 80, borderRadius: radius.md, borderWidth: 1, borderColor: WARM_BORDER },
+  shopHeaderLeft: { alignItems: "flex-end", gap: space.xs },
+  shopPrepTime: { flexDirection: "row", alignItems: "center", gap: 4, marginLeft: "auto" },
   shopHeaderInfo: { flex: 1 },
+  shopHeaderTop: { flex: 1 },
   shopTitle: { fontSize: 20, lineHeight: 28, fontFamily: fonts.bold, color: colors.ink },
+  shopDescription: { fontSize: 14, lineHeight: 20, color: colors.muted, marginTop: space.xs },
   shopMeta: { flexDirection: "row", alignItems: "center", gap: space.sm, marginTop: space.xs },
+  shopValue: { color: colors.ink },
   shopHours: { color: colors.muted },
   shopRating: { marginTop: space.xs },
   menuContainer: {
-    paddingTop: space.xxl + 40,
+    paddingTop: 80,
   },
-  categoryBar: {
+   categoryBar: {
     position: "sticky",
     top: 0,
     zIndex: 99,
-    backgroundColor: colors.background,
+    backgroundColor: "#FFFFFF",
     paddingHorizontal: space.lg,
     paddingVertical: space.sm,
-    paddingTop: space.sm + 16, // safe area top
-    flexDirection: "row",
+    paddingTop: space.sm,
     alignItems: "center",
     justifyContent: "space-between",
   },
   categoriesScrollWrapper: {
     flex: 1,
+    alignSelf: "stretch",
+    minWidth: 0,
     position: "relative",
     flexDirection: "row",
     alignItems: "center",
+    overflow: "hidden",
+  },
+  categoriesScrollFrame: {
+    flexGrow: 0,
+    flexShrink: 0,
+    alignSelf: "stretch",
+    justifyContent: "center",
   },
   categoriesScroll: {
     flex: 1,
+    minWidth: 0,
   },
-  categoriesScrollContent: {
+   categoriesScrollContent: {
     gap: space.xs,
     paddingBottom: 4, // space for indicator
   },
@@ -851,13 +1035,13 @@ const styles = StyleSheet.create({
     right: 0,
     bottom: 0,
   },
-  drawerBackdrop: {
+   drawerBackdrop: {
     flex: 1,
-    backgroundColor: "rgba(31, 26, 23, 0.45)",
+    backgroundColor: "rgba(255,255,255,0.45)",
     justifyContent: "flex-end",
   },
-  drawerSheet: {
-    backgroundColor: PAPER,
+   drawerSheet: {
+    backgroundColor: "#FFFFFF",
     borderTopLeftRadius: radius.lg,
     borderTopRightRadius: radius.lg,
     paddingHorizontal: space.lg,
@@ -888,18 +1072,17 @@ const styles = StyleSheet.create({
   drawerItemName: {
     flex: 1,
   },
-  indicatorTrack: {
+  categoryUnderlineTrack: {
     position: "absolute",
     bottom: 0,
     left: 0,
+    right: 0,
     height: 5,
     backgroundColor: "#3D0F18",
     borderRadius: 2.5,
+    justifyContent: "center",
   },
-  indicator: {
-    position: "absolute",
-    bottom: 1,
-    left: 0,
+  categoryUnderline: {
     height: 3,
     backgroundColor: BURGUNDY,
     borderRadius: 1.5,
@@ -909,13 +1092,10 @@ const styles = StyleSheet.create({
     paddingLeft: space.sm,
     paddingVertical: space.xs,
   },
-  categoryWrapper: {
-    backgroundColor: PAPER,
+   categoryWrapper: {
     marginHorizontal: space.lg,
     marginTop: space.sm,
     borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: WARM_BORDER,
     overflow: "hidden",
     shadowColor: "#3A2A1A",
     shadowOpacity: 0.06,
@@ -923,28 +1103,50 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 3 },
     elevation: 2,
   },
-  content: { backgroundColor: PAPER },
-  productRow: {
+   content: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    justifyContent: "space-between",
+    padding: space.sm,
+  },
+   categoryTitle: {
+    paddingHorizontal: space.md,
+    paddingTop: space.md,
+    paddingBottom: space.xs,
+    fontSize: 20,
+    fontFamily: fonts.bold,
+  },
+   productCard: {
+    width: "50%",
+    borderRadius: radius.md,
+    padding: space.sm,
+    marginBottom: space.sm,
+    gap: space.xs,
+  },
+  cardFooter: {
     flexDirection: "row",
     alignItems: "center",
-    paddingHorizontal: space.lg,
-    paddingVertical: space.sm,
-    backgroundColor: PAPER,
-    borderBottomWidth: 1,
-    borderBottomColor: WARM_BORDER,
+    justifyContent: "space-between",
   },
-  imageWrap: {
-    width: THUMB_SIZE,
-    height: THUMB_SIZE,
-    backgroundColor: SAGE_SOFT,
+  cardPrice: { flex: 1 },
+   imageWrap: {
+    width: "100%",
+    aspectRatio: 1,
+    backgroundColor: "transparent",
     borderWidth: 1,
     borderColor: WARM_BORDER,
     borderRadius: radius.sm,
     alignItems: "center",
     justifyContent: "center",
-    marginLeft: space.sm,
+    overflow: "hidden",
   },
-  info: { flex: 1, textAlign: "right", marginHorizontal: space.sm },
+  imageAction: {
+    position: "absolute",
+    bottom: space.xs,
+  },
+  imageActionLeft: { left: space.xs },
+  imageActionRight: { right: space.xs },
+   info: { gap: 0, flex: 1, justifyContent: "flex-start" },
   name: { fontSize: 15, fontFamily: fonts.bold, color: colors.ink },
   desc: { fontSize: 13, color: colors.muted, marginTop: 2 },
   priceColumn: { alignItems: "center", marginRight: space.sm },
@@ -955,10 +1157,19 @@ const styles = StyleSheet.create({
     backgroundColor: BURGUNDY,
     alignItems: "center",
     justifyContent: "center",
-    marginTop: space.xs,
   },
   addIcon: { fontSize: 18, lineHeight: 18 },
-  thumb: { width: THUMB_SIZE, height: THUMB_SIZE, borderRadius: radius.sm },
+  arrowButton: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: BURGUNDY,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+   thumb: { width: "100%", height: "100%", borderRadius: radius.sm },
+   emojiFill: { width: "100%", height: "100%", alignItems: "center", justifyContent: "center", backgroundColor: SAGE_SOFT },
+   emojiText: { fontSize: 40 },
   divider: { height: 1, backgroundColor: "#F0F0F0", marginHorizontal: space.lg },
   empty: { textAlign: "center", paddingVertical: space.lg },
   menuList: { gap: 1 },
@@ -1002,8 +1213,8 @@ const styles = StyleSheet.create({
   infoLabel: { color: colors.muted },
   infoValue: { color: colors.ink },
   requestCard: {
-    padding: space.lg,
-    gap: space.md,
+    padding: space.md,
+    gap: space.sm,
     backgroundColor: colors.background,
   },
   requestTitle: { fontSize: 18, fontFamily: fonts.bold, color: colors.ink },

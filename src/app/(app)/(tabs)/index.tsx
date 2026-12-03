@@ -142,26 +142,6 @@ export default function Home() {
         scrollEnabled={true}>
         {/* Full-bleed orange header with the doodles, location, search and the wavy bottom edge */}
         <View style={[styles.orangeHeader, { paddingTop: Platform.OS === "web" ? 16 : Math.max(4, insets.top - 4) }]}>
-          {/* Top header icons: hamburger, grocery cart, flowers — big and clear, in background. */}
-          <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-            <Image
-              source={{ uri: "https://img.icons8.com/quill/100/hamburger.png" }}
-              style={[styles.doodle, styles.doodlePad, { width: 72, height: 72, tintColor: "#141414", opacity: 0.4 }]}
-            />
-            <Ionicons
-              name="cart-outline"
-              size={64}
-              color="#141414"
-              style={[styles.doodle, styles.doodleGift, { opacity: 0.4 }]}
-            />
-            <Ionicons
-              name="flower-outline"
-              size={64}
-              color="#141414"
-              style={[styles.doodle, styles.doodleSparkle, { opacity: 0.4 }]}
-            />
-          </View>
-
           {/* Delivery location */}
           <Pressable
             style={styles.deliveryLocation}
@@ -414,11 +394,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: space.lg,
     overflow: "visible",
   },
-  doodle: { position: "absolute" },
-  doodleGift: { top: -16, right: 92, transform: [{ rotate: "-12deg" }] },
-  doodlePad: { top: -12, right: 4, transform: [{ rotate: "8deg" }] },
-  doodleSparkle: { top: 4, left: 74 },
-  doodleSlice: { top: 34, left: 18, transform: [{ rotate: "12deg" }] },
    // Header icons row
    headerIconsRow: {
      flexDirection: "row",

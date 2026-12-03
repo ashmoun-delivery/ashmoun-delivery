@@ -77,31 +77,46 @@ export default function ShopInfo() {
             accessibilityRole="button"
             accessibilityLabel="عرض كل معلومات المطعم"
             style={styles.shopHeader}>
-            {shop.imageUrl ? (
-              <Image source={{ uri: shop.imageUrl }} style={styles.headerImage} />
-            ) : (
-              <EmojiTile emoji={shop.emoji} tint={SAGE_SOFT} size={48} />
-            )}
-            <View style={styles.shopHeaderInfo}>
-              <AppText variant="display" tone="ink" style={styles.shopTitle} numberOfLines={1}>
-                {shop.name}
-              </AppText>
-              <View style={styles.shopMeta}>
-                <ShopStatusBadge state={state} onTint />
-                <AppText variant="caption" tone="muted" style={styles.shopHours}>
-                  · {todayHoursLabel(shop, now)}
+            <View style={styles.shopHeaderLeft}>
+              {shop.imageUrl ? (
+                <Image source={{ uri: shop.imageUrl }} style={styles.headerImage} />
+              ) : (
+                <EmojiTile emoji={shop.emoji} tint={SAGE_SOFT} size={48} />
+              )}
+              <View style={styles.shopPrepTime}>
+                <Ionicons name="time-outline" size={16} color={colors.muted} />
+                <AppText variant="caption" tone="ink" style={styles.shopValue}>
+                  {shop.prepMinutes ? `${shop.prepMinutes} دقيقة` : "غير محدد"}
                 </AppText>
               </View>
-              {reviewRating != null && reviewCount > 0 && (
-                <AppText variant="caption" tone="primaryInk" style={styles.shopRating}>
-                  {reviewRating.toFixed(1)} ({reviewCount} تقييم)
+            </View>
+            <View style={styles.shopHeaderInfo}>
+              <View style={styles.shopHeaderTop}>
+                <AppText variant="display" tone="ink" style={styles.shopTitle} numberOfLines={1}>
+                  {shop.name}
                 </AppText>
-              )}
-              {!reviewCount && (
-                <AppText variant="caption" tone="muted" style={styles.shopRating}>
-                  لا توجد تقييمات بعد
-                </AppText>
-              )}
+                {shop.description && (
+                  <AppText variant="caption" tone="muted" style={styles.shopDescription} numberOfLines={2}>
+                    {shop.description}
+                  </AppText>
+                )}
+                <View style={styles.shopMeta}>
+                  <ShopStatusBadge state={state} onTint />
+                  <AppText variant="caption" tone="muted" style={styles.shopHours}>
+                    {todayHoursLabel(shop, now)}
+                  </AppText>
+                </View>
+                {reviewRating != null && reviewCount > 0 && (
+                  <AppText variant="caption" tone="primaryInk" style={styles.shopRating}>
+                    {reviewRating.toFixed(1)} ({reviewCount} تقييم)
+                  </AppText>
+                )}
+                {!reviewCount && (
+                  <AppText variant="caption" tone="muted" style={styles.shopRating}>
+                    لا توجد تقييمات بعد
+                  </AppText>
+                )}
+              </View>
             </View>
           </Pressable>
         </View>
@@ -227,24 +242,25 @@ const styles = StyleSheet.create({
   shopHeader: {
     flexDirection: "row",
     alignItems: "center",
-    gap: space.md,
+    gap: space.xs,
     marginHorizontal: space.lg,
-    marginTop: space.lg,
-    padding: space.lg,
+    marginTop: space.xxl,
+    padding: space.sm,
     backgroundColor: PAPER,
     borderRadius: radius.lg,
     borderWidth: 1,
     borderColor: WARM_BORDER,
-    shadowColor: "#3A2A1A",
-    shadowOpacity: 0.12,
-    shadowRadius: 16,
-    shadowOffset: { width: 0, height: 8 },
-    elevation: 6,
+    zIndex: 2,
   },
-  headerImage: { width: 96, height: 96, borderRadius: radius.md, borderWidth: 1, borderColor: WARM_BORDER },
+  headerImage: { width: 80, height: 80, borderRadius: radius.md, borderWidth: 1, borderColor: WARM_BORDER },
+  shopHeaderLeft: { alignItems: "flex-end", gap: space.xs },
+  shopPrepTime: { flexDirection: "row", alignItems: "center", gap: 4, marginLeft: "auto" },
   shopHeaderInfo: { flex: 1 },
+  shopHeaderTop: { flex: 1 },
   shopTitle: { fontSize: 20, lineHeight: 28, fontFamily: fonts.bold, color: colors.ink },
+  shopDescription: { fontSize: 14, lineHeight: 20, color: colors.muted, marginTop: space.xs },
   shopMeta: { flexDirection: "row", alignItems: "center", gap: space.sm, marginTop: space.xs },
+  shopValue: { color: colors.ink },
   shopHours: { color: colors.muted },
   shopRating: { marginTop: space.xs },
   infoSection: {

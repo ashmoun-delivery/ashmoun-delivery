@@ -461,6 +461,54 @@ export const run = internalMutation({
             itemNumber += 1;
           }
         }
+        // Two extra test items on the first shop to exercise both menu flows:
+        // one with choices (opens the product page) and one plain (adds directly).
+        if (shop.name === "جوهر") {
+          const firstCategoryId = productCategoryIds.values().next().value!;
+          await ctx.db.insert("products", {
+            shopId,
+            name: "برجر تجريبي بالخيارات",
+            description: "اختر الحجم والصوص — صنف تجريبي",
+            price: 50,
+            emoji: "🍔",
+            available: true,
+            optionGroups: [
+              {
+                key: "size",
+                name: "الحجم",
+                min: 1,
+                max: 1,
+                options: [
+                  { key: "small", name: "صغير", priceDelta: 0 },
+                  { key: "medium", name: "وسط", priceDelta: 10 },
+                  { key: "large", name: "كبير", priceDelta: 20 },
+                ],
+              },
+              {
+                key: "sauce",
+                name: "الصوص",
+                min: 1,
+                max: 1,
+                options: [
+                  { key: "tomato", name: "طماطم", priceDelta: 0 },
+                  { key: "cheese", name: "جبنة", priceDelta: 5 },
+                  { key: "spicy", name: "حار", priceDelta: 5 },
+                ],
+              },
+            ],
+            categoryId: firstCategoryId,
+          });
+          await ctx.db.insert("products", {
+            shopId,
+            name: "صنف تجريبي بسيط",
+            description: "يضاف إلى السلة مباشرة — صنف تجريبي",
+            price: 30,
+            emoji: "🥤",
+            available: true,
+            optionGroups: [],
+            categoryId: firstCategoryId,
+          });
+        }
         continue;
       }
       for (const { available = true, optionGroups = [], productCategory, ...product } of menuProducts) {

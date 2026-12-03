@@ -53,7 +53,7 @@ export default function CategoryShops() {
           accessibilityLabel="العودة"
           style={styles.headerButton}
           onPress={() => router.back()}>
-          <Ionicons name="chevron-back" size={22} color={colors.ink} />
+          <Ionicons name="chevron-forward" size={22} color={colors.ink} />
         </Pressable>
         <AppText variant="subtitle" tone="ink" style={styles.headerTitle} numberOfLines={1}>
           {category ? category.name : ""}

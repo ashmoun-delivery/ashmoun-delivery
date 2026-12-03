@@ -18,17 +18,21 @@ export function StepButton({ icon, label, disabled = false, onPress }: Props) {
       disabled={disabled}
       onPress={onPress}
       style={[styles.step, destructive && styles.destructive, disabled && styles.disabled]}>
-      <Ionicons name={icon} size={20} color={destructive ? colors.danger : colors.primary} />
+      <Ionicons
+        name={icon}
+        size={20}
+        color={disabled ? colors.muted : icon === "add" ? colors.primary : colors.ink}
+      />
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
   step: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: colors.primarySoft,
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: "transparent",
     alignItems: "center",
     justifyContent: "center",
   },

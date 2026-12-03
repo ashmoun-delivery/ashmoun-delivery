@@ -14,6 +14,7 @@ import { useQuery } from "convex/react";
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { ActivityIndicator, Alert, Image, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
+import Animated, { SlideInDown, SlideInUp, SlideOutDown, SlideOutUp } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 type Selected = Record<string, string[]>;
@@ -23,6 +24,7 @@ export default function Product() {
   const data = useQuery(api.catalog.product, { productId: id });
   const [selected, setSelected] = useState<Selected>({});
   const [quantity, setQuantity] = useState(1);
+  const [qtyDir, setQtyDir] = useState(1);
   const now = useNow();
   const narrow = useWindowDimensions().width < 360;
   const insets = useSafeAreaInsets();
@@ -154,15 +156,23 @@ export default function Product() {
             <StepButton
               icon="remove"
               label="تقليل الكمية"
-              disabled={quantity <= 1}
-              onPress={() => setQuantity((q) => Math.max(1, q - 1))}
+               disabled={quantity <= 1}
+               onPress={() => { setQtyDir(-1); setQuantity((q) => Math.max(1, q - 1)); }}
             />
-            <AppText variant="title">{quantity}</AppText>
+            <View style={styles.qtyWindow}>
+              <Animated.Text
+                key={quantity}
+                entering={(qtyDir > 0 ? SlideInUp : SlideInDown).duration(220)}
+                exiting={(qtyDir > 0 ? SlideOutUp : SlideOutDown).duration(220)}
+                style={{ fontSize: 18, fontWeight: "700", width: 22, textAlign: "center" }}>
+                {quantity}
+              </Animated.Text>
+            </View>
             <StepButton
               icon="add"
               label="زيادة الكمية"
-              disabled={quantity >= MAX_QUANTITY}
-              onPress={() => setQuantity((q) => Math.min(MAX_QUANTITY, q + 1))}
+               disabled={quantity >= MAX_QUANTITY}
+               onPress={() => { setQtyDir(1); setQuantity((q) => Math.min(MAX_QUANTITY, q + 1)); }}
             />
           </View>
           <Button
@@ -275,7 +285,7 @@ const styles = StyleSheet.create({
   },
   header: { gap: space.sm, alignItems: "flex-start" },
   group: { gap: space.sm },
-  optionsRow: { flexDirection: "row", flexWrap: "wrap", gap: space.sm },
+   optionsRow: { flexDirection: "column", gap: space.sm },
   option: {
     flexDirection: "row",
     alignItems: "center",
@@ -293,5 +303,21 @@ const styles = StyleSheet.create({
   mark: { width: 20, height: 20, borderRadius: 6, borderWidth: 2, borderColor: colors.faint },
   markRound: { borderRadius: 10 },
   markOn: { borderColor: colors.primary, backgroundColor: colors.primary },
-  stepper: { flexDirection: "row", alignItems: "center", gap: space.lg },
+   qtyWindow: {
+    height: 32,
+    overflow: "hidden",
+    justifyContent: "center",
+    alignItems: "center",
+   },
+   stepper: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: space.sm,
+    borderRadius: 9999,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: "#FFFFFF",
+    paddingHorizontal: space.sm,
+    paddingVertical: 4,
+  },
 });
