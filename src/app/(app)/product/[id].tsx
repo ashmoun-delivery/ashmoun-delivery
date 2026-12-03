@@ -1,6 +1,5 @@
 import { AppText } from "@/components/app-text";
 import { Button } from "@/components/button";
-import { EmojiTile } from "@/components/emoji-tile";
 import { todayHoursLabel } from "@/components/shop-status";
 import { StepButton } from "@/components/step-button";
 import { Unavailable } from "@/components/unavailable";
@@ -9,12 +8,13 @@ import { isShopOpen } from "@/convex/lib/hours";
 import { MAX_QUANTITY, priceLine } from "@/convex/lib/pricing";
 import { useCart } from "@/lib/cart";
 import { useNow } from "@/lib/use-now";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { colors, formatPrice, radius, space } from "@/theme";
 import { useQuery } from "convex/react";
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
-import { ActivityIndicator, Alert, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { ActivityIndicator, Alert, Image, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 type Selected = Record<string, string[]>;
 
@@ -25,6 +25,12 @@ export default function Product() {
   const [quantity, setQuantity] = useState(1);
   const now = useNow();
   const narrow = useWindowDimensions().width < 360;
+  const insets = useSafeAreaInsets();
+  // Match the tab bar: keep a comfortable gap even when the device reports no
+  // bottom inset (Android with on-screen buttons hidden, or the web preview).
+  const bottomInset = insets.bottom > 0 ? insets.bottom : 20;
+  // Same bottom spacing as the tab bar, so the footer buttons sit identically.
+  const footerPaddingBottom = bottomInset + space.lg;
 
   if (data === undefined) return <ActivityIndicator style={styles.loading} color={colors.primary} />;
   if (data === null || !data.product.available) return <Unavailable message="هذا المنتج غير متاح حاليًا" />;
@@ -79,39 +85,71 @@ export default function Product() {
   }
 
   return (
-    <SafeAreaView style={styles.screen} edges={Platform.OS === "web" ? [] : ["bottom"]}>
+    <View style={styles.screen}>
       <ScrollView contentContainerStyle={[styles.content, Platform.OS === "web" && styles.contentWeb]}>
-        <View style={styles.header}>
-          <EmojiTile emoji={product.emoji} tint={shop.tint} size={96} />
-          <AppText variant="display">{product.name}</AppText>
-          {product.description ? <AppText tone="muted">{product.description}</AppText> : null}
+        <View style={styles.hero}>
+          {product.imageUrl ? (
+            <Image source={{ uri: product.imageUrl }} style={styles.heroBg} resizeMode="cover" />
+          ) : (
+            <View style={[styles.heroBg, styles.heroFallback, { backgroundColor: shop.tint }]}>
+              <AppText style={styles.heroEmoji}>{product.emoji}</AppText>
+            </View>
+          )}
+          <View style={[styles.backBar, { top: insets.top + space.md }]}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="العودة"
+              style={styles.backButton}
+              onPress={() => router.back()}>
+              <Ionicons name="chevron-forward" size={22} color={colors.ink} />
+            </Pressable>
+          </View>
+          <View style={styles.heroNameBar}>
+            <AppText variant="display" style={styles.heroName}>{product.name}</AppText>
+          </View>
         </View>
+        <View style={styles.body}>
+          <View style={styles.header}>
+            {product.description ? <AppText tone="muted">{product.description}</AppText> : null}
+          </View>
 
-{product.optionGroups.map((group) => (
+ {product.optionGroups.map((group) => (
             <View key={group.key} style={styles.group}>
-              {group.options.map((option) => {
-                const isOn = (selected[group.key] ?? []).includes(option.key);
-                return (
-                  <Pressable
-                    key={option.key}
-                    accessibilityRole={group.max === 1 ? "radio" : "checkbox"}
-                    accessibilityState={{ checked: isOn }}
-                    onPress={() => toggle(group, option.key)}
-                    style={[styles.option, isOn && styles.optionOn]}>
-                    <View style={[styles.mark, group.max === 1 && styles.markRound, isOn && styles.markOn]} />
-                    <AppText style={styles.optionName}>{option.name}</AppText>
-                    <AppText variant="caption" tone="muted">
-                      {formatPrice(product.price + option.priceDelta)}
-                    </AppText>
-                  </Pressable>
-                );
-              })}
+              <AppText variant="subtitle">{group.name}</AppText>
+              <View style={styles.optionsRow}>
+                {group.options.map((option) => {
+                  const isOn = (selected[group.key] ?? []).includes(option.key);
+                  return (
+                    <Pressable
+                      key={option.key}
+                      accessibilityRole={group.max === 1 ? "radio" : "checkbox"}
+                      accessibilityState={{ checked: isOn }}
+                      onPress={() => toggle(group, option.key)}
+                      style={[styles.option, isOn && styles.optionOn]}>
+                      <View style={[styles.mark, group.max === 1 && styles.markRound, isOn && styles.markOn]} />
+                      <View style={styles.optionText}>
+                        <AppText style={styles.optionName}>{option.name}</AppText>
+                        <AppText variant="caption" tone="muted">
+                          {formatPrice(product.price + option.priceDelta)}
+                        </AppText>
+                      </View>
+                    </Pressable>
+                  );
+                })}
+              </View>
             </View>
           ))}
 
+        </View>
       </ScrollView>
       {shopOpen ? (
-        <View style={[styles.footer, Platform.OS === "web" && styles.footerWeb, narrow && styles.footerNarrow]}>
+        <View
+          style={[
+            styles.footer,
+            Platform.OS === "web" && styles.footerWeb,
+            narrow && styles.footerNarrow,
+            { paddingBottom: footerPaddingBottom },
+          ]}>
           <View style={[styles.stepper, narrow && styles.stepperNarrow]}>
             <StepButton
               icon="remove"
@@ -143,7 +181,12 @@ export default function Product() {
           />
         </View>
       ) : (
-        <View style={[styles.footer, Platform.OS === "web" && styles.footerWeb]}>
+        <View
+          style={[
+            styles.footer,
+            Platform.OS === "web" && styles.footerWeb,
+            { paddingBottom: footerPaddingBottom },
+          ]}>
           <View style={styles.closedNotice}>
             <AppText variant="subtitle" tone="warningInk">
               {shop.paused
@@ -153,7 +196,7 @@ export default function Product() {
           </View>
         </View>
       )}
-    </SafeAreaView>
+    </View>
   );
 }
 
@@ -182,22 +225,71 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
     backgroundColor: colors.warningSoft,
   },
-  content: { padding: space.xl, gap: space.xl },
-  contentWeb: { paddingTop: space.lg, paddingBottom: space.lg, gap: space.lg },
+  content: { gap: space.xl },
+  contentWeb: { gap: space.lg },
+  hero: {
+    position: "relative",
+    width: "100%",
+    height: 300,
+    backgroundColor: colors.surface,
+  },
+  heroBg: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    width: "100%",
+    height: 300,
+  },
+  heroFallback: { alignItems: "center", justifyContent: "center" },
+  heroEmoji: { fontSize: 120, lineHeight: 140 },
+  heroNameBar: {
+    position: "absolute",
+    right: space.xl,
+    bottom: -space.xxl - space.xs,
+  },
+  heroName: {
+    color: "rgb(31, 26, 23)",
+    textAlign: "right",
+    fontSize: 20,
+    lineHeight: 24,
+  },
+  body: { padding: space.xl, gap: space.xl },
+  backBar: {
+    position: "absolute",
+    right: space.lg,
+    zIndex: 10,
+  },
+  backButton: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "#FFFFFF",
+    shadowColor: "#000",
+    shadowOpacity: 0.3,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 8,
+  },
   header: { gap: space.sm, alignItems: "flex-start" },
   group: { gap: space.sm },
+  optionsRow: { flexDirection: "row", flexWrap: "wrap", gap: space.sm },
   option: {
     flexDirection: "row",
     alignItems: "center",
-    gap: space.md,
-    padding: space.md,
+    gap: space.sm,
+    paddingHorizontal: space.md,
+    paddingVertical: space.sm,
     borderRadius: radius.md,
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.surface,
   },
   optionOn: { borderColor: colors.primary, backgroundColor: colors.primarySoft },
-  optionName: { flex: 1 },
+  optionText: { gap: 0 },
+  optionName: { flex: 0 },
   mark: { width: 20, height: 20, borderRadius: 6, borderWidth: 2, borderColor: colors.faint },
   markRound: { borderRadius: 10 },
   markOn: { borderColor: colors.primary, backgroundColor: colors.primary },
