@@ -1,6 +1,6 @@
 import { AppText } from "@/components/app-text";
 import { ShopCard } from "@/components/shop-card";
-import { ShopCategoryStrip } from "@/components/shop-category-strip";
+import { ShopCategoryPicker } from "@/components/shop-category-picker";
 import { Unavailable } from "@/components/unavailable";
 import { api } from "@/convex/_generated/api";
 import { useNow } from "@/lib/use-now";
@@ -88,9 +88,9 @@ export default function CategoryShops() {
               />
             </View>
           </View>
-          {/* Shop-page categories for this section: filter the list below. */}
+          {/* Category selector input */}
           <View style={styles.categoryStripContainer}>
-            <ShopCategoryStrip
+            <ShopCategoryPicker
               sectionSlug={slugParam}
               active={activeShopCategory}
               onSelect={(category) =>
@@ -139,6 +139,7 @@ const styles = StyleSheet.create({
   headerTitle: { flex: 1, textAlign: "center" },
   categoryStripContainer: {
     backgroundColor: "#FFFFFF",
+    paddingHorizontal: space.lg,
     paddingBottom: space.md,
   },
   scrollContent: { flexGrow: 1, paddingBottom: space.lg },
