@@ -4,7 +4,7 @@ import { shopState, ShopStatusBadge, todayHoursLabel } from "@/components/shop-s
 import { Unavailable } from "@/components/unavailable";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
-import { useCart } from "@/lib/cart";
+import { cartCount, cartSubtotal, useCart } from "@/lib/cart";
 import { useNow } from "@/lib/use-now";
 import { colors, fonts, formatPrice, radius, space } from "@/theme";
 import Ionicons from "@expo/vector-icons/Ionicons";
@@ -103,8 +103,23 @@ export default function Shop() {
   const categoryBarRef = useRef<React.ElementRef<typeof View>>(null);
   const scrollOffsetRef = useRef(0);
   const programmaticScrollRef = useRef(false);
+  const programmaticScrollTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [scrollTarget, setScrollTarget] = useState<string | null>(null);
   const [scrollTick, setScrollTick] = useState(0);
+
+  // A tap starts an animated scroll; while it runs, the onScroll handler must
+  // not re-derive the active chip, otherwise it briefly re-highlights whatever
+  // section is passing under the bar (the "jump back then forward" flicker).
+  // Keep the flag alive until scrolling has actually settled instead of using
+  // one fixed timeout from the moment of the tap.
+  const holdProgrammaticScroll = useCallback(() => {
+    if (programmaticScrollTimer.current) clearTimeout(programmaticScrollTimer.current);
+    programmaticScrollRef.current = true;
+    programmaticScrollTimer.current = setTimeout(() => {
+      programmaticScrollRef.current = false;
+      programmaticScrollTimer.current = null;
+    }, 200);
+  }, []);
 
   // Scroll to the pressed category's items (refs are read in effects).
   useEffect(() => {
@@ -288,11 +303,23 @@ export default function Shop() {
       .filter((section) => section.products.length > 0);
   }, [data, q]);
 
+  // Flat list of matches shown directly under the search input.
+  const searchResults = useMemo(
+    () => filteredSections.flatMap((section) => section.products),
+    [filteredSections],
+  );
+
+  const closeSearch = useCallback(() => {
+    setShowSearch(false);
+    setQuery("");
+  }, []);
+
   const addedTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(
     () => () => {
       if (addedTimeout.current) clearTimeout(addedTimeout.current);
+      if (programmaticScrollTimer.current) clearTimeout(programmaticScrollTimer.current);
     },
     [],
   );
@@ -341,6 +368,8 @@ export default function Shop() {
   const { shop } = data;
   const state = shopState(shop, now);
   const isPharmacy = data.category?.slug === "pharmacies";
+  const count = cartCount(cart.lines);
+  const subtotal = cartSubtotal(cart.lines);
 
   const renderProductRow = (item: Product) => {
     const hasOptions = item.optionGroups.length > 0;
@@ -493,8 +522,7 @@ return (
                     index === selectedCategoryIndex && styles.categoryChipActive,
                   ]}
                    onPress={() => {
-                    programmaticScrollRef.current = true;
-                    setTimeout(() => { programmaticScrollRef.current = false; }, 600);
+                    holdProgrammaticScroll();
                     setSelectedCategoryIndex(index);
                     scrollChipBarTo(index);
                     setScrollTarget(section._id);
@@ -717,7 +745,51 @@ return (
   );
 
 return (
-    <>
+    <View style={{ flex: 1, position: "relative" }}>
+      {/* Full-screen search view... modal remains */}
+      <Modal
+        visible={showSearch}
+        transparent={false}
+        animationType="slide"
+        onRequestClose={closeSearch}>
+        <View style={[styles.searchScreen, { paddingTop: insets.top }]}>
+          <View style={styles.searchHeaderRow}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="إغلاق البحث"
+              style={styles.headerButton}
+              onPress={closeSearch}>
+              <Ionicons name="close" size={24} color={colors.ink} />
+            </Pressable>
+            <View style={[styles.searchBar, styles.searchBarModal]}>
+              <Ionicons name="search" size={20} color={colors.muted} style={styles.searchIcon} />
+              <TextInput
+                style={styles.searchInput}
+                placeholder="البحث عن أصناف"
+                placeholderTextColor={colors.faint}
+                value={query}
+                onChangeText={setQuery}
+                returnKeyType="search"
+                autoFocus
+              />
+            </View>
+          </View>
+          <ScrollView
+            style={styles.searchResults}
+            contentContainerStyle={{ paddingBottom: space.lg + insets.bottom }}
+            keyboardShouldPersistTaps="handled">
+            {searchResults.length > 0 ? (
+              <View style={styles.content}>
+                {searchResults.map((item) => renderProductRow(item))}
+              </View>
+            ) : (
+              <AppText variant="body" tone="muted" style={styles.empty}>
+                {q === "" ? "اكتب للبحث عن أصناف" : "لا توجد أصناف مطابقة للبحث"}
+              </AppText>
+            )}
+          </ScrollView>
+        </View>
+      </Modal>
       <ScrollView
         ref={scrollRef}
         style={styles.container}
@@ -726,7 +798,10 @@ return (
         scrollEventThrottle={16}
         onScroll={(e) => {
           scrollOffsetRef.current = e.nativeEvent.contentOffset.y;
-          if (programmaticScrollRef.current) return;
+          if (programmaticScrollRef.current) {
+            holdProgrammaticScroll();
+            return;
+          }
           const scrollY = e.nativeEvent.contentOffset.y;
           const contentH = e.nativeEvent.contentSize.height;
           const layoutH = e.nativeEvent.layoutMeasurement.height;
@@ -761,16 +836,22 @@ return (
           });
         }}>
         <View style={styles.heroWrap}>
-          {shop.imageUrl ? (
-            <Image
-              source={{ uri: shop.imageUrl }}
-              style={styles.heroBg}
-              resizeMode="cover"
-            />
-          ) : (
-            <View style={[styles.heroBg, styles.heroBgFallback]} />
-          )}
-          <View style={[styles.customHeader, { top: insets.top, zIndex: 100 }]}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="عرض كل معلومات المطعم"
+            style={styles.heroBgPressable}
+            onPress={() => router.push({ pathname: "/shop/[slug]/info", params: { slug } })}>
+            {shop.imageUrl ? (
+              <Image
+                source={{ uri: shop.imageUrl }}
+                style={styles.heroBg}
+                resizeMode="cover"
+              />
+            ) : (
+              <View style={[styles.heroBg, styles.heroBgFallback]} />
+            )}
+          </Pressable>
+          <View style={[styles.customHeader, { top: insets.top + space.xs, zIndex: 100 }]}>
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="العودة"
@@ -780,26 +861,12 @@ return (
             </Pressable>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={showSearch ? "إغلاق البحث" : "البحث"}
+              accessibilityLabel="البحث"
               style={styles.headerButton}
-              onPress={() => setShowSearch(!showSearch)}>
-              <Ionicons name={showSearch ? "close" : "search"} size={24} color={colors.ink} />
+              onPress={() => setShowSearch(true)}>
+              <Ionicons name="search" size={24} color={colors.ink} />
             </Pressable>
           </View>
-          {showSearch && (
-            <View style={styles.searchBar}>
-              <Ionicons name="search" size={20} color={colors.muted} style={styles.searchIcon} />
-              <TextInput
-                style={styles.searchInput}
-                placeholder="البحث عن أصناف"
-                placeholderTextColor={colors.faint}
-                value={query}
-                onChangeText={setQuery}
-                returnKeyType="search"
-                autoFocus
-              />
-            </View>
-          )}
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="عرض كل معلومات المطعم"
@@ -829,7 +896,7 @@ return (
                   </AppText>
                 )}
                 <View style={styles.shopMeta}>
-                  <ShopStatusBadge state={state} onTint />
+                  <ShopStatusBadge state={state} transparent />
                   <AppText variant="caption" tone="muted" style={styles.shopHours}>
                     {todayHoursLabel(shop, now)}
                   </AppText>
@@ -861,7 +928,17 @@ return (
         )}
         <View style={styles.bottomSpacer} />
       </ScrollView>
-    </>
+      {count > 0 && (
+          <Pressable
+            style={[styles.confirmBar, { bottom: insets.bottom + 32 }]}
+            onPress={() => router.push("/checkout")}
+          accessibilityLabel="تأكيد الطلب">
+          <AppText style={styles.confirmCount}>{count}</AppText>
+          <AppText style={styles.confirmLabel}>تأكيد الطلب</AppText>
+          <AppText style={styles.confirmPrice}>{formatPrice(subtotal)}</AppText>
+        </Pressable>
+      )}
+    </View>
   );
 }
 
@@ -911,20 +988,47 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: WARM_BORDER,
   },
-  searchIcon: { marginLeft: space.xs },
+  searchIcon: {
+    position: "absolute",
+    right: space.md,
+    zIndex: 1,
+  },
+  searchScreen: {
+    flex: 1,
+    backgroundColor: "#FFFFFF",
+  },
+  searchHeaderRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingHorizontal: space.lg,
+    paddingTop: space.sm,
+    paddingBottom: space.sm,
+    gap: space.sm,
+  },
+  searchBarModal: {
+    flex: 1,
+    paddingHorizontal: 0,
+    borderBottomWidth: 0,
+    backgroundColor: "transparent",
+    position: "relative",
+  },
+  searchResults: {
+    flex: 1,
+  },
   searchInput: {
     flex: 1,
     minHeight: 44,
-    backgroundColor: PAPER,
+    backgroundColor: "#FFFFFF",
     borderWidth: 1,
     borderColor: WARM_BORDER,
     borderRadius: radius.md,
     paddingHorizontal: space.md,
-    paddingRight: space.lg,
+    paddingRight: 40,
     paddingLeft: space.md,
     fontSize: 15,
     color: colors.ink,
     textAlign: "right",
+    outlineStyle: "none" as "solid",
   },
   heroWrap: {
     position: "relative",
@@ -932,6 +1036,14 @@ const styles = StyleSheet.create({
     paddingBottom: space.lg,
   },
   heroBg: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    height: 190,
+    width: "100%",
+  },
+  heroBgPressable: {
     position: "absolute",
     top: 0,
     left: 0,
@@ -1037,9 +1149,9 @@ const styles = StyleSheet.create({
   },
    drawerBackdrop: {
     flex: 1,
-    backgroundColor: "rgba(255,255,255,0.45)",
+    backgroundColor: "rgba(0,0,0,0.45)",
     justifyContent: "flex-end",
-  },
+   },
    drawerSheet: {
     backgroundColor: "#FFFFFF",
     borderTopLeftRadius: radius.lg,
@@ -1174,6 +1286,30 @@ const styles = StyleSheet.create({
   empty: { textAlign: "center", paddingVertical: space.lg },
   menuList: { gap: 1 },
   bottomSpacer: { height: space.lg },
+  confirmBar: {
+    position: "absolute",
+    bottom: 12,
+    left: "5%",
+    right: "5%",
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: space.lg,
+    paddingVertical: space.md,
+    backgroundColor: "rgb(242, 106, 27)",
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: WARM_BORDER,
+    elevation: 8,
+    zIndex: 40,
+    shadowColor: "#000",
+    shadowOpacity: 0.15,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 3 },
+  },
+  confirmCount: { color: "#fff", fontFamily: fonts.bold, fontSize: 18, backgroundColor: "rgba(255,255,255,0.2)", paddingHorizontal: 8, borderRadius: radius.pill },
+  confirmLabel: { color: "#fff", fontFamily: fonts.bold, fontSize: 18 },
+  confirmPrice: { color: "#fff", fontFamily: fonts.bold, fontSize: 18 },
   addedToast: {
     position: "absolute",
     bottom: space.lg,

@@ -15,10 +15,10 @@ const badge = {
   paused: { label: "متوقف مؤقتًا", ink: colors.warningInk, background: colors.warningSoft },
 } as const;
 
-export function ShopStatusBadge({ state, onTint = false }: { state: ReturnType<typeof shopState>; onTint?: boolean }) {
+export function ShopStatusBadge({ state, onTint = false, transparent = false }: { state: ReturnType<typeof shopState>; onTint?: boolean; transparent?: boolean }) {
   const { label, ink, background } = badge[state];
   return (
-    <View style={[styles.badge, { backgroundColor: onTint ? colors.surface : background }]}>
+    <View style={[styles.badge, transparent && styles.badgeTransparent, { backgroundColor: transparent ? "transparent" : onTint ? colors.surface : background }]}>
       <AppText variant="caption" style={{ color: ink }}>
         {label}
       </AppText>
@@ -35,4 +35,5 @@ export function todayHoursLabel(shop: Pick<Doc<"shops">, "hours">, now: number) 
 
 const styles = StyleSheet.create({
   badge: { paddingHorizontal: space.sm, paddingVertical: 2, borderRadius: radius.pill, alignSelf: "flex-start" },
+  badgeTransparent: { paddingHorizontal: 0, paddingVertical: 0 },
 });

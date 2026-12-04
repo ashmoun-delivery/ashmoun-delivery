@@ -1,4 +1,5 @@
 import { AppText } from "@/components/app-text";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { useLocationPicker } from "@/lib/location-picker";
 import { colors, radius, space } from "@/theme";
 import { router, Stack, useFocusEffect, useLocalSearchParams } from "expo-router";
@@ -68,7 +69,21 @@ export default function SelectLocation() {
   );
 
   return (
-    <ScrollView contentContainerStyle={[styles.screen, { paddingBottom: space.xl + insets.bottom }]}>
+    <View style={{ flex: 1 }}>
+      <Stack.Screen options={{ headerShown: false }} />
+      <View style={[styles.customHeader, { paddingTop: insets.top }]}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="العودة"
+          style={styles.headerButton}
+          onPress={() => (router.canGoBack() ? router.back() : router.replace("/"))}>
+          <Ionicons name="chevron-forward" size={22} color={colors.ink} />
+        </Pressable>
+        <AppText variant="subtitle" tone="ink" style={styles.headerTitle} numberOfLines={1}>
+          تحديد الموقع
+        </AppText>
+      </View>
+      <ScrollView contentContainerStyle={[styles.screen, { paddingBottom: space.xl + insets.bottom }]}>
       <Stack.Screen options={{ title: "تحديد الموقع", headerTransparent: false }} />
 
       <AppText variant="subtitle" tone="muted">
@@ -103,10 +118,20 @@ export default function SelectLocation() {
         <AppText tone="muted">‹</AppText>
       </Pressable>
     </ScrollView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
+  customHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: colors.background,
+    paddingHorizontal: space.sm,
+    paddingBottom: space.xs,
+  },
+  headerButton: { width: 36, height: 36, alignItems: "center", justifyContent: "center" },
+  headerTitle: { flexShrink: 1, textAlign: "right", marginHorizontal: space.xs },
   screen: { padding: space.xl, gap: space.md },
   card: {
     flexDirection: "row-reverse",

@@ -1,6 +1,6 @@
 import { AppText } from "@/components/app-text";
 import { ShopCard } from "@/components/shop-card";
-import { ShopCategoryPicker } from "@/components/shop-category-picker";
+import { ShopCategoryStrip } from "@/components/shop-category-strip";
 import { Unavailable } from "@/components/unavailable";
 import { api } from "@/convex/_generated/api";
 import { useNow } from "@/lib/use-now";
@@ -47,7 +47,7 @@ export default function CategoryShops() {
   return (
     <>
       <Stack.Screen options={{ headerShown: false }} />
-      <View style={[styles.customHeader, { paddingTop: insets.top }]}>
+      <View style={[styles.customHeader, { paddingTop: 15 }]}>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="العودة"
@@ -58,7 +58,6 @@ export default function CategoryShops() {
         <AppText variant="subtitle" tone="ink" style={styles.headerTitle} numberOfLines={1}>
           {category ? category.name : ""}
         </AppText>
-        <View style={styles.headerButton} />
       </View>
       <KeyboardAvoidingView
         style={styles.container}
@@ -86,9 +85,9 @@ export default function CategoryShops() {
                 />
               </View>
             </View>
-            {/* Category selector input */}
+            {/* Categories strip */}
             <View style={styles.categoryStripContainer}>
-              <ShopCategoryPicker
+              <ShopCategoryStrip
                 sectionSlug={slug}
                 active={activeShopCategory}
                 onSelect={(category) =>
@@ -135,11 +134,10 @@ const styles = StyleSheet.create({
     paddingBottom: space.xs,
   },
   headerButton: { width: 36, height: 36, alignItems: "center", justifyContent: "center" },
-  headerTitle: { flex: 1, textAlign: "center" },
+  headerTitle: { flexShrink: 1, textAlign: "right", marginHorizontal: space.xs },
   contentContainer: { flex: 1 },
   categoryStripContainer: {
     backgroundColor: "#FFFFFF",
-    paddingHorizontal: space.lg,
     paddingBottom: space.md,
   },
   scrollContent: { flex: 1, paddingBottom: space.lg },

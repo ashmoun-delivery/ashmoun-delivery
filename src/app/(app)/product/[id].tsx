@@ -9,12 +9,12 @@ import { MAX_QUANTITY, priceLine } from "@/convex/lib/pricing";
 import { useCart } from "@/lib/cart";
 import { useNow } from "@/lib/use-now";
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { colors, formatPrice, radius, space } from "@/theme";
+import { colors, fonts, formatPrice, radius, space } from "@/theme";
 import { useQuery } from "convex/react";
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { ActivityIndicator, Alert, Image, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
-import Animated, { SlideInDown, SlideInUp, SlideOutDown, SlideOutUp } from "react-native-reanimated";
+import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 type Selected = Record<string, string[]>;
@@ -24,7 +24,6 @@ export default function Product() {
   const data = useQuery(api.catalog.product, { productId: id });
   const [selected, setSelected] = useState<Selected>({});
   const [quantity, setQuantity] = useState(1);
-  const [qtyDir, setQtyDir] = useState(1);
   const now = useNow();
   const narrow = useWindowDimensions().width < 360;
   const insets = useSafeAreaInsets();
@@ -131,9 +130,9 @@ export default function Product() {
                       <View style={[styles.mark, group.max === 1 && styles.markRound, isOn && styles.markOn]} />
                       <View style={styles.optionText}>
                         <AppText style={styles.optionName}>{option.name}</AppText>
-                        <AppText variant="caption" tone="muted">
-                          {formatPrice(product.price + option.priceDelta)}
-                        </AppText>
+                         <AppText variant="caption" tone="muted" style={{ fontFamily: fonts.bold, fontSize: 14, color: colors.ink }}>
+                           {formatPrice(product.price + option.priceDelta)}
+                         </AppText>
                       </View>
                     </Pressable>
                   );
@@ -157,14 +156,15 @@ export default function Product() {
               icon="remove"
               label="تقليل الكمية"
                disabled={quantity <= 1}
-               onPress={() => { setQtyDir(-1); setQuantity((q) => Math.max(1, q - 1)); }}
+               onPress={() => setQuantity((q) => Math.max(1, q - 1))}
             />
             <View style={styles.qtyWindow}>
               <Animated.Text
                 key={quantity}
-                entering={(qtyDir > 0 ? SlideInUp : SlideInDown).duration(220)}
-                exiting={(qtyDir > 0 ? SlideOutUp : SlideOutDown).duration(220)}
-                style={{ fontSize: 18, fontWeight: "700", width: 22, textAlign: "center" }}>
+                entering={FadeIn.duration(140)}
+                exiting={FadeOut.duration(140)}
+                style={styles.qtyText}
+                accessibilityLabel={`الكمية ${quantity}`}>
                 {quantity}
               </Animated.Text>
             </View>
@@ -172,7 +172,7 @@ export default function Product() {
               icon="add"
               label="زيادة الكمية"
                disabled={quantity >= MAX_QUANTITY}
-               onPress={() => { setQtyDir(1); setQuantity((q) => Math.min(MAX_QUANTITY, q + 1)); }}
+               onPress={() => setQuantity((q) => Math.min(MAX_QUANTITY, q + 1))}
             />
           </View>
           <Button
@@ -299,15 +299,31 @@ const styles = StyleSheet.create({
   },
   optionOn: { borderColor: colors.primary, backgroundColor: colors.primarySoft },
   optionText: { gap: 0 },
-  optionName: { flex: 0 },
+  optionName: { flex: 0, fontFamily: fonts.bold, fontSize: 16, color: colors.ink },
   mark: { width: 20, height: 20, borderRadius: 6, borderWidth: 2, borderColor: colors.faint },
   markRound: { borderRadius: 10 },
   markOn: { borderColor: colors.primary, backgroundColor: colors.primary },
    qtyWindow: {
+    width: 36,
     height: 32,
     overflow: "hidden",
+    position: "relative",
     justifyContent: "center",
     alignItems: "center",
+   },
+   qtyText: {
+     position: "absolute",
+     top: 0,
+     right: 0,
+     bottom: 0,
+     left: 0,
+     fontFamily: fonts.bold,
+     fontSize: 18,
+     lineHeight: 32,
+     textAlign: "center",
+     textAlignVertical: "center",
+     color: colors.ink,
+     fontVariant: ["tabular-nums"],
    },
    stepper: {
     flexDirection: "row",
