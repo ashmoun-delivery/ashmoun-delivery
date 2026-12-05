@@ -815,14 +815,14 @@ export const upsertCategories = internalMutation({
   args: {},
   handler: async (ctx) => {
     const ids = await canonicalCategories(ctx);
-    return { categories: Object.fromEntries(ids) };
+    return { categories: Array.from(ids.entries()) };
   },
 });
 
 // Backward-compatible alias.
 export const syncCategories = internalMutation({
   args: {},
-  handler: async (ctx) => await canonicalCategories(ctx),
+  handler: async (ctx) => Array.from((await canonicalCategories(ctx)).entries()),
 });
 
 export const resetDeliveryZones = internalMutation({
