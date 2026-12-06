@@ -136,6 +136,7 @@ export default defineSchema({
   products: defineTable({
     shopId: v.id("shops"),
     categoryId: v.optional(v.id("productCategories")),
+    sectionId: v.optional(v.string()),
     name: v.string(),
     description: v.string(),
     price: v.number(),
@@ -168,7 +169,11 @@ export default defineSchema({
   orders: defineTable({
     // Guest checkout: visitors can order without an account, so userId is optional.
     userId: v.optional(v.id("users")),
-    shopId: v.id("shops"),
+    // "standard" orders come from a shop's menu and always have a shop. "special"
+    // orders are free-text/photo requests that may be sent without a shop (e.g.
+    // from the cart's "طلب خاص" tab).
+    kind: v.optional(v.union(v.literal("standard"), v.literal("special"))),
+    shopId: v.optional(v.id("shops")),
     shopName: v.string(),
     // "delivery" (default for older orders) or "pickup" (handled at the branch).
     fulfillment: v.optional(v.union(v.literal("delivery"), v.literal("pickup"))),
@@ -193,6 +198,10 @@ export default defineSchema({
       }),
     ),
     note: v.string(),
+    // "Special" orders (free-text/photo requests) store what the customer asked
+    // for here, while `note` stays the extra note used by standard orders.
+    description: v.optional(v.string()),
+    imageStorageId: v.optional(v.id("_storage")),
     adminNote: v.optional(v.string()),
     estimatedTime: v.optional(v.string()),
     subtotal: v.number(),
@@ -211,8 +220,8 @@ export default defineSchema({
   // Pharmacy requests: customers submit what they need (a photo of a prescription
   // and/or free text) instead of browsing a fixed product menu.
   pharmacyRequests: defineTable({
-    shopId: v.id("shops"),
-    userId: v.id("users"),
+    shopId: v.optional(v.id("shops")),
+    userId: v.optional(v.id("users")),
     shopName: v.string(),
     customerName: v.string(),
     customerPhone: v.string(),

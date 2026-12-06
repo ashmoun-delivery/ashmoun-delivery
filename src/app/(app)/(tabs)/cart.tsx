@@ -1,53 +1,72 @@
-import Ionicons from "@expo/vector-icons/Ionicons";
-import { router } from "expo-router";
-import { Pressable, StyleSheet, View } from "react-native";
 import { AppText } from "@/components/app-text";
-import { colors, fonts, radius, space } from "@/theme";
+import { Button } from "@/components/button";
+import { FormScreen } from "@/components/form-screen";
+import { SpecialOrderInput, type SpecialOrderImage } from "@/components/special-order-input";
+import { useSpecialOrder } from "@/lib/special-order";
+import { colors, fonts, space } from "@/theme";
+import { useState } from "react";
+import { StyleSheet, View } from "react-native";
+import { router } from "expo-router";
 
-export default function Cart() {
+const MAX_DESCRIPTION = 500;
+
+export default function SpecialOrder() {
+  const setDraft = useSpecialOrder((s) => s.setDraft);
+  const [description, setDescription] = useState("");
+  const [image, setImage] = useState<SpecialOrderImage>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  function next() {
+    const trimmed = description.trim();
+    if (trimmed.length === 0 && !image) {
+      return setError("الرجاء كتابة ما تحتاجه أو إرفاق صورة");
+    }
+    if (trimmed.length > MAX_DESCRIPTION) {
+      return setError(`يجب أن يكون الوصف أقل من ${MAX_DESCRIPTION} حرفًا`);
+    }
+    setError(null);
+    setDraft({
+      description: trimmed,
+      imageUri: image?.uri ?? null,
+      imageBase64: image?.base64 ?? null,
+      imageMimeType: image?.mimeType ?? null,
+    });
+    router.push({ pathname: "/checkout", params: { special: "1" } });
+  }
+
   return (
-    <View style={styles.screen}>
+    <FormScreen
+      footer={
+        <>
+          {error ? <AppText tone="danger">{error}</AppText> : null}
+          <Button
+            label="متابعة"
+            disabled={!description.trim() && !image}
+            onPress={next}
+          />
+        </>
+      }>
       <View style={styles.header}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="رجوع"
-          onPress={() => router.back()}>
-          <Ionicons name="arrow-forward" size={24} color={colors.ink} />
-        </Pressable>
-        <AppText style={styles.title}>السلة</AppText>
+        <AppText variant="display" style={styles.title}>
+          طلب خاص
+        </AppText>
+        <AppText style={styles.hint}>
+          اكتب ما تريد، أو أرسل صورة، أو التقط صورة — وسنتواصل معك لتأكيد التفاصيل.
+        </AppText>
       </View>
-
-      <AppText style={styles.emptyTitle}>السلة فارغة</AppText>
-      <AppText style={styles.emptySubtitle}>أضف بعض العناصر لتبدأ طلبك</AppText>
-
-      <Pressable style={styles.browseButton} onPress={() => router.navigate("/")}>
-        <AppText style={styles.browseButtonText}>تصفح المتاجر</AppText>
-      </Pressable>
-    </View>
+      <SpecialOrderInput
+        description={description}
+        onChangeDescription={setDescription}
+        image={image}
+        onChangeImage={setImage}
+        maxLength={MAX_DESCRIPTION}
+      />
+    </FormScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: "#fff" },
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: space.sm,
-    paddingHorizontal: space.lg,
-    paddingVertical: space.md,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border,
-  },
-  title: { fontFamily: fonts.black, fontSize: 20, color: colors.ink },
-  emptyTitle: { textAlign: "center", marginTop: 80, fontFamily: fonts.black, fontSize: 22, color: colors.ink },
-  emptySubtitle: { textAlign: "center", marginTop: 8, fontSize: 15, color: colors.muted },
-  browseButton: {
-    marginTop: 24,
-    marginHorizontal: space.lg,
-    paddingVertical: 16,
-    backgroundColor: colors.primary,
-    borderRadius: radius.lg,
-    alignItems: "center",
-  },
-  browseButtonText: { color: "#fff", fontFamily: fonts.bold, fontSize: 16 },
+  header: { gap: space.xs },
+  title: { fontFamily: fonts.black, color: colors.ink },
+  hint: { fontSize: 14, color: colors.muted, lineHeight: 22 },
 });

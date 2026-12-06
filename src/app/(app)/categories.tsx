@@ -2,6 +2,7 @@ import { useQuery } from "convex/react";
 import { router } from "expo-router";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { api } from "@/convex/_generated/api";
+import { CategoryArt } from "@/components/category-art";
 import { AppText } from "@/components/app-text";
 import { useResponsive } from "@/lib/responsive";
 import { colors, fonts, radius, space } from "@/theme";
@@ -33,7 +34,9 @@ export default function Categories() {
                 })
               }
               style={[styles.item, { width: `${100 / columns}%` }]}>
-              <View style={[styles.tile, { backgroundColor: category.tint || "#F8F1E7" }]} />
+              <View style={[styles.tile, { backgroundColor: category.tint || "#F8F1E7" }]}>
+                <CategoryArt name={category.name} emoji={category.emoji} size={52} />
+              </View>
               <AppText numberOfLines={2} style={styles.label}>
                 {category.name}
               </AppText>
@@ -59,6 +62,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
+  emoji: { fontSize: 40 },
   label: {
     color: colors.ink,
     fontFamily: fonts.bold,

@@ -11,22 +11,43 @@ import { errorMessage } from "@/lib/errors";
 import { useGuest } from "@/lib/guest";
 import { useGuestOrders } from "@/lib/guest-orders";
 import { useLocationPicker } from "@/lib/location-picker";
+import { useSpecialOrder } from "@/lib/special-order";
 import { useNow } from "@/lib/use-now";
 import { colors, formatPrice, radius, space } from "@/theme";
-import { useMutation, useQuery } from "convex/react";
-import { router, Stack } from "expo-router";
+import { useAction, useMutation, useQuery } from "convex/react";
+import { router, Stack, useLocalSearchParams } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, View, ActivityIndicator } from "react-native";
+import { Pressable, ScrollView, StyleSheet, View, ActivityIndicator, Image } from "react-native";
+
+function blobToBase64(blob: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onloadend = () => {
+      const result = reader.result;
+      if (typeof result !== "string") return reject(new Error("تعذر قراءة الصورة"));
+      const comma = result.indexOf(",");
+      resolve(comma >= 0 ? result.slice(comma + 1) : result);
+    };
+    reader.onerror = () => reject(reader.error ?? new Error("تعذر قراءة الصورة"));
+    reader.readAsDataURL(blob);
+  });
+}
 
 export default function Checkout() {
   const { lines, clear, setQuantity } = useCart();
+  const { special } = useLocalSearchParams<{ special?: string }>();
+  const specialDraft = useSpecialOrder((s) => s.draft);
+  const clearSpecialDraft = useSpecialOrder((s) => s.clear);
+  const isSpecial = special === "1" && specialDraft !== null;
   const me = useQuery(api.users.me);
   const addresses = useQuery(api.addresses.mine);
   const place = useMutation(api.orders.place);
+  const placeSpecial = useMutation(api.orders.placeSpecial);
+  const uploadImage = useAction(api.pharmacyRequests.uploadImage);
   const now = useNow();
   const quote = useQuery(
     api.orders.quote,
-    lines.length > 0
+    lines.length > 0 && !isSpecial
       ? { items: lines.map((l) => ({ productId: l.productId, quantity: l.quantity, selections: l.selections })) }
       : "skip",
   );
@@ -86,18 +107,97 @@ export default function Checkout() {
   }, [quote, now]);
 
   const quoteProblem = quote?.kind === "invalid" ? quote.message : null;
-  const hasBlocking = quoteProblem !== null || quote === undefined || shopProblems.size > 0;
+  const hasBlocking = isSpecial
+    ? false
+    : quoteProblem !== null || quote === undefined || shopProblems.size > 0;
 
-  const subtotal =
-    quote?.kind === "ok" ? quote.shops.reduce((sum, s) => sum + s.subtotal, 0) : cartSubtotal(lines);
+  const subtotal = isSpecial
+    ? 0
+    : quote?.kind === "ok"
+      ? quote.shops.reduce((sum, s) => sum + s.subtotal, 0)
+      : cartSubtotal(lines);
 
   useEffect(() => {
-    if (!placed && hydrated && lines.length === 0) {
+    if (!placed && hydrated && lines.length === 0 && !isSpecial) {
       router.replace("/");
     }
-  }, [placed, hydrated, lines.length]);
+  }, [placed, hydrated, lines.length, isSpecial]);
+
+  async function submitSpecial() {
+    if (!specialDraft || placing) return;
+    if (fulfillment === "delivery") {
+      const pin = pickedLoc !== null;
+      if (pin && (!pickedLoc.zoneId || !pickedLoc.address)) return;
+      if (guest ? !pin || phone.trim().length < 6 : !pin && !address) return;
+    } else if (guest && phone.trim().length < 6) {
+      return;
+    }
+    setError(null);
+    setPlacing(true);
+    try {
+      let imageStorageId: Id<"_storage"> | undefined;
+      if (specialDraft.imageBase64 && specialDraft.imageMimeType) {
+        imageStorageId = await uploadImage({
+          imageBase64: specialDraft.imageBase64,
+          imageMimeType: specialDraft.imageMimeType,
+        });
+      } else if (specialDraft.imageUri) {
+        // Some pickers only hand back a URI; read the bytes ourselves.
+        const response = await fetch(specialDraft.imageUri);
+        const blob = await response.blob();
+        const imageBase64 = await blobToBase64(blob);
+        imageStorageId = await uploadImage({
+          imageBase64,
+          imageMimeType: blob.type || "image/jpeg",
+        });
+      }
+
+      const pin = pickedLoc !== null;
+      const useMap = chosenId === null && pin;
+      const order = await placeSpecial({
+        shopId: specialDraft.shopId,
+        description: specialDraft.description,
+        imageStorageId,
+        fulfillment,
+        addressId: fulfillment === "delivery" && !useMap && !guest ? address?._id : undefined,
+        zoneId: fulfillment === "delivery" && useMap ? pickedLoc?.zoneId : undefined,
+        street: fulfillment === "delivery" && useMap ? (pickedLoc?.address ?? "") : undefined,
+        location:
+          fulfillment === "delivery" && useMap && pickedLoc?.lat !== undefined && pickedLoc?.lng !== undefined
+            ? { lat: pickedLoc.lat, lng: pickedLoc.lng }
+            : undefined,
+        customerName: guest ? name.trim() : undefined,
+        customerPhone: guest ? phone.trim() : undefined,
+        payment: paymentMethod,
+      });
+
+      setPlaced(true);
+      clearSpecialDraft();
+      if (order && order.userId === undefined) {
+        addGuestOrder({
+          _id: order._id,
+          _creationTime: order._creationTime,
+          shopName: order.shopName,
+          status: order.status,
+          items: [],
+          total: order.total,
+          userId: order.userId,
+          kind: "special",
+          description: order.description ?? "",
+        });
+      }
+      router.dismissAll();
+      if (order) {
+        router.push({ pathname: "/order/[id]/success", params: { id: order._id } });
+      }
+    } catch (e) {
+      setError(errorMessage(e));
+      setPlacing(false);
+    }
+  }
 
   async function submit() {
+    if (isSpecial) return submitSpecial();
     if (lines.length === 0 || placing) return;
     if (isLoadingUser) return;
     if (fulfillment === "delivery") {
@@ -242,7 +342,18 @@ export default function Checkout() {
       }>
       <Stack.Screen options={{ title: "إتمام الطلب" }} />
       <ScrollView keyboardShouldPersistTaps="handled">
-        {Number.isFinite(count) || lines.length > 0 ? (
+        {isSpecial && specialDraft ? (
+          <View style={styles.specialCard}>
+            <AppText variant="subtitle" tone="primary">
+              {specialDraft.shopName ?? "طلب خاص"}
+            </AppText>
+            {specialDraft.description ? <AppText>{specialDraft.description}</AppText> : null}
+            {specialDraft.imageUri ? (
+              <Image source={{ uri: specialDraft.imageUri }} style={styles.specialImage} resizeMode="cover" />
+            ) : null}
+          </View>
+        ) : null}
+        {!isSpecial && (Number.isFinite(count) || lines.length > 0) ? (
           <Pressable
             accessibilityState={{ expanded: showItems }}
             onPress={() => setShowItems((v) => !v)}
@@ -439,14 +550,16 @@ export default function Checkout() {
           ))}
         </View>
 
-        <TextField
-          label="ملاحظات للمحل أو المندوب (اختياري)"
-          placeholder="مثال: بدون بصل"
-          value={note}
-          onChangeText={setNote}
-          maxLength={300}
-          multiline
-        />
+        {isSpecial ? null : (
+          <TextField
+            label="ملاحظات للمحل أو المندوب (اختياري)"
+            placeholder="مثال: بدون بصل"
+            value={note}
+            onChangeText={setNote}
+            maxLength={300}
+            multiline
+          />
+        )}
 
         <PriceSummary subtotal={subtotal} deliveryFee={deliveryFee} pickup={fulfillment === "pickup"} />
       </ScrollView>
@@ -473,6 +586,20 @@ const styles = StyleSheet.create({
     borderWidth: 1.5,
     borderColor: colors.border,
     backgroundColor: colors.surface,
+  },
+  specialCard: {
+    gap: space.sm,
+    padding: space.md,
+    borderRadius: radius.md,
+    borderWidth: 1.5,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+  },
+  specialImage: {
+    width: "100%",
+    aspectRatio: 4 / 3,
+    borderRadius: radius.md,
+    backgroundColor: colors.border,
   },
   optionOn: { borderColor: colors.primary, backgroundColor: colors.primarySoft },
   addressOption: { flexDirection: "row", alignItems: "center", gap: space.md },

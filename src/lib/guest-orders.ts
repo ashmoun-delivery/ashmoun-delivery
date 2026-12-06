@@ -10,6 +10,9 @@ export type GuestOrder = {
   items: Array<{ name: string; quantity: number }>;
   total: number;
   userId?: string;
+  // "special" requests (free-text/photo) have no menu items.
+  kind?: "standard" | "special";
+  description?: string;
 };
 
 type State = {

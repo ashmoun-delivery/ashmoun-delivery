@@ -58,6 +58,7 @@ export default function Orders() {
       renderItem={({ item }) => {
         const ended = item.status === "cancelled" || item.status === "returned";
         const isGuest = item.userId === undefined;
+        const isSpecial = item.kind === "special";
         return (
           <Pressable
             accessibilityRole="link"
@@ -70,16 +71,24 @@ export default function Orders() {
               <StatusPill status={item.status as any} />
             </View>
             <AppText variant="caption" tone="muted" numberOfLines={1}>
-              {item.items.map((i) => `${i.quantity} ${i.name}`).join("، ")}
+              {isSpecial
+                ? item.description || "طلب خاص"
+                : item.items.map((i) => `${i.quantity} ${i.name}`).join("، ")}
             </AppText>
             <View style={styles.row}>
               <AppText variant="caption" tone="muted">
                 {orderCode(String(item._id))} · {dateFormat.format(item._creationTime)}
               </AppText>
               <View style={styles.totalRow}>
-                <AppText variant="subtitle" tone={ended ? "muted" : "primary"} style={ended && styles.struck}>
-                  {formatPrice(item.total)}
-                </AppText>
+                {isSpecial ? (
+                  <AppText variant="caption" tone="primary">
+                    طلب خاص
+                  </AppText>
+                ) : (
+                  <AppText variant="subtitle" tone={ended ? "muted" : "primary"} style={ended && styles.struck}>
+                    {formatPrice(item.total)}
+                  </AppText>
+                )}
                 <Ionicons name="chevron-back" size={16} color={colors.faint} />
               </View>
             </View>

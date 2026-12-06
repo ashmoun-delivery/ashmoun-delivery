@@ -389,7 +389,7 @@ const styles = StyleSheet.create({
   // Header
   orangeHeader: {
     backgroundColor: ORANGE,
-    paddingBottom: 12,
+    paddingBottom: 22,
     gap: space.xs,
     paddingHorizontal: space.lg,
     overflow: "visible",
@@ -432,7 +432,7 @@ deliveryLocation: {
     opacity: 0.85,
   },
   search: {
-    minHeight: 50,
+    minHeight: 44,
     flexDirection: "row",
     alignItems: "center",
     gap: space.sm,
@@ -442,13 +442,13 @@ deliveryLocation: {
     marginBottom: 2,
   },
   searchFocused: { borderWidth: 2, borderColor: "#141414" },
-  searchInput: { flex: 1, minHeight: 46, fontFamily: fonts.medium, fontSize: 15, color: "#000", textAlign: "right" },
+  searchInput: { flex: 1, minHeight: 40, fontFamily: fonts.medium, fontSize: 15, color: "#000", textAlign: "right" },
   svgWaveWrapper: {
     position: "absolute",
-    bottom: -1,
+    bottom: -12,
     left: 0,
     right: 0,
-    height: 16,
+    height: 24,
   },
   svgWave: {
     width: "100%",

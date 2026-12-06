@@ -7,7 +7,7 @@ import { cartCount, cartSubtotal, useCart } from "@/lib/cart";
 import { colors, space } from "@/theme";
 import { AppText } from "./app-text";
 
-const HIDDEN_PATHS = ["/checkout", "/select-map"];
+const HIDDEN_PATHS = ["/checkout", "/select-map", "/type-address", "/select-location"];
 const HIDDEN_PREFIXES = ["/order/", "/shop", "/product"];
 
 export function CartBar() {
@@ -46,7 +46,7 @@ export function CartBar() {
             params: { subtotal: String(subtotal), count: String(count) },
           })
         }>
-        <Ionicons name="cart-outline" size={18} color="#000" style={{ marginTop: -2 }} />
+        <Ionicons name="cart-outline" size={24} color="#000" style={{ marginTop: -2 }} />
         <View style={styles.badge}>
           <AppText style={styles.badgeText}>{count}</AppText>
         </View>

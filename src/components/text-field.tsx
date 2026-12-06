@@ -10,7 +10,12 @@ export function TextField({ label, style, ...props }: Props) {
       <AppText variant="caption" tone="muted">
         {label}
       </AppText>
-      <TextInput accessibilityLabel={label} placeholderTextColor={colors.placeholder} style={[styles.input, style]} {...props} />
+      <TextInput
+      accessibilityLabel={label}
+      placeholderTextColor={colors.placeholder}
+      style={[styles.input, Platform.OS === "web" && styles.inputWeb, style]}
+      {...props}
+    />
     </View>
   );
 }
@@ -30,4 +35,5 @@ const styles = StyleSheet.create({
     // Native RTL already aligns inputs to the right; web inputs use dir="auto".
     textAlign: Platform.OS === "web" ? "right" : undefined,
   },
-});
+   inputWeb: { outlineStyle: "none" as any },
+ });

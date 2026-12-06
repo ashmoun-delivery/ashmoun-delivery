@@ -1,7 +1,8 @@
 import { useMutation, useQuery } from "convex/react";
 import { Stack, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
-import { ActivityIndicator, Linking, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
+import { ActivityIndicator, Image, Linking, Modal, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import { getNextStatuses, statusLabels, type OrderStatus } from "@/convex/lib/orderStatus";
@@ -40,12 +41,15 @@ export default function AdminOrder() {
   const [adminNote, setAdminNote] = useState("");
   const [estimatedTime, setEstimatedTime] = useState("");
   const [prevSeed, setPrevSeed] = useState<string | null>(null);
+  const [imageOpen, setImageOpen] = useState(false);
   const wide = useWindowDimensions().width >= 900;
+  const insets = useSafeAreaInsets();
 
   if (order === undefined) return <ActivityIndicator style={styles.loading} color={colors.primary} />;
   if (order === null) return <Unavailable message="هذا الطلب غير موجود" />;
 
   const next = getNextStatuses(order.status, order.fulfillment ?? "delivery");
+  const isSpecial = order.kind === "special";
   const activeDrivers = drivers?.filter((d) => d.active) ?? [];
   const selectedDriverId = activeDrivers.some((d) => d._id === driverId)
     ? driverId
@@ -214,23 +218,45 @@ export default function AdminOrder() {
 
             <View style={styles.card}>
               <AppText variant="subtitle">{order.shopName}</AppText>
-              {order.items.map((item, index) => (
-                <View key={`${item.productId}-${index}`} style={styles.row}>
-                  <View style={styles.flex}>
-                    <AppText>
-                      {item.quantity} {item.name}
-                    </AppText>
-                    {item.optionsLabel ? (
-                      <AppText variant="caption" tone="muted">
-                        {item.optionsLabel}
+              {isSpecial ? (
+                <>
+                  {order.description ? <AppText>{order.description}</AppText> : null}
+                  {order.imageUrl ? (
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel="عرض الصورة بالحجم الكامل"
+                      onPress={() => setImageOpen(true)}
+                      style={styles.attachmentWrap}>
+                      <Image source={{ uri: order.imageUrl }} style={styles.attachment} resizeMode="cover" />
+                      <View style={styles.attachmentHint}>
+                        <AppText variant="caption" tone="onPrimary" style={styles.attachmentHintText}>
+                          🔍 اضغط للتكبير
+                        </AppText>
+                      </View>
+                    </Pressable>
+                  ) : null}
+                </>
+              ) : (
+                order.items.map((item, index) => (
+                  <View key={`${item.productId}-${index}`} style={styles.row}>
+                    <View style={styles.flex}>
+                      <AppText>
+                        {item.quantity} {item.name}
                       </AppText>
-                    ) : null}
+                      {item.optionsLabel ? (
+                        <AppText variant="caption" tone="muted">
+                          {item.optionsLabel}
+                        </AppText>
+                      ) : null}
+                    </View>
+                    <AppText>{formatPrice(item.unitPrice * item.quantity)}</AppText>
                   </View>
-                  <AppText>{formatPrice(item.unitPrice * item.quantity)}</AppText>
-                </View>
-              ))}
+                ))
+              )}
             </View>
-            <PriceSummary subtotal={order.subtotal} deliveryFee={order.deliveryFee} pickup={order.fulfillment === "pickup"} />
+            {isSpecial ? null : (
+              <PriceSummary subtotal={order.subtotal} deliveryFee={order.deliveryFee} pickup={order.fulfillment === "pickup"} />
+            )}
           </View>
           <View style={wide ? styles.column : styles.stack}>
             {wide ? driverPicker : null}
@@ -274,6 +300,26 @@ export default function AdminOrder() {
           </View>
         </View>
       ) : null}
+      <Modal visible={imageOpen} transparent animationType="fade" onRequestClose={() => setImageOpen(false)}>
+        <View style={styles.lightbox}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="إغلاق الصورة"
+            onPress={() => setImageOpen(false)}
+            style={StyleSheet.absoluteFill}
+          />
+          {order.imageUrl ? (
+            <Image source={{ uri: order.imageUrl }} style={styles.lightboxImage} resizeMode="contain" />
+          ) : null}
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="إغلاق"
+            onPress={() => setImageOpen(false)}
+            style={[styles.lightboxClose, { top: insets.top + space.sm }]}>
+            <AppText style={styles.lightboxCloseText}>✕</AppText>
+          </Pressable>
+        </View>
+      </Modal>
     </View>
   );
 }
@@ -296,6 +342,45 @@ const styles = StyleSheet.create({
   note: { gap: space.xs, padding: space.lg, borderRadius: radius.md, backgroundColor: colors.warningSoft },
   row: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: space.sm },
   flex: { flex: 1 },
+  attachmentWrap: {
+    position: "relative",
+    width: "100%",
+    borderRadius: radius.md,
+    overflow: "hidden",
+  },
+  attachment: {
+    width: "100%",
+    aspectRatio: 4 / 3,
+    backgroundColor: colors.border,
+  },
+  attachmentHint: {
+    position: "absolute",
+    bottom: space.sm,
+    left: space.sm,
+    paddingHorizontal: space.sm,
+    paddingVertical: 2,
+    borderRadius: radius.pill,
+    backgroundColor: "rgba(31, 26, 23, 0.72)",
+  },
+  attachmentHintText: { color: colors.onPrimary },
+  lightbox: {
+    flex: 1,
+    backgroundColor: "rgba(0, 0, 0, 0.92)",
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  lightboxImage: { width: "100%", height: "100%" },
+  lightboxClose: {
+    position: "absolute",
+    right: space.lg,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: "rgba(255, 255, 255, 0.16)",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  lightboxCloseText: { color: colors.onPrimary, fontSize: 22, lineHeight: 26 },
   link: { minHeight: 44, justifyContent: "center" },
   option: {
     flexDirection: "row",

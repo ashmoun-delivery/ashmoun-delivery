@@ -86,18 +86,26 @@ export function LocationMap({ center, onCenterChange, onReady }: Props) {
         maxZoom: 19,
         attribution: "&copy; OpenStreetMap",
       }).addTo(map);
-      map.on("moveend", () => {
-        const c = map.getCenter();
-        last.current = { lat: c.lat, lng: c.lng };
-        // Ignore the move we caused ourselves (search result, my location), so it
-        // is not reported back as a user drag.
-        if (programmatic.current) {
-          programmatic.current = false;
-          return;
-        }
-        onCenterChangeRef.current(last.current);
-      });
-      mapRef.current = map;
+       map.on("moveend", () => {
+         const c = map.getCenter();
+         last.current = { lat: c.lat, lng: c.lng };
+         // Ignore the move we caused ourselves (search result, my location), so it
+         // is not reported back as a user drag.
+         if (programmatic.current) {
+           programmatic.current = false;
+           return;
+         }
+         onCenterChangeRef.current(last.current);
+       });
+       (map as any).on("click", (e: any) => {
+         const { lat, lng } = e.latlng;
+         const next = { lat, lng };
+         last.current = next;
+         programmatic.current = true;
+         map.setView([lat, lng], map.getZoom());
+         onCenterChangeRef.current(next);
+       });
+       mapRef.current = map;
       ready.current = true;
       onReadyRef.current?.();
     })();

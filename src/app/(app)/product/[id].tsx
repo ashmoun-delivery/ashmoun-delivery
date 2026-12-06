@@ -198,11 +198,14 @@ export default function Product() {
             { paddingBottom: footerPaddingBottom },
           ]}>
           <View style={styles.closedNotice}>
-            <AppText variant="subtitle" tone="warningInk">
-              {shop.paused
-                ? "المحل متوقف عن استقبال الطلبات مؤقتًا"
-                : `المحل مغلق حاليًا · مواعيد اليوم ${todayHoursLabel(shop, now)}`}
+            <AppText variant="caption" tone="warningInk" style={{ fontSize: 14 }}>
+              {shop.paused ? "المحل متوقف عن استقبال الطلبات مؤقتًا" : "المحل مغلق حاليًا"}
             </AppText>
+            {!shop.paused && (
+              <AppText variant="caption" tone="warningInk" style={{ fontSize: 14 }}>
+                مواعيد اليوم {todayHoursLabel(shop, now)}
+              </AppText>
+            )}
           </View>
         </View>
       )}
@@ -235,6 +238,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
     backgroundColor: colors.warningSoft,
   },
+  closedTitle: { marginBottom: 1 },
   content: { gap: space.xl },
   contentWeb: { gap: space.lg },
   hero: {

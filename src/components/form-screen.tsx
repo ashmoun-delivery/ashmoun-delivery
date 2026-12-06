@@ -1,11 +1,12 @@
 import type { PropsWithChildren, ReactNode } from "react";
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { colors, space } from "@/theme";
 
 type Props = PropsWithChildren<{ footer?: ReactNode }>;
 
 export function FormScreen({ children, footer }: Props) {
+  const insets = useSafeAreaInsets();
   return (
     <SafeAreaView style={styles.safe} edges={Platform.OS === "web" ? [] : ["bottom"]}>
       <KeyboardAvoidingView style={styles.safe} behavior={Platform.OS === "ios" ? "padding" : undefined}>
@@ -16,7 +17,16 @@ export function FormScreen({ children, footer }: Props) {
           keyboardShouldPersistTaps="handled">
           {children}
         </ScrollView>
-        {footer ? <View style={[styles.footer, Platform.OS === "web" && styles.footerWeb]}>{footer}</View> : null}
+        {footer ? (
+          <View
+            style={[
+              styles.footer,
+              Platform.OS === "web" && styles.footerWeb,
+              { paddingBottom: insets.bottom + (Platform.OS === "ios" ? 80 : Platform.OS === "web" ? 40 : 60) },
+            ]}>
+            {footer}
+          </View>
+        ) : null}
       </KeyboardAvoidingView>
     </SafeAreaView>
   );

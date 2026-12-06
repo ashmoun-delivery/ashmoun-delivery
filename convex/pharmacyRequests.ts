@@ -2,20 +2,25 @@ import { getAuthUserId } from "@convex-dev/auth/server";
 import { ConvexError, v } from "convex/values";
 import type { Doc, Id } from "./_generated/dataModel";
 import { action, mutation, query } from "./_generated/server";
-import { requireUser } from "./lib/session";
 
 const MAX_DESCRIPTION = 500;
 
 export const create = mutation({
   args: {
-    shopId: v.id("shops"),
+    shopId: v.optional(v.id("shops")),
     description: v.string(),
     imageStorageId: v.optional(v.id("_storage")),
+    customerName: v.optional(v.string()),
+    customerPhone: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
-    const user = await requireUser(ctx);
-    const shop = await ctx.db.get(args.shopId);
-    if (shop === null) throw new ConvexError("الصيدلية غير موجودة");
+    const userId = await getAuthUserId(ctx);
+    let shopName = "";
+    if (args.shopId !== undefined) {
+      const shop = await ctx.db.get(args.shopId);
+      if (shop === null) throw new ConvexError("المحل غير موجود");
+      shopName = shop.name;
+    }
 
     const description = args.description.trim();
     if (description.length === 0 && args.imageStorageId === undefined) {
@@ -26,11 +31,11 @@ export const create = mutation({
     }
 
     return await ctx.db.insert("pharmacyRequests", {
-      shopId: shop._id,
-      userId: user._id,
-      shopName: shop.name,
-      customerName: user.name ?? "",
-      customerPhone: user.phone ?? "",
+      shopId: args.shopId,
+      userId: userId as Id<"users"> | undefined,
+      shopName: shopName,
+      customerName: args.customerName?.trim() ?? "",
+      customerPhone: args.customerPhone?.trim() ?? "",
       description,
       imageStorageId: args.imageStorageId ?? undefined,
       status: "pending",
@@ -39,16 +44,37 @@ export const create = mutation({
   },
 });
 
+// Decode the base64 payload the client sends. `fetch` only accepts http(s)
+// URLs in the Convex runtime, so a `data:` URL won't work here.
+function base64ToBytes(base64: string): Uint8Array<ArrayBuffer> {
+  const binary = atob(base64);
+  const bytes = new Uint8Array(new ArrayBuffer(binary.length));
+  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+  return bytes;
+}
+
+// Trust the bytes over the client's label: expo-image-picker can hand back
+// JPEG data while reporting the original (e.g. PNG) MIME type.
+function sniffImageMimeType(bytes: Uint8Array, fallback: string): string {
+  const startsWith = (...signature: number[]) =>
+    bytes.length >= signature.length && signature.every((value, index) => bytes[index] === value);
+  if (startsWith(0xff, 0xd8, 0xff)) return "image/jpeg";
+  if (startsWith(0x89, 0x50, 0x4e, 0x47)) return "image/png";
+  if (startsWith(0x47, 0x49, 0x46)) return "image/gif";
+  if (startsWith(0x52, 0x49, 0x46, 0x46)) return "image/webp";
+  return fallback.startsWith("image/") ? fallback : "image/jpeg";
+}
+
 export const uploadImage = action({
   args: {
     imageBase64: v.string(),
     imageMimeType: v.string(),
   },
   handler: async (ctx, args) => {
-    const response = await fetch(
-      `data:${args.imageMimeType};base64,${args.imageBase64}`,
-    );
-    const blob = await response.blob();
+    const bytes = base64ToBytes(args.imageBase64);
+    const blob = new Blob([bytes], {
+      type: sniffImageMimeType(bytes, args.imageMimeType),
+    });
     return await ctx.storage.store(blob);
   },
 });

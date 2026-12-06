@@ -53,6 +53,17 @@ export function LocationMap({ center, onCenterChange, onReady }: Props) {
           onCenterChange(next);
         }}
         onMapReady={onReady}
+        onPress={(e) => {
+          const { latitude, longitude } = e.nativeEvent.coordinate;
+          const next = { lat: latitude, lng: longitude };
+          last.current = next;
+          programmatic.current = true;
+          mapRef.current?.animateToRegion(
+            { latitude, longitude, latitudeDelta: DEFAULT_DELTA, longitudeDelta: DEFAULT_DELTA },
+            350,
+          );
+          onCenterChange(next);
+        }}
         showsUserLocation
         showsMyLocationButton={false}
       />

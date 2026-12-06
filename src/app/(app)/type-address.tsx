@@ -62,7 +62,7 @@ export default function TypeAddress() {
   return (
     <FormScreen
       footer={<Button label="تأكيد العنوان" onPress={confirm} disabled={!ready} />}>
-      <Stack.Screen options={{ title: "كتابة العنوان", headerTransparent: false }} />
+      <Stack.Screen options={{ title: "كتابة العنوان", headerTransparent: false, headerShown: true }} />
       {hasCoords ? (
         <View style={[styles.mapContext, outOfZone ? styles.mapContextBad : null]}>
           <AppText variant="subtitle" tone={outOfZone ? "danger" : "success"}>

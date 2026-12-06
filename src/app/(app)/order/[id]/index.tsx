@@ -12,7 +12,7 @@ import { colors, formatPrice, radius, space } from "@/theme";
 import { useMutation, useQuery } from "convex/react";
 import { Stack, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
-import { ActivityIndicator, Linking, Platform, ScrollView, StyleSheet, View } from "react-native";
+import { ActivityIndicator, Image, Linking, Platform, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 const statusHints: Record<OrderStatus, { text: string; color: string }> = {
@@ -37,6 +37,7 @@ export default function OrderTracking() {
   if (order === null) return <Unavailable message="هذا الطلب غير موجود" />;
 
   const isPickup = order.fulfillment === "pickup";
+  const isSpecial = order.kind === "special";
   const hint = statusHints[order.status];
   const statusText = isPickup && order.status === "delivered" ? "تم استلام طلبك، بالهناء والشفاء" : hint.text;
 
@@ -96,21 +97,30 @@ export default function OrderTracking() {
 
       <View style={styles.card}>
         <AppText variant="subtitle">{order.shopName}</AppText>
-        {order.items.map((item, index) => (
-          <View key={`${item.productId}-${index}`} style={styles.row}>
-            <View style={styles.itemBody}>
-              <AppText>
-                {item.quantity} {item.name}
-              </AppText>
-              {item.optionsLabel ? (
-                <AppText variant="caption" tone="muted">
-                  {item.optionsLabel}
+        {isSpecial ? (
+          <>
+            {order.description ? <AppText>{order.description}</AppText> : null}
+            {order.imageUrl ? (
+              <Image source={{ uri: order.imageUrl }} style={styles.attachment} resizeMode="cover" />
+            ) : null}
+          </>
+        ) : (
+          order.items.map((item, index) => (
+            <View key={`${item.productId}-${index}`} style={styles.row}>
+              <View style={styles.itemBody}>
+                <AppText>
+                  {item.quantity} {item.name}
                 </AppText>
-              ) : null}
+                {item.optionsLabel ? (
+                  <AppText variant="caption" tone="muted">
+                    {item.optionsLabel}
+                  </AppText>
+                ) : null}
+              </View>
+              <AppText>{formatPrice(item.unitPrice * item.quantity)}</AppText>
             </View>
-            <AppText>{formatPrice(item.unitPrice * item.quantity)}</AppText>
-          </View>
-        ))}
+          ))
+        )}
       </View>
 
       {order.note ? (
@@ -155,7 +165,9 @@ export default function OrderTracking() {
         </AppText>
       </View>
 
-      <PriceSummary subtotal={order.subtotal} deliveryFee={order.deliveryFee} pickup={isPickup} />
+      {isSpecial ? null : (
+        <PriceSummary subtotal={order.subtotal} deliveryFee={order.deliveryFee} pickup={isPickup} />
+      )}
 
       {/* Guests have no account to attach a cancellation to; contact support instead. */}
       {order.userId && canCustomerCancel(order.status) ? (
@@ -180,4 +192,10 @@ const styles = StyleSheet.create({
   },
   row: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: space.sm },
   itemBody: { flex: 1 },
+  attachment: {
+    width: "100%",
+    aspectRatio: 4 / 3,
+    borderRadius: radius.md,
+    backgroundColor: colors.border,
+  },
 });

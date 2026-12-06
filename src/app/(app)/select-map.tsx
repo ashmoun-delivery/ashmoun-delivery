@@ -206,7 +206,7 @@ export default function SelectMap() {
     setSearchError(null);
     resetSuggestions();
     if (text.trim().length < MIN_SEARCH_LENGTH) return;
-    suggestTimer.current = setTimeout(() => void runSearch(text, false), 600);
+    suggestTimer.current = setTimeout(() => void runSearch(text, false), 300);
   }
 
   function search() {
@@ -275,7 +275,7 @@ try {
 
   return (
     <View style={styles.screen}>
-      <Stack.Screen options={{ title: "تحديد الموقع", headerTransparent: false }} />
+      <Stack.Screen options={{ title: "تحديد الموقع", headerTransparent: false, headerShown: true }} />
 
       <View style={styles.mapWrap}>
         <View style={styles.searchWrap} pointerEvents="box-none">
@@ -373,7 +373,7 @@ try {
         </View>
       </View>
 
-      <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, space.lg) }]}>
+      <View style={[styles.footer, { paddingBottom: insets.bottom + (Platform.OS === "ios" ? 80 : Platform.OS === "web" ? 40 : 60) }]}>
         {mapSelected && zones !== undefined && !geocoding && !matchedZone ? (
           <AppText variant="caption" tone="danger">
             اختر موقعًا داخل إحدى مناطق التوصيل المتاحة للمتابعة.

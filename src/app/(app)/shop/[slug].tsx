@@ -1,15 +1,17 @@
 import { AppText } from "@/components/app-text";
 import { EmojiTile } from "@/components/emoji-tile";
+import { ShopClosedAlert } from "@/components/shop-closed-alert";
 import { shopState, ShopStatusBadge, todayHoursLabel } from "@/components/shop-status";
+import { SpecialOrderInput, type SpecialOrderImage } from "@/components/special-order-input";
 import { Unavailable } from "@/components/unavailable";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import { cartCount, cartSubtotal, useCart } from "@/lib/cart";
+import { useSpecialOrder } from "@/lib/special-order";
 import { useNow } from "@/lib/use-now";
 import { colors, fonts, formatPrice, radius, space } from "@/theme";
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { useAction, useMutation, useQuery } from "convex/react";
-import * as ImagePicker from "expo-image-picker";
+import { useQuery } from "convex/react";
 import { router, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -73,6 +75,7 @@ export default function Shop() {
   const [tab, setTab] = useState<TabKey>("menu");
   const [query, setQuery] = useState("");
   const [showSearch, setShowSearch] = useState(false);
+  const [showClosedAlert, setShowClosedAlert] = useState(false);
   const [addedItem, setAddedItem] = useState<string | null>(null);
   const [selectedCategoryIndex, setSelectedCategoryIndex] = useState(0);
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -204,87 +207,31 @@ export default function Shop() {
     [isRtlLayout],
   );
 
-  const [imageUri, setImageUri] = useState<string | null>(null);
   const [description, setDescription] = useState("");
-  const [submitting, setSubmitting] = useState(false);
-  const [submitted, setSubmitted] = useState(false);
+  const [image, setImage] = useState<SpecialOrderImage>(null);
+  const setSpecialOrderDraft = useSpecialOrder((s) => s.setDraft);
 
-  const createRequest = useMutation(api.pharmacyRequests.create);
-  const uploadImageAction = useAction(api.pharmacyRequests.uploadImage);
-
-  const pickImage = useCallback(async (source: "camera" | "library" = "library") => {
-    if (source === "camera") {
-      const permission = await ImagePicker.requestCameraPermissionsAsync();
-      if (permission.granted !== true) {
-        Alert.alert("لا يمكن الوصول للكاميرا", "الرجاء منح إذن الكاميرا من إعدادات الجهاز.");
-        return;
-      }
-      const result = await ImagePicker.launchCameraAsync({
-        mediaTypes: ImagePicker.MediaTypeOptions.Images,
-        allowsEditing: true,
-        aspect: [4, 3],
-        quality: 0.7,
-      });
-      if (!result.canceled && result.assets[0]) setImageUri(result.assets[0].uri);
-    } else {
-      const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
-      if (permission.granted !== true) {
-        Alert.alert("لا يمكن الوصول للمعرض", "الرجاء منح إذن المعرض من إعدادات الجهاز.");
-        return;
-      }
-      const result = await ImagePicker.launchImageLibraryAsync({
-        mediaTypes: ImagePicker.MediaTypeOptions.Images,
-        allowsEditing: true,
-        aspect: [4, 3],
-        quality: 0.7,
-      });
-      if (!result.canceled && result.assets[0]) setImageUri(result.assets[0].uri);
-    }
-  }, []);
-
-  const submitRequest = useCallback(
-    async (shopId: Id<"shops">) => {
-      if (submitting) return;
-      const hasImage = imageUri !== null;
+  // Both pharmacies and the cart's "طلب خاص" tab share the same three input
+  // options; the confirmation screen then asks for the contact/delivery details
+  // and writes the order to the `orders` table.
+  const startPharmacyRequest = useCallback(
+    (shopId: Id<"shops">, shopName: string) => {
       const text = description.trim();
-      if (!hasImage && text.length === 0) {
+      if (text.length === 0 && image === null) {
         Alert.alert("الرجاء كتابة ما تحتاجه أو رفع صورة");
         return;
       }
-      setSubmitting(true);
-      try {
-        let imageStorageId: Id<"_storage"> | undefined;
-        if (hasImage && imageUri) {
-          const response = await fetch(imageUri);
-          const arrayBuffer = await response.arrayBuffer();
-          const bytes = new Uint8Array(arrayBuffer);
-          let binary = "";
-          for (let i = 0; i < bytes.byteLength; i++) {
-            binary += String.fromCharCode(bytes[i]);
-          }
-          const imageBase64 = btoa(binary);
-          const blob = await response.blob();
-          imageStorageId = await uploadImageAction({
-            imageBase64,
-            imageMimeType: blob.type ?? "image/jpeg",
-          });
-        }
-        await createRequest({
-          shopId,
-          description: text,
-          imageStorageId,
-        });
-        setSubmitted(true);
-      } catch (error) {
-        Alert.alert(
-          "فشل الإرسال",
-          error instanceof Error ? error.message : "حاول مرة أخرى لاحقًا",
-        );
-      } finally {
-        setSubmitting(false);
-      }
+      setSpecialOrderDraft({
+        description: text,
+        imageUri: image?.uri ?? null,
+        imageBase64: image?.base64 ?? null,
+        imageMimeType: image?.mimeType ?? null,
+        shopId,
+        shopName,
+      });
+      router.push({ pathname: "/checkout", params: { special: "1" } });
     },
-    [submitting, imageUri, description, createRequest, uploadImageAction],
+    [description, image, setSpecialOrderDraft],
   );
 
   const q = query.trim().toLowerCase();
@@ -335,12 +282,7 @@ export default function Shop() {
       }
       const state = shopState(shop, Date.now());
       if (state !== "open") {
-        Alert.alert(
-          "المحل مغلق",
-          state === "paused"
-            ? "المحل متوقف عن استقبال الطلبات مؤقتًا"
-            : "المحل مغلق حاليًا، لا يمكن إضافة أصناف إلى السلة",
-        );
+        setShowClosedAlert(true);
         return;
       }
       cart.add(
@@ -380,11 +322,19 @@ export default function Shop() {
         accessibilityRole="link"
         disabled={!item.available}
         onPress={() => {
-          if (!item.available || hasOptions) {
+          // Items with options always open the product page so the customer can
+          // pick them — even when the shop is closed. Plain items are blocked
+          // when the shop is closed/paused.
+          if (hasOptions) {
             router.push({ pathname: "/product/[id]", params: { id: item._id } });
-          } else {
-            addToCart(shop._id, shop.name, item, shop);
+            return;
           }
+          const s = shopState(shop, Date.now());
+          if (s !== "open") {
+            setShowClosedAlert(true);
+            return;
+          }
+          addToCart(shop._id, shop.name, item, shop);
         }}
         style={styles.productCard}>
          {/* Product image */}
@@ -412,12 +362,17 @@ export default function Shop() {
               </Pressable>
             ) : (
               <Pressable
-                style={styles.addButton}
+                style={[styles.addButton]}
                 accessibilityRole="button"
                 accessibilityLabel={`إضافة ${item.name}`}
                 disabled={!item.available}
                 onPress={(e) => {
                   e.stopPropagation();
+                  const s = shopState(shop, Date.now());
+                  if (s !== "open") {
+                    setShowClosedAlert(true);
+                    return;
+                  }
                   addToCart(shop._id, shop.name, item, shop);
                 }}>
                 <AppText variant="subtitle" tone="onPrimary" style={styles.addIcon}>
@@ -615,56 +570,28 @@ return (
   };
 
   const renderPharmacyRequest = () => {
-    const disabled = submitting || (imageUri === null && description.trim().length === 0);
-    if (submitted) {
-      return (
-        <View style={styles.successCard}>
-          <Ionicons name="checkmark-circle" size={48} color={colors.success} style={styles.successIcon} />
-          <AppText variant="subtitle" tone="success" style={styles.successTitle}>
-            تم إرسال طلبك
-          </AppText>
-          <AppText variant="caption" tone="muted" style={styles.successText}>
-            طلبك إلى {shop.name} قيد الانتظار، وسيتم التواصل معك لتحديد موعد التوصيل.
-          </AppText>
-        </View>
-      );
-    }
+    const disabled = image === null && description.trim().length === 0;
     return (
       <View style={styles.requestCard}>
         <AppText variant="subtitle" tone="ink" style={styles.requestTitle}>
           أرسل طلبك إلى {shop.name}
         </AppText>
         <AppText variant="caption" tone="muted" style={styles.requestHint}>
-          اكتب ما تحتاجه أو ارفق صورة للروشتة الطبية.
+          اكتب ما تحتاجه، أو أرسل صورة، أو التقط صورة للروشتة الطبية.
         </AppText>
-        <View style={styles.inputWrap}>
-          <TextInput
-            style={styles.requestInput}
-            placeholder="اكتب ما تحتاجه ..."
-            value={description}
-            onChangeText={setDescription}
-            returnKeyType="done"
-            blurOnSubmit={false}
-          />
-          <Pressable style={styles.cameraButton} accessibilityLabel="إرفاق صورة" onPress={() => pickImage()}>
-            <Ionicons name="camera" size={20} color={colors.primary} />
-          </Pressable>
-        </View>
-        {imageUri !== null && (
-          <View style={styles.previewWrap}>
-            <Image source={{ uri: imageUri }} style={styles.previewImage} resizeMode="cover" />
-            <Pressable style={styles.removeButton} accessibilityLabel="إزالة الصورة" onPress={() => setImageUri(null)}>
-              <Ionicons name="close" size={20} color={colors.ink} />
-            </Pressable>
-          </View>
-        )}
+        <SpecialOrderInput
+          description={description}
+          onChangeDescription={setDescription}
+          image={image}
+          onChangeImage={setImage}
+        />
         <Pressable
           style={[styles.submitButton, disabled && styles.submitButtonDisabled]}
           accessibilityRole="button"
           disabled={disabled}
-          onPress={() => submitRequest(shop._id)}>
+          onPress={() => startPharmacyRequest(shop._id, shop.name)}>
           <AppText variant="subtitle" tone="onPrimary" style={styles.submitLabel}>
-            {submitting ? "جارٍ الإرسال..." : "إرسال الطلب"}
+            متابعة الطلب
           </AppText>
         </Pressable>
       </View>
@@ -928,6 +855,10 @@ return (
         )}
         <View style={styles.bottomSpacer} />
       </ScrollView>
+      <ShopClosedAlert
+        visible={showClosedAlert}
+        onDismiss={() => setShowClosedAlert(false)}
+      />
       {count > 0 && (
           <Pressable
             style={[styles.confirmBar, { bottom: insets.bottom + 32 }]}

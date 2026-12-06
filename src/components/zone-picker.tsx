@@ -18,7 +18,7 @@ export function ZonePicker({
       <AppText variant="caption" tone="muted">
         منطقة التوصيل
       </AppText>
-      <View style={styles.row}>
+      <View style={styles.grid}>
         {zones.map((z) => {
           const selected = value === z._id;
           return (
@@ -27,10 +27,16 @@ export function ZonePicker({
               accessibilityRole="radio"
               accessibilityState={{ selected }}
               onPress={() => onChange(z)}
-              style={[styles.chip, selected && styles.chipOn]}>
-              <AppText variant="caption" tone={selected ? "onPrimary" : "ink"} numberOfLines={1}>
-                {z.name} · {formatPrice(z.deliveryFee)}
-              </AppText>
+              style={[styles.item, selected && styles.itemOn]}>
+              <View style={styles.itemText}>
+                <AppText variant="subtitle" tone={selected ? "onPrimary" : "ink"} numberOfLines={1}>
+                  {z.name}
+                </AppText>
+                <AppText variant="caption" tone={selected ? "onPrimary" : "muted"}>
+                  {formatPrice(z.deliveryFee)} توصيل
+                </AppText>
+              </View>
+              {selected ? <AppText tone="onPrimary">✓</AppText> : null}
             </Pressable>
           );
         })}
@@ -41,15 +47,21 @@ export function ZonePicker({
 
 const styles = StyleSheet.create({
   block: { gap: space.xs },
-  row: { flexDirection: "row", flexWrap: "wrap", gap: space.xs },
-  chip: {
+  grid: { flexDirection: "row", flexWrap: "wrap", gap: space.xs },
+  item: {
+    flexBasis: "48%",
+    flexGrow: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
     paddingHorizontal: space.md,
-    paddingVertical: space.xs,
-    borderRadius: radius.pill,
+    paddingVertical: space.sm,
+    borderRadius: radius.md,
     borderWidth: 1.5,
     borderColor: colors.border,
     backgroundColor: colors.surface,
-    maxWidth: "100%",
+    gap: space.sm,
   },
-  chipOn: { borderColor: colors.primary, backgroundColor: colors.primary },
+  itemOn: { borderColor: colors.primary, backgroundColor: colors.primary },
+  itemText: { gap: 2, flex: 1 },
 });

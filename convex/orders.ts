@@ -10,6 +10,7 @@ import { cartSelection, geoPoint } from "./schema";
 
 const MAX_LINES = 30;
 const MAX_NOTE = 300;
+const MAX_SPECIAL_DESCRIPTION = 500;
 
 const cartItems = v.array(
   v.object({
@@ -45,6 +46,59 @@ async function priceShopCart(ctx: QueryCtx, shop: Doc<"shops">, lines: CartItem[
   }
   const subtotal = items.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0);
   return { items, subtotal };
+}
+
+type DestinationArgs = {
+  addressId?: Id<"addresses">;
+  zoneId?: Id<"zones">;
+  street?: string;
+  landmark?: string;
+  location?: Infer<typeof geoPoint>;
+};
+
+// Resolve where a delivery goes: a saved address for signed-in customers, or a
+// picked spot (zone + street + optional pin) otherwise. Pickup orders have no
+// destination at all.
+async function resolveDestination(
+  ctx: QueryCtx,
+  user: Doc<"users"> | null,
+  fulfillment: "delivery" | "pickup",
+  args: DestinationArgs,
+) {
+  if (fulfillment === "pickup") return { zone: undefined, address: undefined };
+
+  let zone, label, street, landmark, location;
+  if (user && args.addressId) {
+    // A saved address wins when the customer picked one from their list.
+    const address = await ctx.db.get(args.addressId);
+    if (address === null || address.userId !== user._id) throw new ConvexError("العنوان غير موجود");
+    zone = await ctx.db.get(address.zoneId);
+    label = address.label;
+    street = address.street;
+    landmark = address.landmark;
+    location = address.location;
+  } else {
+    // No saved address (or a guest): the customer typed a street and picked a zone.
+    if (!args.zoneId) throw new ConvexError("يرجى اختيار منطقة التوصيل");
+    zone = await ctx.db.get(args.zoneId);
+    street = (args.street ?? "").trim();
+    if (street.length < 1) throw new ConvexError("يرجى كتابة العنوان");
+    landmark = (args.landmark ?? "").trim();
+    location = args.location;
+  }
+  if (zone === null || zone === undefined || !zone.active)
+    throw new ConvexError("التوصيل متوقف في هذه المنطقة حاليًا");
+
+  return {
+    zone,
+    address: {
+      zoneName: zone.name,
+      label: label ?? "موقع الطلب",
+      street: street ?? "",
+      landmark: landmark ?? "",
+      location: user ? location : args.location,
+    },
+  };
 }
 
 export const quote = query({
@@ -103,30 +157,7 @@ export const place = mutation({
 
     const fulfillment = args.fulfillment ?? "delivery";
 
-    let zone, label, street, landmark, location;
-    if (fulfillment === "pickup") {
-      // No destination: the customer collects the order at the shop's branch.
-    } else if (user && args.addressId) {
-      // A saved address wins when the customer picked one from their list.
-      const address = await ctx.db.get(args.addressId);
-      if (address === null || address.userId !== user._id) throw new ConvexError("العنوان غير موجود");
-      zone = await ctx.db.get(address.zoneId);
-      label = address.label;
-      street = address.street;
-      landmark = address.landmark;
-      location = address.location;
-    } else {
-      // No saved address: the customer pinned a spot on the map. Guests always
-      // arrive here; a logged-in customer lands here when they picked a spot
-      // instead of one of their saved addresses.
-      if (!args.zoneId) throw new ConvexError("يرجى اختيار منطقة التوصيل");
-      zone = await ctx.db.get(args.zoneId);
-      street = (args.street ?? "").trim();
-      if (street.length < 1) throw new ConvexError("يرجى كتابة العنوان");
-      location = args.location;
-    }
-    if (fulfillment !== "pickup" && (zone === null || zone === undefined || !zone.active))
-      throw new ConvexError("التوصيل متوقف في هذه المنطقة حاليًا");
+    const { zone, address } = await resolveDestination(ctx, user, fulfillment, args);
 
     const customerName = (args.customerName ?? user?.name ?? "").trim();
     const customerPhone = (args.customerPhone ?? user?.phone ?? "").trim();
@@ -159,19 +190,11 @@ export const place = mutation({
       const deliveryFee = fulfillment === "pickup" ? 0 : (zone?.deliveryFee ?? 0);
       const orderId = await ctx.db.insert("orders", {
         userId: user?._id,
+        kind: "standard",
         shopId: shop._id,
         shopName: shop.name,
         fulfillment,
-        address:
-          fulfillment === "pickup"
-            ? undefined
-            : {
-                zoneName: zone?.name ?? "",
-                label: label ?? "موقع الطلب",
-                street: street ?? "",
-                landmark: landmark ?? (args.landmark ?? "").trim(),
-                location: user ? location : args.location,
-              },
+        address,
         customerName,
         customerPhone,
         items,
@@ -190,6 +213,79 @@ export const place = mutation({
   },
 });
 
+// A "special" order is the free-text/photo request used by the cart's "طلب
+// خاص" tab and by pharmacy shops: no menu items, no prices, just what the
+// customer needs plus where to deliver it. It lives in the same `orders` table
+// so it shows up in the customer's orders and the admin dashboard like any
+// other order.
+export const placeSpecial = mutation({
+  args: {
+    shopId: v.optional(v.id("shops")),
+    description: v.string(),
+    imageStorageId: v.optional(v.id("_storage")),
+    fulfillment: v.optional(v.union(v.literal("delivery"), v.literal("pickup"))),
+    addressId: v.optional(v.id("addresses")),
+    zoneId: v.optional(v.id("zones")),
+    street: v.optional(v.string()),
+    landmark: v.optional(v.string()),
+    location: v.optional(geoPoint),
+    customerName: v.optional(v.string()),
+    customerPhone: v.optional(v.string()),
+    payment: v.optional(v.union(v.literal("cod"), v.literal("vfcash"), v.literal("instapay"))),
+  },
+  handler: async (ctx, args) => {
+    const userId = await getAuthUserId(ctx);
+    const user = userId === null ? null : await ctx.db.get(userId);
+    const fulfillment = args.fulfillment ?? "delivery";
+
+    // Either typed text or a photo is enough; both are welcome.
+    const description = args.description.trim();
+    if (description.length === 0 && args.imageStorageId === undefined) {
+      throw new ConvexError("الرجاء كتابة ما تحتاجه أو رفع صورة");
+    }
+    if (description.length > MAX_SPECIAL_DESCRIPTION) {
+      throw new ConvexError(`يجب أن يكون الوصف أقل من ${MAX_SPECIAL_DESCRIPTION} حرفًا`);
+    }
+
+    const customerName = (args.customerName ?? user?.name ?? "").trim();
+    const customerPhone = (args.customerPhone ?? user?.phone ?? "").trim();
+    if (customerPhone.length < 6) throw new ConvexError("يرجى إدخال رقم جوال صحيح");
+
+    let shopName = "طلب خاص";
+    if (args.shopId !== undefined) {
+      const shop = await ctx.db.get(args.shopId);
+      if (shop === null) throw new ConvexError("المحل غير موجود");
+      shopName = shop.name;
+    }
+
+    const { zone, address } = await resolveDestination(ctx, user, fulfillment, args);
+    const deliveryFee = fulfillment === "pickup" ? 0 : (zone?.deliveryFee ?? 0);
+    const now = Date.now();
+
+    const orderId = await ctx.db.insert("orders", {
+      userId: user?._id,
+      kind: "special",
+      shopId: args.shopId,
+      shopName,
+      fulfillment,
+      address,
+      customerName,
+      customerPhone,
+      items: [],
+      note: "",
+      description,
+      imageStorageId: args.imageStorageId,
+      subtotal: 0,
+      deliveryFee,
+      total: deliveryFee,
+      payment: args.payment ?? "cod",
+      status: "created",
+      history: [{ status: "created", at: now, by: user?._id }],
+    });
+    return await ctx.db.get(orderId);
+  },
+});
+
 export const get = query({
   args: { orderId: v.string() },
   handler: async (ctx, args) => {
@@ -201,7 +297,9 @@ export const get = query({
     // who has the id — ids are unguessable, and the guest has no account to
     // look the order up by.
     if (order.userId !== undefined && order.userId !== userId) return null;
-    return order;
+    const imageUrl =
+      order.imageStorageId === undefined ? null : await ctx.storage.getUrl(order.imageStorageId);
+    return { ...order, imageUrl };
   },
 });
 

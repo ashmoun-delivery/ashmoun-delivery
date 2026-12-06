@@ -44,7 +44,12 @@ export const order = query({
   handler: async (ctx, args) => {
     await requireAdmin(ctx);
     const orderId = ctx.db.normalizeId("orders", args.orderId);
-    return orderId === null ? null : await ctx.db.get(orderId);
+    if (orderId === null) return null;
+    const order = await ctx.db.get(orderId);
+    if (order === null) return null;
+    const imageUrl =
+      order.imageStorageId === undefined ? null : await ctx.storage.getUrl(order.imageStorageId);
+    return { ...order, imageUrl };
   },
 });
 
