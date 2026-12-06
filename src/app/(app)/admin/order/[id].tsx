@@ -1,14 +1,14 @@
 import { useMutation, useQuery } from "convex/react";
 import { Stack, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
-import { ActivityIndicator, Image, Linking, Modal, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { ActivityIndicator, Image, Linking, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import { getNextStatuses, statusLabels, type OrderStatus } from "@/convex/lib/orderStatus";
 import { ADMIN_MAX_WIDTH, adminPage } from "@/components/admin-grid";
 import { AppText } from "@/components/app-text";
 import { Button } from "@/components/button";
+import { ImageLightbox } from "@/components/image-lightbox";
 import { OrderTimeline, StatusPill } from "@/components/order-status";
 import { PriceSummary } from "@/components/price-summary";
 import { TextField } from "@/components/text-field";
@@ -34,16 +34,17 @@ export default function AdminOrder() {
   const drivers = useQuery(api.admin.drivers);
   const setStatus = useMutation(api.admin.setStatus);
   const setNote = useMutation(api.admin.setOrderNote);
+  const linkAccount = useMutation(api.admin.linkOrderToAccount);
   const [driverId, setDriverId] = useState<Id<"drivers"> | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<OrderStatus | null>(null);
+  const [linking, setLinking] = useState(false);
   const [savingNote, setSavingNote] = useState(false);
   const [adminNote, setAdminNote] = useState("");
   const [estimatedTime, setEstimatedTime] = useState("");
   const [prevSeed, setPrevSeed] = useState<string | null>(null);
   const [imageOpen, setImageOpen] = useState(false);
   const wide = useWindowDimensions().width >= 900;
-  const insets = useSafeAreaInsets();
 
   if (order === undefined) return <ActivityIndicator style={styles.loading} color={colors.primary} />;
   if (order === null) return <Unavailable message="هذا الطلب غير موجود" />;
@@ -56,7 +57,7 @@ export default function AdminOrder() {
     : activeDrivers.length === 1
       ? activeDrivers[0]._id
       : null;
-  const forward = next.filter((s) => s !== "cancelled" && s !== "returned");
+  const forward = next.filter((s) => s !== "cancelled" && s !== "returned" && s !== "claimed");
   const destructive = next.filter((s) => s === "cancelled" || s === "returned");
 
   // Seed the admin note/ETA inputs from the order once it loads, then keep
@@ -86,6 +87,19 @@ export default function AdminOrder() {
       setError(errorMessage(e));
     } finally {
       setBusy(null);
+    }
+  }
+
+  async function linkToAccount() {
+    if (!order || linking) return;
+    setError(null);
+    setLinking(true);
+    try {
+      await linkAccount({ orderId: order._id });
+    } catch (e) {
+      setError(errorMessage(e));
+    } finally {
+      setLinking(false);
     }
   }
 
@@ -163,6 +177,14 @@ export default function AdminOrder() {
                   }
                 />
               </View>
+              {order.userId === undefined ? (
+                <Button
+                  kind="secondary"
+                  label="ربط بالحساب"
+                  loading={linking}
+                  onPress={() => void linkToAccount()}
+                />
+              ) : null}
               {order.payment ? (
                 <View style={styles.row}>
                   <AppText variant="caption" tone="muted">
@@ -300,26 +322,7 @@ export default function AdminOrder() {
           </View>
         </View>
       ) : null}
-      <Modal visible={imageOpen} transparent animationType="fade" onRequestClose={() => setImageOpen(false)}>
-        <View style={styles.lightbox}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="إغلاق الصورة"
-            onPress={() => setImageOpen(false)}
-            style={StyleSheet.absoluteFill}
-          />
-          {order.imageUrl ? (
-            <Image source={{ uri: order.imageUrl }} style={styles.lightboxImage} resizeMode="contain" />
-          ) : null}
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="إغلاق"
-            onPress={() => setImageOpen(false)}
-            style={[styles.lightboxClose, { top: insets.top + space.sm }]}>
-            <AppText style={styles.lightboxCloseText}>✕</AppText>
-          </Pressable>
-        </View>
-      </Modal>
+      <ImageLightbox visible={imageOpen} uri={order.imageUrl} onClose={() => setImageOpen(false)} />
     </View>
   );
 }
@@ -363,24 +366,6 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(31, 26, 23, 0.72)",
   },
   attachmentHintText: { color: colors.onPrimary },
-  lightbox: {
-    flex: 1,
-    backgroundColor: "rgba(0, 0, 0, 0.92)",
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  lightboxImage: { width: "100%", height: "100%" },
-  lightboxClose: {
-    position: "absolute",
-    right: space.lg,
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: "rgba(255, 255, 255, 0.16)",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  lightboxCloseText: { color: colors.onPrimary, fontSize: 22, lineHeight: 26 },
   link: { minHeight: 44, justifyContent: "center" },
   option: {
     flexDirection: "row",

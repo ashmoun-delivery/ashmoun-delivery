@@ -124,6 +124,34 @@ export const setOrderNote = mutation({
   },
 });
 
+// Attach a guest order to the account registered with the same phone number.
+// Guests' orders start without a userId; an admin can link one after the
+// customer creates an account (the automatic claimer only works on the device
+// that placed the order).
+export const linkOrderToAccount = mutation({
+  args: { orderId: v.id("orders") },
+  handler: async (ctx, { orderId }) => {
+    const admin = await requireAdmin(ctx);
+    const order = await ctx.db.get(orderId);
+    if (order === null) throw new ConvexError("الطلب غير موجود");
+    if (order.userId !== undefined) throw new ConvexError("الطلب مرتبط بحساب بالفعل");
+
+    const phone = normalizePhone(order.customerPhone);
+    if (phone === null) throw new ConvexError("رقم جوال العميل غير صحيح");
+    const user = await ctx.db
+      .query("users")
+      .withIndex("phone", (q) => q.eq("phone", phone))
+      .first();
+    if (user === null) throw new ConvexError("لا يوجد حساب مسجل برقم جوال العميل");
+
+    await ctx.db.patch(orderId, {
+      userId: user._id,
+      history: [...order.history, { status: "claimed", at: Date.now(), by: admin._id }],
+    });
+    return { userId: user._id, userName: user.name };
+  },
+});
+
 // Bootstrap: pnpm exec convex run admin:promote '{"phone":"01xxxxxxxxx"}'
 export const promote = internalMutation({
   args: { phone: v.string() },

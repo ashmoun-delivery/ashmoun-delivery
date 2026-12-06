@@ -1,5 +1,6 @@
 import { AppText } from "@/components/app-text";
 import { Button } from "@/components/button";
+import { ImageLightbox } from "@/components/image-lightbox";
 import { OrderTimeline } from "@/components/order-status";
 import { PriceSummary } from "@/components/price-summary";
 import { Unavailable } from "@/components/unavailable";
@@ -12,7 +13,7 @@ import { colors, formatPrice, radius, space } from "@/theme";
 import { useMutation, useQuery } from "convex/react";
 import { Stack, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
-import { ActivityIndicator, Image, Linking, Platform, ScrollView, StyleSheet, View } from "react-native";
+import { ActivityIndicator, Image, Linking, Platform, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 const statusHints: Record<OrderStatus, { text: string; color: string }> = {
@@ -32,6 +33,7 @@ export default function OrderTracking() {
   const cancel = useMutation(api.orders.cancel);
   const [error, setError] = useState<string | null>(null);
   const [cancelling, setCancelling] = useState(false);
+  const [imageOpen, setImageOpen] = useState(false);
 
   if (order === undefined) return <ActivityIndicator style={styles.loading} color={colors.primary} />;
   if (order === null) return <Unavailable message="هذا الطلب غير موجود" />;
@@ -61,12 +63,13 @@ export default function OrderTracking() {
   }
 
   return (
-    <ScrollView
-      contentContainerStyle={[
-        styles.content,
-        { paddingBottom: space.xxl + insets.bottom },
-        Platform.OS === "web" && styles.contentWeb,
-      ]}>
+    <>
+      <ScrollView
+        contentContainerStyle={[
+          styles.content,
+          { paddingBottom: space.xxl + insets.bottom },
+          Platform.OS === "web" && styles.contentWeb,
+        ]}>
       <Stack.Screen options={{ title: `طلب ${orderCode(order._id)}` }} />
       <View style={styles.card}>
         <AppText variant="subtitle" style={{ color: hint.color }}>
@@ -101,7 +104,18 @@ export default function OrderTracking() {
           <>
             {order.description ? <AppText>{order.description}</AppText> : null}
             {order.imageUrl ? (
-              <Image source={{ uri: order.imageUrl }} style={styles.attachment} resizeMode="cover" />
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="عرض الصورة بالحجم الكامل"
+                onPress={() => setImageOpen(true)}
+                style={styles.attachmentWrap}>
+                <Image source={{ uri: order.imageUrl }} style={styles.attachment} resizeMode="cover" />
+                <View style={styles.attachmentHint}>
+                  <AppText variant="caption" tone="onPrimary">
+                    🔍 اضغط للتكبير
+                  </AppText>
+                </View>
+              </Pressable>
             ) : null}
           </>
         ) : (
@@ -175,6 +189,8 @@ export default function OrderTracking() {
       ) : null}
       {error ? <AppText tone="danger">{error}</AppText> : null}
     </ScrollView>
+    <ImageLightbox visible={imageOpen} uri={order.imageUrl} onClose={() => setImageOpen(false)} />
+    </>
   );
 }
 
@@ -192,10 +208,25 @@ const styles = StyleSheet.create({
   },
   row: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: space.sm },
   itemBody: { flex: 1 },
+  attachmentWrap: {
+    position: "relative",
+    width: "100%",
+    borderRadius: radius.md,
+    overflow: "hidden",
+  },
   attachment: {
     width: "100%",
     aspectRatio: 4 / 3,
     borderRadius: radius.md,
     backgroundColor: colors.border,
+  },
+  attachmentHint: {
+    position: "absolute",
+    bottom: space.sm,
+    left: space.sm,
+    paddingHorizontal: space.sm,
+    paddingVertical: 2,
+    borderRadius: radius.pill,
+    backgroundColor: "rgba(31, 26, 23, 0.72)",
   },
 });

@@ -16,6 +16,7 @@ import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { useEffect, type PropsWithChildren } from "react";
 import { Platform, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { colors, stackScreenOptions } from "@/theme";
 
 export { ErrorBoundary } from "expo-router";
@@ -67,12 +68,14 @@ export default function RootLayout() {
   }
 
   return (
-    <ConvexAuthProvider client={convex} storage={Platform.OS === "web" ? undefined : secureStorage}>
-      <WebFrame>
-        <StatusBar style="dark" />
-        <RootStack />
-      </WebFrame>
-    </ConvexAuthProvider>
+    <GestureHandlerRootView style={styles.root}>
+      <ConvexAuthProvider client={convex} storage={Platform.OS === "web" ? undefined : secureStorage}>
+        <WebFrame>
+          <StatusBar style="dark" />
+          <RootStack />
+        </WebFrame>
+      </ConvexAuthProvider>
+    </GestureHandlerRootView>
   );
 }
 
