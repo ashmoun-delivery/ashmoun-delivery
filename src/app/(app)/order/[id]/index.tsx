@@ -3,6 +3,7 @@ import { Button } from "@/components/button";
 import { ImageLightbox } from "@/components/image-lightbox";
 import { OrderTimeline } from "@/components/order-status";
 import { PriceSummary } from "@/components/price-summary";
+import { ScreenHeader } from "@/components/screen-header";
 import { Unavailable } from "@/components/unavailable";
 import { api } from "@/convex/_generated/api";
 import { canCustomerCancel, type OrderStatus } from "@/convex/lib/orderStatus";
@@ -10,8 +11,9 @@ import { confirm } from "@/lib/confirm";
 import { errorMessage } from "@/lib/errors";
 import { orderCode } from "@/lib/order-code";
 import { colors, formatPrice, radius, space } from "@/theme";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { useMutation, useQuery } from "convex/react";
-import { Stack, useLocalSearchParams } from "expo-router";
+import { router, Stack, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { ActivityIndicator, Image, Linking, Platform, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -34,6 +36,11 @@ export default function OrderTracking() {
   const [error, setError] = useState<string | null>(null);
   const [cancelling, setCancelling] = useState(false);
   const [imageOpen, setImageOpen] = useState(false);
+
+  // Fetch product details for each item to show images/emojis
+  const productIds = order?.items.map((item) => item.productId) ?? [];
+  const products = useQuery(api.catalog.productsByIds, { ids: productIds }) ?? [];
+  const productMap = new Map(products.map((p) => [p._id, p]));
 
   if (order === undefined) return <ActivityIndicator style={styles.loading} color={colors.primary} />;
   if (order === null) return <Unavailable message="هذا الطلب غير موجود" />;
@@ -64,6 +71,7 @@ export default function OrderTracking() {
 
   return (
     <>
+      <ScreenHeader title={`طلب ${orderCode(order._id)}`} showBack={true} backHref="/orders" />
       <ScrollView
         contentContainerStyle={[
           styles.content,
@@ -119,21 +127,39 @@ export default function OrderTracking() {
             ) : null}
           </>
         ) : (
-          order.items.map((item, index) => (
-            <View key={`${item.productId}-${index}`} style={styles.row}>
-              <View style={styles.itemBody}>
-                <AppText>
-                  {item.quantity} {item.name}
-                </AppText>
-                {item.optionsLabel ? (
-                  <AppText variant="caption" tone="muted">
-                    {item.optionsLabel}
-                  </AppText>
-                ) : null}
-              </View>
-              <AppText>{formatPrice(item.unitPrice * item.quantity)}</AppText>
-            </View>
-          ))
+          order.items.map((item, index) => {
+            const product = productMap.get(item.productId);
+            return (
+              <Pressable
+                key={`${item.productId}-${index}`}
+                style={styles.row}
+                onPress={product ? () => router.push({ pathname: "/product/[id]", params: { id: product._id } }) : undefined}
+                accessibilityRole={product ? "button" : undefined}
+                accessibilityLabel={product ? `عرض تفاصيل ${product.name}` : undefined}>
+                <View style={styles.itemBody}>
+                  <View style={styles.itemTop}>
+                    {product?.imageUrl ? (
+                      <Image source={{ uri: product.imageUrl }} style={styles.itemImage} resizeMode="cover" />
+                    ) : product?.emoji ? (
+                      <AppText style={styles.itemEmoji}>{product.emoji}</AppText>
+                    ) : null}
+                    <View style={styles.itemText}>
+                      <AppText>
+                        {item.quantity} {product?.name ?? item.name}
+                      </AppText>
+                      {item.optionsLabel ? (
+                        <AppText variant="caption" tone="muted">
+                          {item.optionsLabel}
+                        </AppText>
+                      ) : null}
+                    </View>
+                  </View>
+                </View>
+                <AppText>{formatPrice(item.unitPrice * item.quantity)}</AppText>
+                {product && <Ionicons name="chevron-forward" size={18} color={colors.faint} />}
+              </Pressable>
+            );
+          })
         )}
       </View>
 
@@ -208,6 +234,10 @@ const styles = StyleSheet.create({
   },
   row: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: space.sm },
   itemBody: { flex: 1 },
+  itemTop: { flexDirection: "row", alignItems: "center", gap: space.md },
+  itemImage: { width: 48, height: 48, borderRadius: radius.sm },
+  itemEmoji: { fontSize: 28 },
+  itemText: { flex: 1 },
   attachmentWrap: {
     position: "relative",
     width: "100%",

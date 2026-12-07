@@ -39,9 +39,30 @@ export default defineSchema({
     phoneVerificationTime: v.optional(v.number()),
     isAnonymous: v.optional(v.boolean()),
     role: v.optional(v.union(v.literal("customer"), v.literal("admin"))),
+    // Stable Google subject ID (sub). The canonical link is authAccounts.providerAccountId,
+    // but we store this for easy debugging/auditing on the user record.
+    googleSub: v.optional(v.string()),
+    // كلمة المرور المشفرة (bcrypt) تُحدّث عبر تدفق نسيان كلمة المرور المخصّص.
+    // تواصل مصادقة Convex الرموز السرية عبر جدول authTransactions المنفصل.
+    passwordHash: v.optional(v.string()),
   })
     .index("email", ["email"])
-    .index("phone", ["phone"]),
+    .index("phone", ["phone"])
+    .index("googleSub", ["googleSub"]),
+
+  // رموز التحقق المؤقتة لإعادة تعيين كلمة المرور عبر الواتساب (OTP).
+  passwordResetOtps: defineTable({
+    phone: v.string(),
+    otpCode: v.string(),
+    resetToken: v.string(),
+    expiresAt: v.number(),
+    attempts: v.number(),
+    used: v.boolean(),
+    verified: v.boolean(),
+  })
+    .index("by_phone", ["phone"])
+    .index("by_resetToken", ["resetToken"])
+    .index("by_phone_active", ["phone", "used", "verified"]),
 
   // One row per device; a token moves to whoever signed in last on that device.
   pushTokens: defineTable({
@@ -49,6 +70,23 @@ export default defineSchema({
     userId: v.id("users"),
   })
     .index("by_token", ["token"])
+    .index("by_user", ["userId"]),
+
+  // Short-lived, single-use tickets for explicitly linking a Google account to an
+  // already-authenticated (signed-in) user. The ticket is created by an authenticated
+  // mutation and consumed by the Google link HTTP callback after server-side token
+  // verification. This prevents email-based auto-merge and CSRF-style linking.
+  googleLinkTickets: defineTable({
+    userId: v.id("users"),
+    tokenHash: v.string(),
+    codeVerifier: v.string(),
+    codeChallenge: v.string(),
+    nonce: v.string(),
+    redirectTo: v.string(),
+    expiresAt: v.number(),
+    usedAt: v.optional(v.number()),
+  })
+    .index("by_tokenHash", ["tokenHash"])
     .index("by_user", ["userId"]),
 
   zones: defineTable({

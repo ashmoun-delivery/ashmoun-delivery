@@ -11,6 +11,7 @@ import { orderCode } from "@/lib/order-code";
 import { useGuestOrders } from "@/lib/guest-orders";
 import type { Id } from "@/convex/_generated/dataModel";
 import { colors, formatPrice, radius, space } from "@/theme";
+import { ScreenHeader } from "@/components/screen-header";
 
 const dateFormat = new Intl.DateTimeFormat("ar-EG-u-nu-latn", {
   timeZone: "Africa/Cairo",
@@ -44,7 +45,18 @@ export default function Orders() {
   if (isLoading) return <ActivityIndicator style={styles.loading} color={colors.primary} />;
 
   return (
-    <FlatList
+    <>
+      <ScreenHeader
+        title="طلباتي"
+        showBack={false}
+        backHref="/"
+        rightElement={
+          <Pressable accessibilityRole="button" accessibilityLabel="العودة" onPress={() => router.replace("/")}>
+            <Ionicons name="chevron-forward" size={24} color={colors.ink} />
+          </Pressable>
+        }
+      />
+      <FlatList
       data={allOrders}
       keyExtractor={(o) => String(o._id)}
       contentContainerStyle={styles.list}
@@ -96,12 +108,13 @@ export default function Orders() {
         );
       }}
     />
+    </>
   );
 }
 
 const styles = StyleSheet.create({
   loading: { marginTop: space.xxl },
-  list: { padding: space.lg, gap: space.md },
+  list: { padding: space.lg, gap: space.xl },
   empty: { alignItems: "center", gap: space.sm, paddingVertical: space.xxl },
   emptyEmoji: { fontSize: 48, lineHeight: 64 },
   card: {

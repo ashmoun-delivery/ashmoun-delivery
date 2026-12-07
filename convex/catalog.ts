@@ -114,6 +114,17 @@ export const product = query({
   },
 });
 
+export const productsByIds = query({
+  args: { ids: v.array(v.string()) },
+  handler: async (ctx, args) => {
+    const productIds = args.ids
+      .map((id) => ctx.db.normalizeId("products", id))
+      .filter((id): id is Id<"products"> => id !== null);
+    const products = await Promise.all(productIds.map((id) => ctx.db.get(id)));
+    return products.filter((p): p is Doc<"products"> => p !== null);
+  },
+});
+
 export const shopBySlug = query({
   args: { slug: v.string() },
   handler: async (ctx, args) => {

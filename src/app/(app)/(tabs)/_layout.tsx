@@ -48,9 +48,9 @@ export default function TabsLayout() {
           tabBarLabelStyle: { fontFamily: fonts.semibold, fontSize: 11, lineHeight: 14 },
         }}>
         <Tabs.Screen name="index" options={{ title: "الرئيسية", headerShown: false, tabBarIcon: icon("home", "home-outline") }} />
-        <Tabs.Screen name="orders" options={{ title: "طلباتي", tabBarIcon: icon("receipt", "receipt-outline") }} />
+        <Tabs.Screen name="orders" options={{ title: "طلباتي", headerShown: false, tabBarIcon: icon("receipt", "receipt-outline") }} />
         <Tabs.Screen name="cart" options={{ title: "طلب خاص", headerShown: false, tabBarIcon: icon("sparkles", "sparkles-outline") }} />
-        <Tabs.Screen name="profile" options={{ title: "حسابي", tabBarIcon: icon("person", "person-outline") }} />
+        <Tabs.Screen name="profile" options={{ title: "حسابي", headerShown: false, tabBarIcon: icon("person", "person-outline") }} />
       </Tabs>
     </SafeAreaProvider>
   );
