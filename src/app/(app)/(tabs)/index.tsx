@@ -51,7 +51,7 @@ export default function Home() {
   const defaultAddress = addresses?.find((a) => a.isDefault) ?? addresses?.[0];
   const hasSavedLocation = !!defaultAddress || !!guestLocation;
   const locationLabel = defaultAddress
-    ? `${defaultAddress.zoneName}${defaultAddress.street ? `، ${defaultAddress.street}` : ""}${defaultAddress.landmark ? `، ${defaultAddress.landmark}` : ""}`
+    ? `${defaultAddress.zoneName}${defaultAddress.street ? `، ${defaultAddress.street}` : ""}`
     : guestLocation
       ? `${guestLocation.zoneName ?? ""}${guestLocation.address ? `، ${guestLocation.address}` : ""}`
       : "حدد موقعك";
@@ -426,8 +426,8 @@ deliveryLocation: {
   deliveryLocationValue: {
     color: "#fff",
     fontFamily: fonts.black,
-    fontSize: 19,
-    lineHeight: 26,
+    fontSize: 14,
+    lineHeight: 20,
     flexShrink: 1,
   },
   deliveryLocationSaved: {

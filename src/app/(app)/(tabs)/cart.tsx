@@ -5,7 +5,8 @@ import { SpecialOrderInput, type SpecialOrderImage } from "@/components/special-
 import { useSpecialOrder } from "@/lib/special-order";
 import { colors, fonts, space } from "@/theme";
 import { useState } from "react";
-import { StyleSheet, View } from "react-native";
+import Ionicons from "@expo/vector-icons/Ionicons";
+import { Pressable, StyleSheet, View } from "react-native";
 import { router } from "expo-router";
 
 const MAX_DESCRIPTION = 500;
@@ -46,7 +47,10 @@ export default function SpecialOrder() {
           />
         </>
       }>
-      <View style={styles.header}>
+<View style={styles.header}>
+        <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace("/"))} style={styles.backBtn}>
+          <Ionicons name="chevron-forward" size={22} color={colors.ink} />
+        </Pressable>
         <AppText variant="display" style={styles.title}>
           طلب خاص
         </AppText>
@@ -63,6 +67,7 @@ export default function SpecialOrder() {
 }
 
 const styles = StyleSheet.create({
-  header: { gap: space.xs },
-  title: { fontFamily: fonts.black, color: colors.ink },
+  header: { flexDirection: "row", alignItems: "center", gap: space.sm },
+  backBtn: { width: 36, height: 36, alignItems: "center", justifyContent: "center" },
+  title: { fontFamily: fonts.black, color: colors.ink, fontSize: 22 },
 });
