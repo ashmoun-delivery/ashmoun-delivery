@@ -6,6 +6,7 @@ import { OfferBanner } from "@/components/offer-banner";
 import { PromoCarousel } from "@/components/promo-carousel";
 import { api } from "@/convex/_generated/api";
 import { useResponsive } from "@/lib/responsive";
+import { useGuestLocation } from "@/lib/guest-location";
 import { fonts, radius, space } from "@/theme";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useQuery } from "convex/react";
@@ -36,6 +37,7 @@ const SEARCH_WORDS = ["طعام", "بقالة", "وجبات خفيفة", "الم
 export default function Home() {
   const categories = useQuery(api.catalog.categories);
   const addresses = useQuery(api.addresses.mine);
+  const guestLocation = useGuestLocation((s) => s.location);
   const insets = useSafeAreaInsets();
   const [search, setSearch] = useState("");
   const [searchFocused, setSearchFocused] = useState(false);
@@ -47,7 +49,12 @@ export default function Home() {
 
   // Get the default address or first address
   const defaultAddress = addresses?.find((a) => a.isDefault) ?? addresses?.[0];
-  const hasSavedLocation = !!defaultAddress;
+  const hasSavedLocation = !!defaultAddress || !!guestLocation;
+  const locationLabel = defaultAddress
+    ? `${defaultAddress.zoneName}${defaultAddress.street ? `، ${defaultAddress.street}` : ""}${defaultAddress.landmark ? `، ${defaultAddress.landmark}` : ""}`
+    : guestLocation
+      ? `${guestLocation.zoneName ?? ""}${guestLocation.address ? `، ${guestLocation.address}` : ""}`
+      : "حدد موقعك";
 
   useEffect(() => {
     let wordIndex = 0;
@@ -148,16 +155,14 @@ export default function Home() {
             accessibilityRole="button"
             accessibilityLabel="تغيير موقع التوصيل"
             onPress={() => router.push({ pathname: "/select-location", params: { from: "/" } })}>
-            <AppText style={styles.deliveryLocationLabel}>التوصيل إلى</AppText>
+            {!hasSavedLocation ? <AppText style={styles.deliveryLocationLabel}>التوصيل إلى</AppText> : null}
             <AppText
               style={[
                 styles.deliveryLocationValue,
                 hasSavedLocation ? styles.deliveryLocationSaved : styles.deliveryLocationEmpty,
               ]}
               numberOfLines={1}>
-              {hasSavedLocation
-                ? `${defaultAddress.zoneName}${defaultAddress.street ? `، ${defaultAddress.street}` : ""}${defaultAddress.landmark ? `، ${defaultAddress.landmark}` : ""}`
-                : "حدد موقعك"}
+              {locationLabel}
             </AppText>
             <Ionicons name="chevron-down" size={18} color="#fff" />
           </Pressable>

@@ -20,6 +20,7 @@ import { Button } from "@/components/button";
 import { LocationMap, type MapCenter } from "@/components/location-map";
 import { findZoneForPoint } from "@/lib/geo";
 import { useLocationPicker } from "@/lib/location-picker";
+import { useGuestLocation } from "@/lib/guest-location";
 import { returnToOrigin } from "@/lib/navigation";
 import { MIN_SEARCH_LENGTH, searchPlaces, type PlaceResult } from "@/lib/place-search";
 import { colors, fonts, radius, space } from "@/theme";
@@ -39,6 +40,7 @@ export default function SelectMap() {
   }>();
   const zones = useQuery(api.zones.list);
   const setPicked = useLocationPicker((s) => s.setPicked);
+  const setGuestLocation = useGuestLocation((s) => s.setLocation);
   const initialLat = params.lat ? Number(params.lat) : NaN;
   const initialLng = params.lng ? Number(params.lng) : NaN;
   const hasInitial = Number.isFinite(initialLat) && Number.isFinite(initialLng);
@@ -254,6 +256,15 @@ try {
     const address = placeLabel ?? params.address;
     if (!address) return;
     setPicked({
+      lat: center.lat,
+      lng: center.lng,
+      address,
+      zoneId: matchedZone._id,
+      zoneName: matchedZone.name,
+      deliveryFee: matchedZone.deliveryFee,
+      at: Date.now(),
+    });
+    setGuestLocation({
       lat: center.lat,
       lng: center.lng,
       address,

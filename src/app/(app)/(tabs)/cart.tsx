@@ -50,9 +50,6 @@ export default function SpecialOrder() {
         <AppText variant="display" style={styles.title}>
           طلب خاص
         </AppText>
-        <AppText style={styles.hint}>
-          اكتب ما تريد، أو أرسل صورة، أو التقط صورة — وسنتواصل معك لتأكيد التفاصيل.
-        </AppText>
       </View>
       <SpecialOrderInput
         description={description}
@@ -68,5 +65,4 @@ export default function SpecialOrder() {
 const styles = StyleSheet.create({
   header: { gap: space.xs },
   title: { fontFamily: fonts.black, color: colors.ink },
-  hint: { fontSize: 14, color: colors.muted, lineHeight: 22 },
 });

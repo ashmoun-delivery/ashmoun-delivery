@@ -15,15 +15,20 @@ const ResetCode = Email({
     const [n] = crypto.getRandomValues(new Uint32Array(1));
     return String(n % 1_000_000).padStart(6, "0");
   },
-  // Convex Auth rate-limits code attempts by `params.email ?? params.phone`; refusing
-  // `email` keeps the limit keyed on the account's phone.
+  // The reset provider is email-shaped, and this app stores the phone as the
+  // account's `email`, so the client sends `email: phone` alongside `phone`.
+  // Accept both only when they point at the requesting account: Convex Auth
+  // rate-limits code attempts by `params.email ?? params.phone`, so rejecting
+  // any other value keeps the limit keyed on the account's phone.
   async authorize(params, account) {
-    if (params.email !== undefined || params.phone !== account.providerAccountId) {
-      throw new Error("Reset code does not match this phone");
+    for (const value of [params.email, params.phone]) {
+      if (value !== undefined && value !== account.providerAccountId) {
+        throw new Error("Reset code does not match this phone");
+      }
     }
   },
   async sendVerificationRequest({ identifier, token }) {
-    await sendSms(identifier, `رمز استعادة كلمة المرور: ${token}`);
+    await sendSms(identifier, `Orderatna code: ${token}. Valid for 15 minutes.`);
   },
 });
 

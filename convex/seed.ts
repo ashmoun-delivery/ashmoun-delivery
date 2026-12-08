@@ -142,7 +142,24 @@ const shops: {
     rating: 4.5,
     sortOrder: 2,
     products: [
-      { name: "فولكانو برجر", description: "برجر حار مع جبنة", price: 95, emoji: "🍔", productCategory: "البرجر" },
+      { name: "تشكن كلاسيك", description: "قطع فراخ مقرمشة، طماطم، خيار، كابوتشي", price: 110, emoji: "🍔", productCategory: "برجر فراخ" },
+      { name: "تشيز بارتي", description: "قطع فراخ مقرمشة، شيدر، جبنة أمريكية، طماطم، خيار، كابوتشي", price: 115, emoji: "🍔", productCategory: "برجر فراخ" },
+      { name: "تشكن تركي", description: "قطع فراخ مقرمشة، رومي مدخن، طماطم، خيار، صوص فولكانو، كابوتشي", price: 115, emoji: "🍔", productCategory: "برجر فراخ" },
+      { name: "فولكانو دبل تشيز تشكن", description: "قطع فراخ رول محشوة جبنة", price: 190, emoji: "🍔", productCategory: "برجر فراخ" },
+      { name: "فولكانو دبل السعادة", description: "نص بيف - نص تشكن - طماطم - بصل - صوصات - صوص مدخن", price: 190, emoji: "🍔", productCategory: "برجر فراخ" },
+      { name: "برجر كلاسيك", description: "قطع لحم صافي، خس، طماطم، بصل", price: 110, emoji: "🍔", productCategory: "برجر لحمة" },
+      { name: "تشيز برجر", description: "قطع لحم صافي، خس، طماطم، بصل، شيدر", price: 115, emoji: "🍔", productCategory: "برجر لحمة" },
+      { name: "مشروم برجر", description: "قطع لحم صافي، مشروم، خس، طماطم، بصل، شيدر", price: 115, emoji: "🍔", productCategory: "برجر لحمة" },
+      { name: "فولكانو دبل تشيز بيف", description: "قطعة برجر، خس، كابوتشي، طماطم، بصل، صوصات", price: 190, emoji: "🍔", productCategory: "برجر لحمة" },
+      { name: "تشكن كرسبي", description: "قطع كرسبي، خضار، صوصات، موزاريلا", price: 105, emoji: "🥪", productCategory: "سندوتشات الفراخ" },
+      { name: "شاورما فراخ", description: "قطع شاورما، خضار، صوصات، موزاريلا", price: 105, emoji: "🥪", productCategory: "سندوتشات الفراخ" },
+      { name: "تشكن بيتزا", description: "قطع فراخ مقلية ومشوية، صوص الباربيكيو، شيدر، خضار، موزاريلا", price: 105, emoji: "🥪", productCategory: "سندوتشات الفراخ" },
+      { name: "جراند رول", description: "قطع فراخ رول محشوة جبنة، خضار، صوصات، موزاريلا", price: 105, emoji: "🥪", productCategory: "سندوتشات الفراخ" },
+      { name: "تشكن هالابينو", description: "قطع استريبس، قطع هالابينو، خضار، صوصات، موزاريلا", price: 110, emoji: "🥪", productCategory: "سندوتشات الفراخ" },
+      { name: "سندوتش مكس شاورما", description: "", price: 110, emoji: "🥪", productCategory: "سندوتشات الفراخ" },
+      { name: "سندوتش شيش", description: "", price: 105, emoji: "🥪", productCategory: "سندوتشات الفراخ" },
+      { name: "سندوتش مشوي صدور", description: "", price: 105, emoji: "🥪", productCategory: "سندوتشات الفراخ" },
+      { name: "سندوتش فاهيتا فراخ", description: "", price: 105, emoji: "🥪", productCategory: "سندوتشات الفراخ" },
     ],
   },
   {
@@ -313,7 +330,9 @@ const productCategories: Record<string, { name: string; emoji: string; tint: str
     { name: "الإضافات", emoji: "🧀", tint: "#FFF1CC", sortOrder: 1 },
   ],
   "فولكانو": [
-    { name: "البرجر", emoji: "🍔", tint: "#FCE3E1", sortOrder: 0 },
+    { name: "برجر فراخ", emoji: "🍔", tint: "#FCE3E1", sortOrder: 0 },
+    { name: "برجر لحمة", emoji: "🍔", tint: "#FCE3E1", sortOrder: 1 },
+    { name: "سندوتشات الفراخ", emoji: "🥪", tint: "#FCE3E1", sortOrder: 2 },
   ],
   "كاتشب": [
     { name: "الوجبات", emoji: "🍔", tint: "#FFF1CC", sortOrder: 0 },
@@ -350,7 +369,7 @@ const productCategories: Record<string, { name: string; emoji: string; tint: str
 // TEST MODE: when true, every shop is seeded with a fixed test menu —
 // 4 product categories, each holding 4 items — instead of the authored menu.
 // Flip back to false to restore the real seed data.
-const TEST_MODE = true;
+const TEST_MODE = false;
 const TEST_CATEGORIES_PER_SHOP = 4;
 const TEST_ITEMS_PER_CATEGORY = 4;
 
@@ -510,6 +529,12 @@ export const run = internalMutation({
           });
         }
         continue;
+      }
+for (const existingProduct of await ctx.db
+        .query("products")
+        .withIndex("by_shop", (q) => q.eq("shopId", shopId))
+        .collect()) {
+        await ctx.db.delete(existingProduct._id);
       }
       for (const { available = true, optionGroups = [], productCategory, ...product } of menuProducts) {
         const existingProduct = await ctx.db.query("products")

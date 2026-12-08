@@ -45,7 +45,7 @@ export default function Orders() {
   if (isLoading) return <ActivityIndicator style={styles.loading} color={colors.primary} />;
 
   return (
-    <>
+    <View style={{ paddingTop: space.md }}>
       <ScreenHeader
         title="طلباتي"
         showBack={false}
@@ -108,13 +108,13 @@ export default function Orders() {
         );
       }}
     />
-    </>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   loading: { marginTop: space.xxl },
-  list: { padding: space.lg, gap: space.xl },
+  list: { paddingTop: space.xxl, paddingHorizontal: space.lg, gap: space.xl },
   empty: { alignItems: "center", gap: space.sm, paddingVertical: space.xxl },
   emptyEmoji: { fontSize: 48, lineHeight: 64 },
   card: {

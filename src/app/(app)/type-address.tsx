@@ -11,6 +11,7 @@ import { TextField } from "@/components/text-field";
 import { ZonePicker } from "@/components/zone-picker";
 import { findZoneForPoint } from "@/lib/geo";
 import { useLocationPicker } from "@/lib/location-picker";
+import { useGuestLocation } from "@/lib/guest-location";
 import { returnToOrigin } from "@/lib/navigation";
 import { colors, space } from "@/theme";
 
@@ -20,6 +21,7 @@ import { colors, space } from "@/theme";
 // is required (point-in-polygon).
 export default function TypeAddress() {
   const setPicked = useLocationPicker((s) => s.setPicked);
+  const setGuestLocation = useGuestLocation((s) => s.setLocation);
   const params = useLocalSearchParams<{
     lat?: string;
     lng?: string;
@@ -47,6 +49,14 @@ export default function TypeAddress() {
     const street = address.trim();
     if (street.length < 1) return;
     setPicked({
+      ...(hasCoords ? { lat, lng } : {}),
+      address: street,
+      zoneId: zone._id,
+      zoneName: zone.name,
+      deliveryFee: zone.deliveryFee,
+      at: Date.now(),
+    });
+    setGuestLocation({
       ...(hasCoords ? { lat, lng } : {}),
       address: street,
       zoneId: zone._id,

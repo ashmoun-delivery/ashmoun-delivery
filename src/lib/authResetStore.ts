@@ -5,19 +5,19 @@ export type ResetStep = "phone" | "otp" | "password";
 type AuthResetState = {
   step: ResetStep;
   phone: string;
-  resetToken: string | null;
+  otp: string;
   setStep: (step: ResetStep) => void;
   setPhone: (phone: string) => void;
-  setResetToken: (token: string | null) => void;
+  setOtp: (otp: string) => void;
   reset: () => void;
 };
 
 export const useAuthReset = create<AuthResetState>((set) => ({
   step: "phone",
   phone: "",
-  resetToken: null,
+  otp: "",
   setStep: (step) => set({ step }),
   setPhone: (phone) => set({ phone }),
-  setResetToken: (token) => set({ resetToken: token }),
-  reset: () => set({ step: "phone", phone: "", resetToken: null }),
+  setOtp: (otp) => set({ otp }),
+  reset: () => set({ step: "phone", phone: "", otp: "" }),
 }));

@@ -29,6 +29,9 @@ export function ScreenHeader({
   return (
     <View style={styles.header}>
       <View style={styles.titleWrapper}>
+        <View style={styles.titleContainer}>
+          {title && <Text style={styles.title}>{title}</Text>}
+        </View>
         {showBack && (
           <Pressable
             accessibilityRole="button"
@@ -38,9 +41,6 @@ export function ScreenHeader({
             <Ionicons name="chevron-forward" size={24} color={colors.ink} />
           </Pressable>
         )}
-        <View style={styles.titleContainer}>
-          {title && <Text style={styles.title}>{title}</Text>}
-        </View>
         {rightElement ? (
           <View style={styles.rightWrapper}>{rightElement}</View>
         ) : (
@@ -56,15 +56,15 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingHorizontal: space.md,
-    paddingVertical: space.sm,
+    paddingHorizontal: 0,
+    paddingVertical: 0,
     backgroundColor: colors.background,
     borderBottomWidth: 1,
     borderBottomColor: colors.border,
   },
   backButton: {
-    width: 40,
-    height: 40,
+    width: 24,
+    height: 24,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -73,9 +73,9 @@ const styles = StyleSheet.create({
     flexDirection: "row-reverse",
     alignItems: "center",
     justifyContent: "flex-end",
-    gap: space.xs,
+    gap: space.sm,
   },
-  spacer: { width: 40 },
+  spacer: { width: 0 },
   titleContainer: { alignItems: "flex-start" },
   rightWrapper: { width: 40, alignItems: "flex-end" },
   title: {
