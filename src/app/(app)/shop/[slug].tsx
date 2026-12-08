@@ -29,6 +29,7 @@ import {
   TouchableOpacity,
   useWindowDimensions,
 } from "react-native";
+import type { ScrollViewProps } from "react-native";
 import Animated, { useSharedValue, useAnimatedStyle, withTiming } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -105,23 +106,22 @@ export default function Shop() {
   const categoryRefs = useRef<Record<string, React.ElementRef<typeof View>>>({});
   const categoryBarRef = useRef<React.ElementRef<typeof View>>(null);
   const scrollOffsetRef = useRef(0);
-  const programmaticScrollRef = useRef(false);
-  const programmaticScrollTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // While locked, the active chip follows taps only: a tap sets it and starts
+  // an animated scroll, and the sections passing under the bar on the way must
+  // not steal the selection. It unlocks when the customer scrolls the items by
+  // hand (drag or wheel), never on a timer.
+  const spyLockedRef = useRef(false);
+  const spyTokenRef = useRef(0);
+  const selectedIndexRef = useRef(0);
   const [scrollTarget, setScrollTarget] = useState<string | null>(null);
   const [scrollTick, setScrollTick] = useState(0);
 
-  // A tap starts an animated scroll; while it runs, the onScroll handler must
-  // not re-derive the active chip, otherwise it briefly re-highlights whatever
-  // section is passing under the bar (the "jump back then forward" flicker).
-  // Keep the flag alive until scrolling has actually settled instead of using
-  // one fixed timeout from the moment of the tap.
-  const holdProgrammaticScroll = useCallback(() => {
-    if (programmaticScrollTimer.current) clearTimeout(programmaticScrollTimer.current);
-    programmaticScrollRef.current = true;
-    programmaticScrollTimer.current = setTimeout(() => {
-      programmaticScrollRef.current = false;
-      programmaticScrollTimer.current = null;
-    }, 200);
+  const lockScrollSpy = useCallback(() => {
+    spyLockedRef.current = true;
+  }, []);
+
+  const unlockScrollSpy = useCallback(() => {
+    spyLockedRef.current = false;
   }, []);
 
   // Scroll to the pressed category's items (refs are read in effects).
@@ -160,7 +160,7 @@ export default function Shop() {
   // (and returns to the very start for the first one) instead of scrolling into
   // empty space.
   const scrollChipBarTo = useCallback(
-    (index: number) => {
+    (index: number, animated: boolean) => {
       const chip = chipRefs.current[index];
       const row = chipsViewportRef.current;
       if (!chip || !row) return;
@@ -200,11 +200,23 @@ export default function Shop() {
                 : Platform.OS === "web"
                   ? -target
                   : target;
-          chipsScrollRef.current?.scrollTo({ x, animated: true });
+          chipsScrollRef.current?.scrollTo({ x, animated });
         });
       });
     },
     [isRtlLayout],
+  );
+
+  // Tap-driven selection: the chip bar jumps straight to the tapped chip (no
+  // animated pass over the chips in between) while the spy stays locked until
+  // the customer scrolls the items themselves.
+  const selectCategory = useCallback(
+    (index: number, animatedChips: boolean) => {
+      selectedIndexRef.current = index;
+      setSelectedCategoryIndex(index);
+      scrollChipBarTo(index, animatedChips);
+    },
+    [scrollChipBarTo],
   );
 
   const [description, setDescription] = useState("");
@@ -256,6 +268,65 @@ export default function Shop() {
     [filteredSections],
   );
 
+  // Keep the active chip in sync with the section passing under the sticky
+  // bar while the customer scrolls the items by hand. Every pass gets a token:
+  // measurement callbacks resolve asynchronously and out of order, so stale
+  // passes are dropped, and the chip only moves once every section reported.
+  const syncActiveChip = useCallback(
+    (scrollY: number, contentH: number, layoutH: number) => {
+      if (spyLockedRef.current) return;
+      const scroll = scrollRef.current;
+      const bar = categoryBarRef.current;
+      if (!scroll || !bar) return;
+      const token = ++spyTokenRef.current;
+      scroll.measureInWindow((_sx, scrollScreenY) => {
+        bar.measureInWindow((_bx, _by, _bw, barH) => {
+          if (spyLockedRef.current || token !== spyTokenRef.current) return;
+          if (scrollY + layoutH >= contentH - 80) {
+            // Near the end of the list the bottom section wins, like before.
+            const last = filteredSections.length - 1;
+            if (last >= 0 && last !== selectedIndexRef.current) selectCategory(last, true);
+            return;
+          }
+          const targets: { ref: React.ElementRef<typeof View>; index: number }[] = [];
+          filteredSections.forEach((section, index) => {
+            const ref = categoryRefs.current[section._id];
+            if (ref) targets.push({ ref, index });
+          });
+          if (targets.length === 0) return;
+          let pending = targets.length;
+          let best = -1;
+          let bestY = -Infinity;
+          let applied = false;
+          const finish = () => {
+            if (applied || pending > 0) return;
+            applied = true;
+            if (best >= 0 && best !== selectedIndexRef.current) selectCategory(best, true);
+          };
+          for (const { ref, index } of targets) {
+            ref.measureInWindow((_cx, catScreenY) => {
+              pending -= 1;
+              if (spyLockedRef.current || token !== spyTokenRef.current) return;
+              const catContentY = scrollY + (catScreenY - scrollScreenY);
+              if (catContentY <= scrollY + barH + 1 && catContentY > bestY) {
+                bestY = catContentY;
+                best = index;
+              }
+              finish();
+            });
+          }
+        });
+      });
+    },
+    [filteredSections, selectCategory],
+  );
+
+  // Web has no drag event for mouse wheels, so the wheel itself resumes the spy.
+  const webWheelProps =
+    Platform.OS === "web"
+      ? ({ onWheel: unlockScrollSpy } as unknown as ScrollViewProps)
+      : {};
+
   const closeSearch = useCallback(() => {
     setShowSearch(false);
     setQuery("");
@@ -266,7 +337,6 @@ export default function Shop() {
   useEffect(
     () => () => {
       if (addedTimeout.current) clearTimeout(addedTimeout.current);
-      if (programmaticScrollTimer.current) clearTimeout(programmaticScrollTimer.current);
     },
     [],
   );
@@ -477,9 +547,10 @@ return (
                     index === selectedCategoryIndex && styles.categoryChipActive,
                   ]}
                    onPress={() => {
-                    holdProgrammaticScroll();
+                    spyLockedRef.current = true;
+                    selectedIndexRef.current = index;
                     setSelectedCategoryIndex(index);
-                    scrollChipBarTo(index);
+                    scrollChipBarTo(index, false);
                     setScrollTarget(section._id);
                     setScrollTick((t) => t + 1);
                   }}>
@@ -546,10 +617,8 @@ return (
                       key={section._id}
                       style={styles.drawerItem}
                        onPress={() => {
-                        programmaticScrollRef.current = true;
-                        setTimeout(() => { programmaticScrollRef.current = false; }, 600);
-                        setSelectedCategoryIndex(index);
-                        scrollChipBarTo(index);
+                        lockScrollSpy();
+                        selectCategory(index, false);
                         setDrawerOpen(false);
                         setScrollTarget(section._id);
                         setScrollTick((t) => t + 1);
@@ -725,43 +794,14 @@ return (
         scrollEventThrottle={16}
         onScroll={(e) => {
           scrollOffsetRef.current = e.nativeEvent.contentOffset.y;
-          if (programmaticScrollRef.current) {
-            holdProgrammaticScroll();
-            return;
-          }
-          const scrollY = e.nativeEvent.contentOffset.y;
-          const contentH = e.nativeEvent.contentSize.height;
-          const layoutH = e.nativeEvent.layoutMeasurement.height;
-          const nearBottom = scrollY + layoutH >= contentH - 80;
-          const scroll = scrollRef.current;
-          if (!scroll) return;
-          scroll.measureInWindow((_sx, scrollScreenY) => {
-            categoryBarRef.current?.measureInWindow((_bx, _by, _bw, barH) => {
-              let best = filteredSections.length - 1;
-              let bestY = -Infinity;
-              let found = false;
-              filteredSections.forEach((section, index) => {
-                const ref = categoryRefs.current[section._id];
-                if (!ref) return;
-                ref.measureInWindow((_cx, catScreenY) => {
-                  const catContentY = scrollY + (catScreenY - scrollScreenY);
-                  if (!nearBottom && catContentY <= scrollY + barH + 1 && catContentY > bestY) {
-                    bestY = catContentY;
-                    best = index;
-                    found = true;
-                  }
-                  if (index === filteredSections.length - 1) {
-                    if (!found && !nearBottom) best = selectedCategoryIndex;
-                    if (best !== selectedCategoryIndex) {
-                      setSelectedCategoryIndex(best);
-                      scrollChipBarTo(best);
-                    }
-                  }
-                });
-              });
-            });
-          });
-        }}>
+          syncActiveChip(
+            e.nativeEvent.contentOffset.y,
+            e.nativeEvent.contentSize.height,
+            e.nativeEvent.layoutMeasurement.height,
+          );
+        }}
+        onScrollBeginDrag={unlockScrollSpy}
+        {...webWheelProps}>
         <View style={styles.heroWrap}>
           <Pressable
             accessibilityRole="button"
