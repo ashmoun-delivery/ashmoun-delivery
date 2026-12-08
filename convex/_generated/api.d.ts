@@ -19,6 +19,7 @@ import type * as googleLink from "../googleLink.js";
 import type * as http from "../http.js";
 import type * as lib_geo from "../lib/geo.js";
 import type * as lib_hours from "../lib/hours.js";
+import type * as lib_images from "../lib/images.js";
 import type * as lib_oauthCrypto from "../lib/oauthCrypto.js";
 import type * as lib_orderStatus from "../lib/orderStatus.js";
 import type * as lib_phone from "../lib/phone.js";
@@ -55,6 +56,7 @@ declare const fullApi: ApiFromModules<{
   http: typeof http;
   "lib/geo": typeof lib_geo;
   "lib/hours": typeof lib_hours;
+  "lib/images": typeof lib_images;
   "lib/oauthCrypto": typeof lib_oauthCrypto;
   "lib/orderStatus": typeof lib_orderStatus;
   "lib/phone": typeof lib_phone;

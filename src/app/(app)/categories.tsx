@@ -35,7 +35,7 @@ export default function Categories() {
               }
               style={[styles.item, { width: `${100 / columns}%` }]}>
               <View style={[styles.tile, { backgroundColor: category.tint || "#F8F1E7" }]}>
-                <CategoryArt name={category.name} emoji={category.emoji} size={52} />
+                <CategoryArt name={category.name} emoji={category.emoji} imageUrl={category.imageUrl} size={52} />
               </View>
               <AppText numberOfLines={2} style={styles.label}>
                 {category.name}

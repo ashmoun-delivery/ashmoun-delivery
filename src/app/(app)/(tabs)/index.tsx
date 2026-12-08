@@ -214,7 +214,7 @@ export default function Home() {
                     }>
                      <View style={styles.quickLinkTile}>
                        <View style={styles.quickLinkArt}>
-                         <CategoryArt name={c.name} emoji={c.emoji} size={52} />
+                         <CategoryArt name={c.name} emoji={c.emoji} imageUrl={c.imageUrl} size={52} />
                        </View>
                       <AppText style={styles.quickLinkLabel} numberOfLines={2}>
                         {c.name}

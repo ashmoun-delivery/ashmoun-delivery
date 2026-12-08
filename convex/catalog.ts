@@ -1,6 +1,7 @@
 import { v } from "convex/values";
 import { query, mutation, type QueryCtx } from "./_generated/server";
 import type { Doc, Id } from "./_generated/dataModel";
+import { withCategoryImage, withShopImage } from "./lib/images";
 import { ensureSlugs } from "./lib/slugs";
 
 // Catalog browsing is public: guests can browse shops, categories and menus without an account.
@@ -51,16 +52,17 @@ async function shopDetailView(ctx: QueryCtx, shop: Doc<"shops">) {
   ];
 
   return {
-    shop,
+    shop: await withShopImage(ctx, shop),
     sections,
-    category,
+    category: category === null ? null : await withCategoryImage(ctx, category),
   };
 }
 
 export const categories = query({
   args: {},
   handler: async (ctx) => {
-    return await ctx.db.query("categories").withIndex("by_sort").collect();
+    const categories = await ctx.db.query("categories").withIndex("by_sort").collect();
+    return await Promise.all(categories.map((category) => withCategoryImage(ctx, category)));
   },
 });
 
@@ -77,10 +79,12 @@ export const shops = query({
           .collect()
       : await ctx.db.query("shops").filter((q) => q.eq(q.field("paused"), false)).order("asc").collect();
 
-    return shops.map((shop) => ({
-      ...shop,
-      categoryName: "",
-    }));
+    return await Promise.all(
+      shops.map(async (shop) => ({
+        ...(await withShopImage(ctx, shop)),
+        categoryName: "",
+      })),
+    );
   },
 });
 
@@ -88,7 +92,8 @@ export const category = query({
   args: { categoryId: v.string() },
   handler: async (ctx, args) => {
     const categoryId = ctx.db.normalizeId("categories", args.categoryId);
-    return categoryId === null ? null : await ctx.db.get(categoryId);
+    const category = categoryId === null ? null : await ctx.db.get(categoryId);
+    return category === null ? null : await withCategoryImage(ctx, category);
   },
 });
 
@@ -110,7 +115,7 @@ export const product = query({
     const product = productId === null ? null : await ctx.db.get(productId);
     const shop = product === null ? null : await ctx.db.get(product.shopId);
     if (product === null || shop === null) return null;
-    return { product, shop };
+    return { product, shop: await withShopImage(ctx, shop) };
   },
 });
 
@@ -140,7 +145,10 @@ export const shopBySlug = query({
 
 export const categoryBySlug = query({
   args: { slug: v.string() },
-  handler: async (ctx, args) => await resolveCategory(ctx, args.slug),
+  handler: async (ctx, args) => {
+    const category = await resolveCategory(ctx, args.slug);
+    return category === null ? null : await withCategoryImage(ctx, category);
+  },
 });
 
 // Shop-page categories are scoped to their section, so the same slug can exist
@@ -178,10 +186,12 @@ export const shopsByCategorySlug = query({
       shops = shops.filter((shop) => linked.has(shop._id));
     }
 
-    return shops.map((shop) => ({
-      ...shop,
-      categoryName: category.name,
-    }));
+    return await Promise.all(
+      shops.map(async (shop) => ({
+        ...(await withShopImage(ctx, shop)),
+        categoryName: category.name,
+      })),
+    );
   },
 });
 

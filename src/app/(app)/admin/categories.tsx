@@ -155,7 +155,7 @@ function CategoryRow({ category }: { category: Doc<"categories"> }) {
     <View style={[styles.card, { borderTopColor: category.tint || colors.border }]}>
       <View style={styles.row}>
         <View style={[styles.preview, { backgroundColor: category.tint || "#F8F1E7" }]}>
-          <CategoryArt name={category.name} emoji={category.emoji} size={30} />
+          <CategoryArt name={category.name} emoji={category.emoji} imageUrl={category.imageUrl} size={30} />
         </View>
         <TextInput
           accessibilityLabel={`اسم ${category.name}`}

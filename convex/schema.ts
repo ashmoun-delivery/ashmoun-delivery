@@ -96,6 +96,9 @@ export default defineSchema({
     slug: v.optional(v.string()),
     emoji: v.string(),
     tint: v.string(),
+    // Optional artwork: an external URL or an uploaded file in Convex storage.
+    imageUrl: v.optional(v.string()),
+    imageStorageId: v.optional(v.id("_storage")),
     sortOrder: v.number(),
   }).index("by_sort", ["sortOrder"])
     .index("by_slug", ["slug"]),
@@ -131,7 +134,10 @@ export default defineSchema({
     description: v.string(),
     emoji: v.string(),
     tint: v.string(),
+    // `imageUrl` is an external URL; images uploaded to Convex file storage live
+    // in `imageStorageId` and are resolved to a URL when read (see lib/images.ts).
     imageUrl: v.optional(v.string()),
+    imageStorageId: v.optional(v.id("_storage")),
     hours: weeklyHours,
     paused: v.boolean(),
     minOrder: v.optional(v.number()),

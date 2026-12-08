@@ -2,6 +2,7 @@ import { ConvexError, v } from "convex/values";
 import type { MutationCtx, QueryCtx } from "./_generated/server";
 import { mutation, query } from "./_generated/server";
 import type { Id } from "./_generated/dataModel";
+import { withShopImage } from "./lib/images";
 import { requireAdmin } from "./lib/session";
 import { slugify } from "./lib/slugs";
 
@@ -18,7 +19,8 @@ export const allShops = query({
   args: {},
   handler: async (ctx) => {
     await requireAdmin(ctx);
-    return await ctx.db.query("shops").collect();
+    const shops = await ctx.db.query("shops").collect();
+    return await Promise.all(shops.map((shop) => withShopImage(ctx, shop)));
   },
 });
 

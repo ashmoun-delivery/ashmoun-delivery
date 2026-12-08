@@ -58,10 +58,12 @@ const IMAGES: Record<string, number> = {
 export function CategoryArt({
   emoji,
   name,
+  imageUrl,
   size = 64,
 }: {
   emoji?: string;
   name?: string;
+  imageUrl?: string;
   size?: number;
 }) {
   const source = (name && IMAGES[name]) || (emoji && IMAGES[emoji]);
@@ -72,7 +74,11 @@ export function CategoryArt({
   const artSize = isBurger ? size * 1.4 : isGrocery ? size * 1.12 : size;
   return (
     <View style={[styles.wrap, { width: size, height: size }]}>
-      {source ? (
+      {imageUrl ? (
+        // Artwork uploaded from the admin/database takes precedence over the
+        // bundled illustrations.
+        <Image source={{ uri: imageUrl }} style={{ width: artSize, height: artSize }} contentFit="contain" />
+      ) : source ? (
         <Image source={source} style={{ width: artSize, height: artSize }} contentFit="contain" />
       ) : emoji ? (
         // Categories added from the admin screen may have no bundled artwork yet,

@@ -113,6 +113,7 @@ export default function Shop() {
   const spyLockedRef = useRef(false);
   const spyTokenRef = useRef(0);
   const selectedIndexRef = useRef(0);
+  const scrollAnimRef = useRef<number | null>(null);
   const [scrollTarget, setScrollTarget] = useState<string | null>(null);
   const [scrollTick, setScrollTick] = useState(0);
 
@@ -123,6 +124,43 @@ export default function Shop() {
   const unlockScrollSpy = useCallback(() => {
     spyLockedRef.current = false;
   }, []);
+
+  const cancelSmoothScroll = useCallback(() => {
+    if (scrollAnimRef.current != null) {
+      cancelAnimationFrame(scrollAnimRef.current);
+      scrollAnimRef.current = null;
+    }
+  }, []);
+
+  // On the web the browser's own smooth scroll is very short, so a long hop
+  // between categories reads as a snap. Drive it ourselves instead: a calm
+  // eased glide whose duration grows a little with the distance. Native keeps
+  // its built-in animated scroll, which already runs on the UI thread.
+  const smoothScrollTo = useCallback(
+    (scroll: React.ElementRef<typeof ScrollView>, y: number) => {
+      cancelSmoothScroll();
+      if (Platform.OS !== "web" || typeof requestAnimationFrame === "undefined") {
+        scroll.scrollTo({ y, animated: true });
+        return;
+      }
+      const from = scrollOffsetRef.current;
+      const distance = y - from;
+      if (Math.abs(distance) < 2) return;
+      const duration = Math.min(800, 350 + Math.abs(distance) * 0.1);
+      const start = Date.now();
+      const ease = (t: number) =>
+        t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+      const step = () => {
+        const t = Math.min(1, (Date.now() - start) / duration);
+        scroll.scrollTo({ y: from + distance * ease(t), animated: false });
+        scrollAnimRef.current = t < 1 ? requestAnimationFrame(step) : null;
+      };
+      scrollAnimRef.current = requestAnimationFrame(step);
+    },
+    [cancelSmoothScroll],
+  );
+
+  useEffect(() => cancelSmoothScroll, [cancelSmoothScroll]);
 
   // Scroll to the pressed category's items (refs are read in effects).
   useEffect(() => {
@@ -135,11 +173,11 @@ export default function Shop() {
       scroll.measureInWindow((_sx, scrollY) => {
         categoryBarRef.current?.measureInWindow((_bx, _by, _bw, barH) => {
           const contentY = scrollOffsetRef.current + (targetY - scrollY);
-          scroll.scrollTo({ y: Math.max(0, contentY - barH), animated: true });
+          smoothScrollTo(scroll, Math.max(0, contentY - barH));
         });
       });
     });
-  }, [scrollTick, scrollTarget]);
+  }, [scrollTick, scrollTarget, smoothScrollTo]);
 
   // Bottom-sheet slide-up animation (backdrop stays put, only the sheet moves)
   const sheetY = useSharedValue(windowHeight);
@@ -207,9 +245,8 @@ export default function Shop() {
     [isRtlLayout],
   );
 
-  // Tap-driven selection: the chip bar jumps straight to the tapped chip (no
-  // animated pass over the chips in between) while the spy stays locked until
-  // the customer scrolls the items themselves.
+  // Tap-driven selection: the chip bar glides to the tapped chip while the spy
+  // stays locked until the customer scrolls the items themselves.
   const selectCategory = useCallback(
     (index: number, animatedChips: boolean) => {
       selectedIndexRef.current = index;
@@ -321,10 +358,17 @@ export default function Shop() {
     [filteredSections, selectCategory],
   );
 
+  // A manual scroll (drag, or the wheel on the web) resumes the spy and stops
+  // any glide that is still running.
+  const handleManualScroll = useCallback(() => {
+    cancelSmoothScroll();
+    unlockScrollSpy();
+  }, [cancelSmoothScroll, unlockScrollSpy]);
+
   // Web has no drag event for mouse wheels, so the wheel itself resumes the spy.
   const webWheelProps =
     Platform.OS === "web"
-      ? ({ onWheel: unlockScrollSpy } as unknown as ScrollViewProps)
+      ? ({ onWheel: handleManualScroll } as unknown as ScrollViewProps)
       : {};
 
   const closeSearch = useCallback(() => {
@@ -550,7 +594,7 @@ return (
                     spyLockedRef.current = true;
                     selectedIndexRef.current = index;
                     setSelectedCategoryIndex(index);
-                    scrollChipBarTo(index, false);
+                    scrollChipBarTo(index, true);
                     setScrollTarget(section._id);
                     setScrollTick((t) => t + 1);
                   }}>
@@ -618,7 +662,7 @@ return (
                       style={styles.drawerItem}
                        onPress={() => {
                         lockScrollSpy();
-                        selectCategory(index, false);
+                        selectCategory(index, true);
                         setDrawerOpen(false);
                         setScrollTarget(section._id);
                         setScrollTick((t) => t + 1);
@@ -800,7 +844,7 @@ return (
             e.nativeEvent.layoutMeasurement.height,
           );
         }}
-        onScrollBeginDrag={unlockScrollSpy}
+        onScrollBeginDrag={handleManualScroll}
         {...webWheelProps}>
         <View style={styles.heroWrap}>
           <Pressable
