@@ -1,6 +1,6 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useConvexAuth, useMutation, useQuery } from "convex/react";
-import { Stack, useLocalSearchParams } from "expo-router";
+import { Stack, useIsFocused, useLocalSearchParams } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useState } from "react";
 import { ActivityIndicator, Linking, Pressable, ScrollView, StyleSheet, View } from "react-native";
@@ -55,6 +55,7 @@ export default function OrderTracking() {
   const { orderAgain, pendingId } = useOrderAgain();
   const [cancelling, setCancelling] = useState(false);
   const insets = useSafeAreaInsets();
+  const focused = useIsFocused();
 
   if (!isLoading && !isAuthenticated) return <Unavailable message="سجّل دخولك عشان تشوف طلبك" />;
   if (order === undefined) return <ActivityIndicator style={styles.loading} color={colors.primary} />;
@@ -99,7 +100,7 @@ export default function OrderTracking() {
           headerTitleStyle: { ...stackScreenOptions.headerTitleStyle, color: colors.onPrimary },
         }}
       />
-      <StatusBar style="light" />
+      {focused ? <StatusBar style="light" /> : null}
       <View style={[styles.hero, { backgroundColor: look.color }]}>
         <AppText style={styles.heroEmoji}>{look.emoji}</AppText>
         <AppText variant="title" tone="onPrimary" accessibilityRole="header">
