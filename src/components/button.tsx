@@ -1,5 +1,5 @@
 import { ActivityIndicator, Pressable, StyleSheet, type PressableProps } from "react-native";
-import { colors, fonts, radius, space } from "@/theme";
+import { colors, radius, space } from "@/theme";
 import { AppText } from "./app-text";
 
 type Props = Omit<PressableProps, "children"> & {
@@ -25,10 +25,7 @@ export function Button({ label, kind = "primary", loading = false, disabled, sty
       {loading ? (
         <ActivityIndicator color={kind === "primary" ? colors.onPrimary : colors.primary} />
       ) : (
-        <AppText
-          variant="subtitle"
-          tone={kind === "primary" ? "onPrimary" : kind === "danger" ? "dangerInk" : "primaryInk"}
-          style={styles.label}>
+        <AppText variant="subtitle" tone={kind === "primary" ? "onPrimary" : kind === "danger" ? "dangerInk" : "primaryInk"}>
           {label}
         </AppText>
       )}
@@ -44,7 +41,6 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     paddingHorizontal: space.xl,
   },
-  label: { fontFamily: fonts.bold },
   primary: { backgroundColor: colors.primary, boxShadow: "0 6px 14px rgba(217, 72, 15, 0.22)" },
   secondary: { backgroundColor: colors.primarySoft },
   danger: { backgroundColor: colors.dangerSoft },
