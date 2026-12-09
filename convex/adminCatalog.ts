@@ -1,29 +1,6 @@
 import { ConvexError, v } from "convex/values";
-import { mutation, query } from "./_generated/server";
+import { mutation } from "./_generated/server";
 import { requireAdmin } from "./lib/session";
-
-export const zones = query({
-  args: {},
-  handler: async (ctx) => {
-    await requireAdmin(ctx);
-    return await ctx.db.query("zones").withIndex("by_sort").collect();
-  },
-});
-
-export const updateZone = mutation({
-  args: { zoneId: v.id("zones"), deliveryFee: v.optional(v.number()), active: v.optional(v.boolean()) },
-  handler: async (ctx, { zoneId, deliveryFee, active }) => {
-    await requireAdmin(ctx);
-    if (deliveryFee !== undefined && (!Number.isFinite(deliveryFee) || deliveryFee < 0 || deliveryFee > 200)) {
-      throw new ConvexError("رسوم التوصيل لازم تكون بين 0 و 200 ج.م");
-    }
-    // In a Convex patch an undefined value deletes the field, so send only what changed.
-    await ctx.db.patch(zoneId, {
-      ...(deliveryFee === undefined ? {} : { deliveryFee }),
-      ...(active === undefined ? {} : { active }),
-    });
-  },
-});
 
 export const setShopPaused = mutation({
   args: { shopId: v.id("shops"), paused: v.boolean() },
