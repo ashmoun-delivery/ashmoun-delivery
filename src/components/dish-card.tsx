@@ -23,7 +23,6 @@ type Props = {
   style?: StyleProp<ViewStyle>;
 };
 
-// The lowest price the dish can be ordered at: the cheapest required picks plus any discounts.
 function fromPrice({ price, optionGroups }: Doc<"products">) {
   return optionGroups.reduce((total, group) => {
     const deltas = group.options.map((o) => o.priceDelta).sort((a, b) => a - b);
@@ -67,7 +66,7 @@ export function DishCard({ product, shop, now, subtitle, onOpen, highlighted = f
       <Pressable
         accessibilityRole="link"
         accessibilityLabel={product.name}
-        disabled={!product.available}
+        disabled={onOpen === undefined && !product.available}
         onPress={onOpen ?? openSheet}
         style={({ pressed }) => [styles.top, pressed && styles.pressed]}>
         <PhotoBox
@@ -92,7 +91,7 @@ export function DishCard({ product, shop, now, subtitle, onOpen, highlighted = f
         </AppText>
         {!product.available ? (
           <Pill label="خلص النهارده" tone="muted" />
-        ) : line && orderable ? (
+        ) : line && !hasOptions && orderable ? (
           <Counter value={line.quantity} max={MAX_QUANTITY} removable onChange={(next) => setQuantity(line.key, next)} />
         ) : (
           <Pressable
