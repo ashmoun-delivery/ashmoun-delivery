@@ -1,49 +1,78 @@
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { router } from "expo-router";
 import { Pressable, StyleSheet, View } from "react-native";
 import type { Doc } from "@/convex/_generated/dataModel";
-import { card, formatPrice, space } from "@/theme";
+import { card, colors, formatPrice, radius, space } from "@/theme";
 import { AppText } from "./app-text";
 import { PhotoBox } from "./photo-box";
-import { ShopStatusBadge, shopState } from "./shop-status";
+import { ShopStatusPill, shopState } from "./shop-status";
 
 export function ShopCard({ shop, now }: { shop: Doc<"shops">; now: number }) {
-  const state = shopState(shop, now);
+  const open = shopState(shop, now) === "open";
+  const facts = [shop.description, shop.minOrder > 0 ? `أقل طلب ${formatPrice(shop.minOrder)}` : null].filter(Boolean);
   return (
     <Pressable
       accessibilityRole="link"
       onPress={() => router.push({ pathname: "/shop/[id]", params: { id: shop._id } })}
-      style={styles.card}>
-      <View style={state !== "open" && styles.dimmed}>
-        <PhotoBox imageUrl={shop.imageUrl} emoji={shop.emoji} tint={shop.tint} size={64} />
+      style={({ pressed }) => [styles.card, pressed && styles.pressed]}>
+      <View>
+        <PhotoBox
+          imageUrl={shop.imageUrl}
+          emoji={shop.emoji}
+          tint={shop.tint}
+          emojiSize={56}
+          style={[styles.cover, !open && styles.dimmed]}
+        />
+        <View style={styles.time}>
+          <Ionicons name="time-outline" size={14} color={colors.ink} />
+          <AppText variant="caption" style={styles.timeText}>
+            {shop.prepMinutes} د
+          </AppText>
+        </View>
       </View>
       <View style={styles.body}>
         <View style={styles.titleRow}>
           <AppText variant="subtitle" numberOfLines={1} style={styles.name}>
             {shop.name}
           </AppText>
-          <ShopStatusBadge state={state} />
+          <Ionicons name="star" size={14} color={colors.warning} />
+          <AppText variant="caption" style={styles.rating}>
+            {shop.rating.toFixed(1)}
+          </AppText>
         </View>
         <AppText variant="caption" tone="muted" numberOfLines={1}>
-          {shop.description}
+          {facts.join(" · ")}
         </AppText>
-        <AppText variant="caption" tone="muted">
-          ⭐ {shop.rating.toFixed(1)} · {shop.prepMinutes} دقيقة
-          {shop.minOrder > 0 ? ` · أقل\u00A0طلب\u00A0${formatPrice(shop.minOrder)}` : ""}
-        </AppText>
+        {open ? null : <ShopStatusPill shop={shop} now={now} />}
       </View>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  card: {
-    flexDirection: "row",
-    gap: space.md,
-    padding: space.md,
-    ...card,
+  card: card,
+  pressed: { opacity: 0.9 },
+  cover: {
+    height: 150,
+    borderRadius: 0,
+    borderTopLeftRadius: radius.lg - 1,
+    borderTopRightRadius: radius.lg - 1,
   },
   dimmed: { opacity: 0.45 },
-  body: { flex: 1, gap: 2 },
-  titleRow: { flexDirection: "row", alignItems: "center", gap: space.sm },
-  name: { flexShrink: 1 },
+  time: {
+    position: "absolute",
+    bottom: space.sm,
+    end: space.sm,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    paddingHorizontal: space.sm,
+    borderRadius: radius.pill,
+    backgroundColor: colors.surface,
+  },
+  timeText: { fontVariant: ["tabular-nums"] },
+  body: { paddingHorizontal: space.md, paddingTop: space.sm, paddingBottom: space.md, gap: 2 },
+  titleRow: { flexDirection: "row", alignItems: "center", gap: 4 },
+  name: { flex: 1 },
+  rating: { fontVariant: ["tabular-nums"] },
 });
