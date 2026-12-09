@@ -1,83 +1,187 @@
-import Ionicons from "@expo/vector-icons/Ionicons";
-import { useQuery } from "convex/react";
+import { useConvexAuth, useQuery } from "convex/react";
 import { router } from "expo-router";
+import { useState } from "react";
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, View } from "react-native";
 import { api } from "@/convex/_generated/api";
+import type { Doc } from "@/convex/_generated/dataModel";
 import { AppText } from "@/components/app-text";
 import { Button } from "@/components/button";
-import { StatusPill } from "@/components/order-status";
-import { orderCode } from "@/lib/order-code";
-import { card, colors, formatPrice, space } from "@/theme";
+import { isActive, orderProgress, ProgressBar, ShopPhoto, statusLook, type ActiveStatus } from "@/components/order-status";
+import { Pill } from "@/components/pill";
+import { StarRating } from "@/components/star-rating";
+import { useOrderAgain } from "@/lib/order-again";
+import { card, colors, fonts, formatPrice, radius, space } from "@/theme";
 
-const dateFormat = new Intl.DateTimeFormat("ar-EG-u-nu-latn", {
-  timeZone: "Africa/Cairo",
-  day: "numeric",
-  month: "short",
-  hour: "numeric",
-  minute: "2-digit",
-});
+const dateFormat = new Intl.DateTimeFormat("ar-EG-u-nu-latn", { timeZone: "Africa/Cairo", day: "numeric", month: "long" });
+
+type Order = Doc<"orders">;
+type Segment = "current" | "past";
+
+function openOrder(order: Order) {
+  router.push({ pathname: "/order/[id]", params: { id: order._id } });
+}
+
+function itemsSummary(order: Order) {
+  return order.items.map((i) => `${i.quantity}× ${i.name}`).join("، ");
+}
 
 export default function Orders() {
-  const orders = useQuery(api.orders.mine);
+  const { isLoading, isAuthenticated } = useConvexAuth();
+  const orders = useQuery(api.orders.mine, isAuthenticated ? {} : "skip");
+  const [segment, setSegment] = useState<Segment | null>(null);
 
+  if (!isLoading && !isAuthenticated) {
+    return (
+      <View style={styles.empty}>
+        <AppText style={styles.emptyEmoji}>🧾</AppText>
+        <AppText variant="subtitle">سجّل دخولك عشان تشوف طلباتك</AppText>
+        <Button label="سجّل دخول" onPress={() => router.push("/(auth)")} />
+      </View>
+    );
+  }
   if (orders === undefined) return <ActivityIndicator style={styles.loading} color={colors.primary} />;
+
+  const current = orders.filter((o) => isActive(o.status));
+  const past = orders.filter((o) => !isActive(o.status));
+  const shown = segment ?? (current.length > 0 ? "current" : "past");
 
   return (
     <FlatList
-      data={orders}
+      data={shown === "current" ? current : past}
       keyExtractor={(o) => o._id}
       contentContainerStyle={styles.list}
+      ListHeaderComponent={
+        <View style={styles.segments} accessibilityRole="tablist">
+          {(
+            [
+              ["current", current.length > 0 ? `الحالية (${current.length})` : "الحالية"],
+              ["past", "السابقة"],
+            ] as const
+          ).map(([key, label]) => {
+            const selected = shown === key;
+            return (
+              <Pressable
+                key={key}
+                accessibilityRole="tab"
+                accessibilityState={{ selected }}
+                aria-selected={selected}
+                onPress={() => setSegment(key)}
+                style={[styles.segment, selected && styles.segmentOn]}>
+                <AppText variant="caption" tone={selected ? "ink" : "muted"} style={styles.segmentLabel}>
+                  {label}
+                </AppText>
+              </Pressable>
+            );
+          })}
+        </View>
+      }
       ListEmptyComponent={
         <View style={styles.empty}>
-          <AppText style={styles.emptyEmoji}>🧾</AppText>
-          <AppText tone="muted">لسه معملتش أي طلب</AppText>
+          <AppText style={styles.emptyEmoji}>{shown === "current" ? "🛵" : "🧾"}</AppText>
+          <AppText tone="muted">{shown === "current" ? "مفيش طلبات شغالة دلوقتي" : "لسه معملتش أي طلب"}</AppText>
           <Button kind="secondary" label="اطلب دلوقتي" onPress={() => router.navigate("/")} />
         </View>
       }
-      renderItem={({ item }) => {
-        const ended = item.status === "cancelled" || item.status === "returned";
-        return (
-          <Pressable
-            accessibilityRole="link"
-            onPress={() => router.push({ pathname: "/order/[id]", params: { id: item._id } })}
-            style={({ pressed }) => [styles.card, pressed && styles.pressed]}>
-            <View style={styles.row}>
-              <AppText variant="subtitle">{item.shopName}</AppText>
-              <StatusPill status={item.status} />
-            </View>
-            <AppText variant="caption" tone="muted" numberOfLines={1}>
-              {item.items.map((i) => `${i.quantity}× ${i.name}`).join("، ")}
-            </AppText>
-            <View style={styles.row}>
-              <AppText variant="caption" tone="muted">
-                {orderCode(item._id)} · {dateFormat.format(item._creationTime)}
-              </AppText>
-              <View style={styles.totalRow}>
-                <AppText variant="subtitle" tone={ended ? "muted" : "primary"} style={ended && styles.struck}>
-                  {formatPrice(item.total)}
-                </AppText>
-                <Ionicons name="chevron-back" size={16} color={colors.faint} />
-              </View>
-            </View>
-          </Pressable>
-        );
-      }}
+      renderItem={({ item }) =>
+        isActive(item.status) ? <ActiveCard order={item} status={item.status} /> : <PastCard order={item} />
+      }
     />
+  );
+}
+
+function ActiveCard({ order, status }: { order: Order; status: ActiveStatus }) {
+  return (
+    <Pressable
+      accessibilityRole="link"
+      onPress={() => openOrder(order)}
+      style={({ pressed }) => [styles.card, styles.activeCard, pressed && styles.pressed]}>
+      <View style={styles.row}>
+        <ShopPhoto shopId={order.shopId} size={44} />
+        <View style={styles.grow}>
+          <AppText variant="subtitle" numberOfLines={1}>
+            {order.shopName}
+          </AppText>
+          <AppText variant="caption" style={{ color: statusLook[status].color }}>
+            {statusLook[status].short}
+          </AppText>
+        </View>
+        <AppText variant="subtitle">{formatPrice(order.total)}</AppText>
+      </View>
+      <ProgressBar value={orderProgress(status)} />
+      <Button label="تتبع الطلب" style={styles.smallButton} onPress={() => openOrder(order)} />
+    </Pressable>
+  );
+}
+
+function PastCard({ order }: { order: Order }) {
+  const { orderAgain, pendingId } = useOrderAgain();
+  const ended = order.status === "cancelled" || order.status === "returned";
+  return (
+    <Pressable
+      accessibilityRole="link"
+      onPress={() => openOrder(order)}
+      style={({ pressed }) => [styles.card, pressed && styles.pressed]}>
+      <View style={styles.row}>
+        <ShopPhoto shopId={order.shopId} size={44} faded={ended} />
+        <View style={styles.grow}>
+          <AppText variant="subtitle" tone={ended ? "muted" : "ink"} numberOfLines={1}>
+            {order.shopName}
+          </AppText>
+          <AppText variant="caption" tone="muted" numberOfLines={1}>
+            {itemsSummary(order)} · {dateFormat.format(order._creationTime)}
+          </AppText>
+        </View>
+        {ended ? (
+          <Pill label={statusLook[order.status].short} tone="muted" />
+        ) : (
+          <AppText variant="subtitle">{formatPrice(order.total)}</AppText>
+        )}
+      </View>
+      <View style={styles.row}>
+        <Button
+          kind="secondary"
+          label="اطلب تاني"
+          loading={pendingId === order._id}
+          style={[styles.smallButton, styles.grow]}
+          onPress={() => void orderAgain(order._id)}
+        />
+        <View style={[styles.grow, styles.rating]}>
+          {order.status === "delivered" ? (
+            <>
+              <StarRating orderId={order._id} rating={order.rating} size={20} />
+              {order.rating === undefined ? (
+                <AppText variant="caption" tone="muted" style={styles.rateHint}>
+                  قيّم الطلب
+                </AppText>
+              ) : null}
+            </>
+          ) : null}
+        </View>
+      </View>
+    </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
   loading: { marginTop: space.xxl },
-  list: { padding: space.lg, gap: space.md },
-  empty: { alignItems: "center", gap: space.sm, paddingVertical: space.xxl },
-  emptyEmoji: { fontSize: 48, lineHeight: 64 },
-  card: {
-    gap: space.xs,
-    padding: space.lg,
-    ...card,
+  list: { padding: space.lg, gap: space.md, flexGrow: 1 },
+  segments: {
+    flexDirection: "row",
+    padding: space.xs,
+    borderRadius: radius.pill,
+    backgroundColor: colors.border,
   },
+  segment: { flex: 1, minHeight: 40, alignItems: "center", justifyContent: "center", borderRadius: radius.pill },
+  segmentOn: { backgroundColor: colors.surface, boxShadow: "0 2px 6px rgba(60, 30, 10, 0.08)" },
+  segmentLabel: { fontFamily: fonts.bold },
+  empty: { flex: 1, alignItems: "center", justifyContent: "center", gap: space.sm, padding: space.xl },
+  emptyEmoji: { fontSize: 48, lineHeight: 64 },
+  card: { gap: space.md, padding: space.lg, ...card },
+  activeCard: { borderColor: colors.primary, borderWidth: 1.5 },
   pressed: { opacity: 0.85 },
-  totalRow: { flexDirection: "row", alignItems: "center", gap: space.xs },
-  struck: { textDecorationLine: "line-through" },
-  row: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: space.sm },
+  row: { flexDirection: "row", alignItems: "center", gap: space.md },
+  grow: { flex: 1 },
+  smallButton: { minHeight: 44 },
+  rating: { alignItems: "center" },
+  rateHint: { fontSize: 11, lineHeight: 16 },
 });

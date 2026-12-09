@@ -1,8 +1,11 @@
+import { useQuery } from "convex/react";
 import { StyleSheet, View } from "react-native";
-import type { Doc } from "@/convex/_generated/dataModel";
+import { api } from "@/convex/_generated/api";
+import type { Doc, Id } from "@/convex/_generated/dataModel";
 import { statusLabels, type OrderStatus } from "@/convex/lib/orderStatus";
 import { colors, fonts, radius, space } from "@/theme";
 import { AppText } from "./app-text";
+import { PhotoBox } from "./photo-box";
 import { Pill, type PillTone } from "./pill";
 
 const pillTone = {
@@ -68,6 +71,20 @@ export function OrderSteps({ status }: { status: ActiveStatus }) {
         );
       })}
     </View>
+  );
+}
+
+/** The shop's photo for an order card; every caller shares one subscription to the shop list. */
+export function ShopPhoto({ shopId, size, faded = false }: { shopId: Id<"shops">; size: number; faded?: boolean }) {
+  const shop = useQuery(api.catalog.shops, {})?.find((s) => s._id === shopId);
+  return (
+    <PhotoBox
+      imageUrl={shop?.imageUrl}
+      emoji={shop?.emoji ?? "🛍️"}
+      tint={shop?.tint ?? colors.primarySoft}
+      size={size}
+      style={faded && styles.faded}
+    />
   );
 }
 
@@ -151,6 +168,7 @@ const styles = StyleSheet.create({
   stepIconDone: { backgroundColor: colors.primary },
   stepEmoji: { fontSize: 16, lineHeight: 24 },
   stepLabelDone: { fontFamily: fonts.bold },
+  faded: { opacity: 0.5 },
   bar: { height: 6, borderRadius: radius.pill, overflow: "hidden" },
   barFill: { height: "100%", borderRadius: radius.pill, backgroundColor: colors.primary },
   timeline: { gap: 0 },
