@@ -12,9 +12,7 @@ import { Sheet } from "@/components/sheet";
 import { Counter } from "@/components/counter";
 import { todayHoursLabel } from "@/components/shop-status";
 import { Unavailable } from "@/components/unavailable";
-import { useCart } from "@/lib/cart";
-import { confirm } from "@/lib/confirm";
-import { haptics } from "@/lib/haptics";
+import { addToCart } from "@/lib/cart";
 import { useNow } from "@/lib/use-now";
 import { colors, formatPrice, radius, space } from "@/theme";
 
@@ -65,19 +63,9 @@ export default function Product() {
     });
   }
 
-  async function addToCart() {
+  async function add() {
     if (priced.kind !== "ok") return;
-    const cart = useCart.getState();
-    if (cart.shop && cart.shop.id !== shop._id) {
-      const replace = await confirm({
-        title: "تبدأ سلة جديدة؟",
-        message: `السلة فيها طلب من ${cart.shop.name}. الطلب الواحد بيكون من محل واحد، فلو كملت السلة هتتفضى.`,
-        confirmLabel: "ابدأ سلة جديدة",
-      });
-      if (!replace) return;
-    }
-    haptics.tap();
-    cart.add(
+    const added = await addToCart(
       { id: shop._id, name: shop.name },
       {
         productId: product._id,
@@ -89,7 +77,9 @@ export default function Product() {
         quantity,
       },
     );
-    router.dismissTo({ pathname: "/shop/[id]", params: { id: shop._id } });
+    if (!added) return;
+    if (router.canGoBack()) router.back();
+    else router.replace({ pathname: "/shop/[id]", params: { id: shop._id } });
   }
 
   return (
@@ -106,7 +96,7 @@ export default function Product() {
                   ? `${narrow ? "أضف" : "أضف للسلة"} · ${formatPrice(priced.unitPrice * quantity)}`
                   : "اختار المطلوب"
               }
-              onPress={addToCart}
+              onPress={add}
             />
           </View>
         ) : (

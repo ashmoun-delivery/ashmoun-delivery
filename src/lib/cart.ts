@@ -6,6 +6,8 @@ import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import { isOpenAt } from "@/convex/lib/hours";
 import { MAX_QUANTITY } from "@/convex/lib/pricing";
+import { confirm } from "@/lib/confirm";
+import { haptics } from "@/lib/haptics";
 
 export type CartSelection = { groupKey: string; optionKeys: string[] };
 
@@ -20,7 +22,7 @@ export type CartLine = {
   quantity: number;
 };
 
-type CartShop = { id: Id<"shops">; name: string };
+export type CartShop = { id: Id<"shops">; name: string };
 
 type CartState = {
   shop: CartShop | null;
@@ -99,4 +101,25 @@ export function cartProblem(quote: ReturnType<typeof useCartQuote>, now: number)
   if (quote.paused) return "المحل واقف استقبال طلبات مؤقتاً، جرب كمان شوية";
   if (!isOpenAt(quote.hours, now)) return "المحل مقفول دلوقتي، تقدر تطلب لما يفتح";
   return null;
+}
+
+// A cart holds one shop; adding from another shop asks first. Resolves false when the customer keeps the old cart.
+export async function addToCart(shop: CartShop, line: Omit<CartLine, "key">) {
+  const current = useCart.getState().shop;
+  if (current && current.id !== shop.id) {
+    const replace = await confirm({
+      title: "تبدأ سلة جديدة؟",
+      message: `السلة فيها طلب من ${current.name}. الطلب الواحد بيكون من محل واحد، فلو كملت السلة هتتفضى.`,
+      confirmLabel: "ابدأ سلة جديدة",
+    });
+    if (!replace) return false;
+  }
+  haptics.tap();
+  useCart.getState().add(shop, line);
+  return true;
+}
+
+// The cart line of a dish added without options, which the menu's counter edits in place.
+export function usePlainLine(productId: Id<"products">) {
+  return useCart((s) => s.lines.find((l) => l.productId === productId && l.selections.length === 0));
 }
