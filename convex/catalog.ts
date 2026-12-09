@@ -70,15 +70,7 @@ export const product = query({
   },
 });
 
-// Every dish with its shop, for Search to match on the client with the same normaliser as shops.
 export const dishes = query({
   args: {},
-  handler: async (ctx) => {
-    const [shops, products] = await Promise.all([ctx.db.query("shops").collect(), ctx.db.query("products").collect()]);
-    const shopsById = new Map(shops.map((shop) => [shop._id, shop]));
-    return products.flatMap((product) => {
-      const shop = shopsById.get(product.shopId);
-      return shop === undefined ? [] : [{ product, shop }];
-    });
-  },
+  handler: async (ctx) => await ctx.db.query("products").collect(),
 });

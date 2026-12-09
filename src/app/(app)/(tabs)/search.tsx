@@ -24,13 +24,13 @@ export default function Search() {
   const input = useRef<ComponentRef<typeof TextInput>>(null);
   const navigation = useNavigation();
   const { focus } = useLocalSearchParams<{ focus?: string }>();
+  const shops = useQuery(api.catalog.shops, {});
+  const dishes = useQuery(api.catalog.dishes);
 
-  // Home's search box opens this tab with a fresh `focus` value.
   useEffect(() => {
     if (focus) input.current?.focus();
   }, [focus]);
 
-  // Moving to another tab starts the next search fresh; opening a shop from the results keeps it.
   useEffect(
     () =>
       navigation.addListener("blur", () => {
@@ -45,16 +45,21 @@ export default function Search() {
       <View style={styles.searchRow}>
         <SearchBox ref={input} value={query} onChangeText={setQuery} placeholder="دور على أكلة أو محل" />
       </View>
-      {query.trim() !== "" ? <Results query={query} onClear={() => setQuery("")} /> : <CategoryGrid />}
+      {query.trim() !== "" ? <Results query={query} onClear={() => setQuery("")} shops={shops} dishes={dishes} /> : <CategoryGrid />}
       <CartBar />
     </View>
   );
 }
 
-function Results({ query, onClear }: { query: string; onClear: () => void }) {
+type ResultsProps = {
+  query: string;
+  onClear: () => void;
+  shops: Doc<"shops">[] | undefined;
+  dishes: Doc<"products">[] | undefined;
+};
+
+function Results({ query, onClear, shops, dishes }: ResultsProps) {
   const now = useNow();
-  const shops = useQuery(api.catalog.shops, {});
-  const dishes = useQuery(api.catalog.dishes);
 
   if (shops === undefined || dishes === undefined) {
     return (
@@ -72,9 +77,14 @@ function Results({ query, onClear }: { query: string; onClear: () => void }) {
     shops.filter((s) => shopMatches(s, query)),
     now,
   );
+  const shopsById = new Map(shops.map((shop) => [shop._id, shop]));
   const dishResults = dishes
-    .filter(({ product }) => shopMatches(product, query))
-    .sort((a, b) => Number(b.product.available) - Number(a.product.available))
+    .filter((product) => shopMatches(product, query))
+    .sort((a, b) => Number(b.available) - Number(a.available))
+    .flatMap((product) => {
+      const shop = shopsById.get(product.shopId);
+      return shop ? [{ product, shop }] : [];
+    })
     .slice(0, MAX_DISHES);
 
   if (shopResults.length === 0 && dishResults.length === 0) {
