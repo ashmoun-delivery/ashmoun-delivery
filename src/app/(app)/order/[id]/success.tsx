@@ -37,7 +37,7 @@ export default function OrderSuccess() {
             هتدفع كاش عند الاستلام
           </AppText>
           <AppText variant="caption" tone="muted">
-            التوصيل إلى {order.address.label} · {order.address.zoneName}
+            التوصيل إلى {order.address.label} · {order.address.street}
           </AppText>
         </View>
       ) : null}

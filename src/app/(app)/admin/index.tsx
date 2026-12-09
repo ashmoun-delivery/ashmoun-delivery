@@ -30,7 +30,7 @@ export default function AdminOrders() {
         </View>
         <View style={styles.links}>
           <AdminLink label="🛵 المندوبين" onPress={() => router.push("/admin/drivers")} />
-          <AdminLink label="📍 المناطق" onPress={() => router.push("/admin/zones")} />
+          <AdminLink label="📍 إعدادات التوصيل" onPress={() => router.push("/admin/delivery")} />
           <AdminLink label="🏪 المحلات" onPress={() => router.push("/admin/shops")} />
         </View>
       </View>
@@ -53,7 +53,7 @@ export default function AdminOrders() {
                 <StatusPill status={order.status} />
               </View>
               <AppText variant="caption" tone="muted">
-                {order.customerName} · {order.address.zoneName} · {timeFormat.format(order._creationTime)}
+                {order.customerName} · {order.address.label} · {timeFormat.format(order._creationTime)}
               </AppText>
               <AppText variant="subtitle" tone="primary">
                 {formatPrice(order.total)}
