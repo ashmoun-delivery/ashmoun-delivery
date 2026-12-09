@@ -55,14 +55,15 @@ function Step({ icon, label, disabled, tone, onPress }: StepProps) {
       accessibilityLabel={label}
       accessibilityState={{ disabled }}
       disabled={disabled}
-      hitSlop={4}
       onPress={onPress}
-      style={({ pressed }) => [styles.step, styles[tone], disabled && styles.disabled, pressed && styles.pressed]}>
-      <Ionicons
-        name={icon}
-        size={20}
-        color={tone === "filled" ? colors.onPrimary : tone === "danger" ? colors.danger : colors.primary}
-      />
+      style={({ pressed }) => [styles.target, disabled && styles.disabled, pressed && styles.pressed]}>
+      <View style={[styles.circle, styles[tone]]}>
+        <Ionicons
+          name={icon}
+          size={20}
+          color={tone === "filled" ? colors.onPrimary : tone === "danger" ? colors.danger : colors.primary}
+        />
+      </View>
     </Pressable>
   );
 }
@@ -71,13 +72,13 @@ const styles = StyleSheet.create({
   counter: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 6,
-    padding: 4,
+    gap: 2,
     borderRadius: radius.pill,
     backgroundColor: colors.primarySoft,
   },
   value: { minWidth: 24, textAlign: "center", fontFamily: fonts.bold },
-  step: { width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center" },
+  target: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
+  circle: { width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center" },
   plain: { backgroundColor: colors.surface },
   filled: { backgroundColor: colors.primary },
   danger: { backgroundColor: colors.surface },
