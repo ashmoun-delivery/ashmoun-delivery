@@ -18,7 +18,11 @@ export default function Profile() {
   const signOut = useSignOut();
 
   async function onSignOut() {
-    await signOut();
+    try {
+      await signOut();
+    } catch {
+      return showToast({ message: "مقدرناش نخرجك، جرب تاني", icon: "⚠️", tone: "error" });
+    }
     useCart.getState().clear();
     showToast({ message: "خرجت من حسابك", icon: "👋" });
   }
