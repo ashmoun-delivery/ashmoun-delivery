@@ -96,6 +96,7 @@ export function cartCount(lines: CartLine[]) {
 export function cartProblem(quote: ReturnType<typeof useCartQuote>, now: number) {
   if (quote === undefined) return null;
   if (quote.kind === "invalid") return quote.message;
+  if (quote.deliveryPaused) return "التوصيل واقف دلوقتي، جرب كمان شوية";
   if (quote.paused) return "المحل واقف استقبال طلبات مؤقتاً، جرب كمان شوية";
   if (!isOpenAt(quote.hours, now)) return "المحل مقفول دلوقتي، تقدر تطلب لما يفتح";
   return null;

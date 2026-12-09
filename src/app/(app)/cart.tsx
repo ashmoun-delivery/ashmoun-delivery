@@ -1,8 +1,6 @@
-import { useQuery } from "convex/react";
 import { router, Stack } from "expo-router";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { api } from "@/convex/_generated/api";
 import { AppText } from "@/components/app-text";
 import { Button } from "@/components/button";
 import { PhotoBox } from "@/components/photo-box";
@@ -15,9 +13,7 @@ import { card, colors, formatPrice, radius, space } from "@/theme";
 
 export default function Cart() {
   const { shop, lines, setQuantity } = useCart();
-  const addresses = useQuery(api.addresses.mine);
   const quote = useCartQuote();
-  const address = addresses?.find((a) => a.isDefault && a.zoneActive) ?? addresses?.find((a) => a.zoneActive);
   const priced = quote?.kind === "ok" ? quote : undefined;
   const belowMinimum = priced !== undefined && priced.subtotal < priced.minOrder;
   const problem = cartProblem(quote, useNow());
@@ -60,12 +56,7 @@ export default function Cart() {
             />
           </View>
         ))}
-        {address ? (
-          <AppText variant="caption" tone="mutedInk">
-            التوصيل إلى {address.label} · {address.zoneName}
-          </AppText>
-        ) : null}
-        <PriceSummary subtotal={priced?.subtotal} deliveryFee={address?.deliveryFee} />
+        <PriceSummary subtotal={priced?.subtotal} deliveryFee={priced?.deliveryFee} />
       </ScrollView>
       <View style={styles.footer}>
         {problem ? <AppText tone="danger">{problem}</AppText> : null}
@@ -82,7 +73,7 @@ export default function Cart() {
           </View>
         ) : null}
         <Button
-          label={priced && address ? `إتمام الطلب · ${formatPrice(priced.subtotal + address.deliveryFee)}` : "إتمام الطلب"}
+          label={priced ? `إتمام الطلب · ${formatPrice(priced.subtotal + priced.deliveryFee)}` : "إتمام الطلب"}
           disabled={!priced || belowMinimum || problem !== null}
           onPress={() => router.push("/checkout")}
         />
