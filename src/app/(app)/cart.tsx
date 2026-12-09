@@ -23,9 +23,10 @@ export default function Cart() {
   const menu = useQuery(api.catalog.shop, shop ? { shopId: shop.id } : "skip");
   const now = useNow();
   const [footerHeight, setFooterHeight] = useState(0);
-  useToastClearance(footerHeight);
+  const empty = !shop || lines.length === 0;
+  useToastClearance(empty ? 0 : footerHeight);
 
-  if (!shop || lines.length === 0) {
+  if (empty) {
     return (
       <View style={styles.empty}>
         <Stack.Screen options={{ title: "السلة" }} />
