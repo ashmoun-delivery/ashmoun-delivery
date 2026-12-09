@@ -125,7 +125,8 @@ export default function AdminOrder() {
     }
     try {
       await Share.share({ message });
-    } catch {
+    } catch (e) {
+      if (e instanceof Error && e.name === "AbortError") return;
       await openUrl(`https://wa.me/?text=${encodeURIComponent(message)}`, "مقدرناش نفتح واتساب");
     }
   }
