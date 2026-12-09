@@ -23,7 +23,7 @@ export function AddressLine() {
           onPress={() => router.push("/addresses")}
           style={styles.address}>
           <AppText variant="caption" tone="muted">
-            {address ? "التوصيل إلى" : "بنوصل فين؟"}
+            {address ? "التوصيل إلى" : "منطقة التوصيل"}
           </AppText>
           <View style={styles.line}>
             <Ionicons name="location" size={16} color={colors.primary} />
