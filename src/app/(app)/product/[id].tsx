@@ -14,6 +14,7 @@ import { todayHoursLabel } from "@/components/shop-status";
 import { Unavailable } from "@/components/unavailable";
 import { useCart } from "@/lib/cart";
 import { confirm } from "@/lib/confirm";
+import { haptics } from "@/lib/haptics";
 import { useNow } from "@/lib/use-now";
 import { colors, formatPrice, radius, space } from "@/theme";
 
@@ -75,6 +76,7 @@ export default function Product() {
       });
       if (!replace) return;
     }
+    haptics.tap();
     cart.add(
       { id: shop._id, name: shop.name },
       {

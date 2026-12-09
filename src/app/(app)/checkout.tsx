@@ -11,6 +11,7 @@ import { PriceSummary } from "@/components/price-summary";
 import { TextField } from "@/components/text-field";
 import { cartProblem, useCart, useCartQuote } from "@/lib/cart";
 import { errorMessage } from "@/lib/errors";
+import { haptics } from "@/lib/haptics";
 import { useNow } from "@/lib/use-now";
 import { colors, formatPrice, radius, space } from "@/theme";
 
@@ -42,6 +43,7 @@ export default function Checkout() {
         items: lines.map((l) => ({ productId: l.productId, quantity: l.quantity, selections: l.selections })),
       });
       setPlaced(true);
+      haptics.success();
       clear();
       router.dismissAll();
       router.push({ pathname: "/order/[id]/success", params: { id: orderId } });

@@ -1,5 +1,6 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { Pressable, StyleSheet, View } from "react-native";
+import { haptics } from "@/lib/haptics";
 import { colors, fonts, radius } from "@/theme";
 import { AppText } from "./app-text";
 
@@ -25,7 +26,16 @@ export function Counter({ value, max, onChange, removable = false }: Props) {
       <AppText variant="subtitle" style={styles.value}>
         {value}
       </AppText>
-      <Step icon="add" label="زود الكمية" disabled={value >= max} tone="filled" onPress={() => onChange(value + 1)} />
+      <Step
+        icon="add"
+        label="زود الكمية"
+        disabled={value >= max}
+        tone="filled"
+        onPress={() => {
+          haptics.tap();
+          onChange(value + 1);
+        }}
+      />
     </View>
   );
 }
