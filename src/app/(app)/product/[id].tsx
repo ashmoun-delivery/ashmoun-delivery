@@ -1,3 +1,4 @@
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { useQuery } from "convex/react";
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
@@ -8,6 +9,7 @@ import { MAX_QUANTITY, priceLine } from "@/convex/lib/pricing";
 import { AppText } from "@/components/app-text";
 import { Button } from "@/components/button";
 import { PhotoBox } from "@/components/photo-box";
+import { Pill } from "@/components/pill";
 import { Sheet } from "@/components/sheet";
 import { Counter } from "@/components/counter";
 import { todayHoursLabel } from "@/components/shop-status";
@@ -110,44 +112,66 @@ export default function Product() {
         )
       }>
       <View style={styles.header}>
-        <PhotoBox imageUrl={product.imageUrl} emoji={product.emoji} tint={shop.tint} size={96} />
-        <AppText variant="display">{product.name}</AppText>
+        <PhotoBox imageUrl={product.imageUrl} emoji={product.emoji} tint={shop.tint} emojiSize={72} style={styles.photo} />
+        <View style={styles.titleRow}>
+          <AppText variant="title" style={styles.name}>
+            {product.name}
+          </AppText>
+          <AppText variant="title" tone="primary">
+            {formatPrice(product.price)}
+          </AppText>
+        </View>
         {product.description ? <AppText tone="muted">{product.description}</AppText> : null}
-        <AppText variant="title" tone="primary">
-          {formatPrice(product.price)}
-        </AppText>
       </View>
 
-      {product.optionGroups.map((group) => (
-        <View key={group.key} style={styles.group}>
-          <View style={styles.groupHeader}>
-            <AppText variant="subtitle">{group.name}</AppText>
-            <AppText variant="caption" tone={group.min > 0 ? "primary" : "muted"}>
-              {groupHint(group)}
-            </AppText>
+      {product.optionGroups.map((group, index) => {
+        const picked = selections[index].optionKeys.length;
+        const single = group.max === 1;
+        return (
+          <View key={group.key} style={styles.group} role={single ? "radiogroup" : "group"} aria-label={group.name}>
+            <View style={styles.groupHeader}>
+              <AppText variant="subtitle">{group.name}</AppText>
+              {group.min === 0 ? (
+                <AppText variant="caption" tone="muted">
+                  {groupHint(group)}
+                </AppText>
+              ) : picked >= group.min ? (
+                <Pill label="✓ تم" tone="success" />
+              ) : (
+                <Pill label={groupHint(group)} tone="primary" />
+              )}
+            </View>
+            {group.options.map((option) => {
+              const isOn = (selected[group.key] ?? []).includes(option.key);
+              return (
+                <Pressable
+                  key={option.key}
+                  accessibilityRole={single ? "radio" : "checkbox"}
+                  accessibilityState={{ checked: isOn }}
+                  onPress={() => toggle(group, option.key)}
+                  style={({ pressed }) => [styles.option, isOn && styles.optionOn, pressed && styles.pressed]}>
+                  <View style={[styles.mark, single && styles.markRound, isOn && styles.markOn]}>
+                    {isOn ? (
+                      single ? (
+                        <View style={styles.dot} />
+                      ) : (
+                        <Ionicons name="checkmark" size={14} color={colors.onPrimary} />
+                      )
+                    ) : null}
+                  </View>
+                  <AppText style={styles.optionName}>{option.name}</AppText>
+                  {option.priceDelta !== 0 ? (
+                    <AppText variant="caption" tone="muted">
+                      {option.priceDelta > 0 ? "+" : ""}
+                      {formatPrice(option.priceDelta)}
+                    </AppText>
+                  ) : null}
+                </Pressable>
+              );
+            })}
           </View>
-          {group.options.map((option) => {
-            const isOn = (selected[group.key] ?? []).includes(option.key);
-            return (
-              <Pressable
-                key={option.key}
-                accessibilityRole={group.max === 1 ? "radio" : "checkbox"}
-                accessibilityState={{ checked: isOn }}
-                onPress={() => toggle(group, option.key)}
-                style={[styles.option, isOn && styles.optionOn]}>
-                <View style={[styles.mark, group.max === 1 && styles.markRound, isOn && styles.markOn]} />
-                <AppText style={styles.optionName}>{option.name}</AppText>
-                {option.priceDelta !== 0 ? (
-                  <AppText variant="caption" tone="muted">
-                    {option.priceDelta > 0 ? "+" : ""}
-                    {formatPrice(option.priceDelta)}
-                  </AppText>
-                ) : null}
-              </Pressable>
-            );
-          })}
-        </View>
-      ))}
+        );
+      })}
     </Sheet>
   );
 }
@@ -171,7 +195,11 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
     backgroundColor: colors.warningSoft,
   },
-  header: { gap: space.sm, alignItems: "flex-start" },
+  header: { gap: space.sm },
+  photo: { width: "100%", height: 180, borderRadius: radius.lg },
+  titleRow: { flexDirection: "row", alignItems: "center", gap: space.md },
+  name: { flex: 1 },
+  pressed: { opacity: 0.85 },
   group: { gap: space.sm },
   groupHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
   option: {
@@ -186,7 +214,16 @@ const styles = StyleSheet.create({
   },
   optionOn: { borderColor: colors.primary, backgroundColor: colors.primarySoft },
   optionName: { flex: 1 },
-  mark: { width: 20, height: 20, borderRadius: 6, borderWidth: 2, borderColor: colors.faint },
-  markRound: { borderRadius: 10 },
+  mark: {
+    width: 22,
+    height: 22,
+    borderRadius: 6,
+    borderWidth: 2,
+    borderColor: colors.faint,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  markRound: { borderRadius: 11 },
   markOn: { borderColor: colors.primary, backgroundColor: colors.primary },
+  dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.onPrimary },
 });

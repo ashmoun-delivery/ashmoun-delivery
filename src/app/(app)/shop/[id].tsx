@@ -64,8 +64,10 @@ function ShopMenu({ menu: { shop, sections }, focusDish }: { menu: Menu; focusDi
         stickyHeaderIndices={[1]}
         scrollEventThrottle={32}
         onScroll={(event) => {
-          const y = event.nativeEvent.contentOffset.y + tabsHeight.current + space.lg;
-          const current = sections.filter((s) => (sectionTops.current.get(s._id) ?? Infinity) <= y).at(-1);
+          const { contentOffset, layoutMeasurement, contentSize } = event.nativeEvent;
+          const atEnd = contentOffset.y + layoutMeasurement.height >= contentSize.height - space.sm;
+          const y = contentOffset.y + tabsHeight.current + space.lg;
+          const current = atEnd ? sections.at(-1) : sections.filter((s) => (sectionTops.current.get(s._id) ?? Infinity) <= y).at(-1);
           setActiveSection(current?._id ?? sections[0]?._id);
         }}>
         <View>
