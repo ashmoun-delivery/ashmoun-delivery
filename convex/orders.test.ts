@@ -39,7 +39,6 @@ async function setup() {
 type Caller = Awaited<ReturnType<typeof setup>>["asUser"];
 type PlaceArgs = Omit<FunctionArgs<typeof api.orders.place>, "expectedTotal">;
 
-// Places at the total the live quote shows, as checkout does.
 async function place(caller: Caller, args: PlaceArgs) {
   const quote = await caller.query(api.orders.quote, { shopId: args.shopId, items: args.items });
   const expectedTotal = quote.kind === "ok" ? quote.subtotal + quote.deliveryFee : 0;

@@ -28,7 +28,6 @@ export default function Checkout() {
   const addresses = useQuery(api.addresses.mine, isAuthenticated ? {} : "skip");
   const [placed, setPlaced] = useState(false);
 
-  // After a successful order the cart empties on the way to the success screen.
   if (!placed && (!shop || lines.length === 0)) return <Redirect href="/cart" />;
   if (isLoading) return <Loading />;
   if (!isAuthenticated) return <SignInStep />;
