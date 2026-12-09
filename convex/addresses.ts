@@ -1,92 +1,100 @@
 import { getAuthUserId } from "@convex-dev/auth/server";
-import { ConvexError, v } from "convex/values";
-import { mutation, query } from "./_generated/server";
-import { geoPoint } from "./schema";
+import { ConvexError, v, type ObjectType } from "convex/values";
+import type { Id } from "./_generated/dataModel";
+import { mutation, query, type QueryCtx } from "./_generated/server";
 import { requireUser } from "./lib/session";
+import { geoPoint } from "./schema";
 
+const MAX_ADDRESSES = 20;
+const MAX_STREET = 300;
+const MAX_LANDMARK = 150;
+
+const fields = {
+  label: v.string(),
+  street: v.string(),
+  landmark: v.string(),
+  location: v.optional(geoPoint),
+};
+
+function clean({ label, street, landmark, location }: ObjectType<typeof fields>) {
+  const description = street.trim();
+  if (description.length < 3) throw new ConvexError("اكتب وصف العنوان");
+  if (description.length > MAX_STREET) throw new ConvexError("وصف العنوان طويل، اختصره شوية");
+  if (landmark.trim().length > MAX_LANDMARK) throw new ConvexError("العلامة المميزة طويلة، اختصرها شوية");
+  return { label: label.trim().slice(0, 30) || "البيت", street: description, landmark: landmark.trim(), location };
+}
+
+async function ownAddress(ctx: QueryCtx, addressId: Id<"addresses">) {
+  const user = await requireUser(ctx);
+  const address = await ctx.db.get(addressId);
+  if (address === null || address.userId !== user._id) throw new ConvexError("العنوان غير موجود");
+  return address;
+}
+
+async function makeRoom(ctx: QueryCtx, userId: Id<"users">) {
+  const count = (await ctx.db.query("addresses").withIndex("by_user", (q) => q.eq("userId", userId)).collect()).length;
+  if (count >= MAX_ADDRESSES) throw new ConvexError("عندك عناوين كتير، امسح واحد الأول");
+}
+
+/** The signed-in customer's addresses, most recently picked first; the first one is the selected address. */
 export const mine = query({
   args: {},
   handler: async (ctx) => {
     const userId = await getAuthUserId(ctx);
     if (userId === null) return [];
-    const addresses = await ctx.db
+    return await ctx.db
       .query("addresses")
       .withIndex("by_user", (q) => q.eq("userId", userId))
-      .collect();
-    return await Promise.all(
-      addresses.map(async (address) => {
-        const zone = await ctx.db.get(address.zoneId);
-        return {
-          ...address,
-          zoneName: zone?.name ?? "",
-          deliveryFee: zone?.deliveryFee ?? 0,
-          zoneActive: zone?.active ?? false,
-        };
-      }),
-    );
+      .order("desc")
+      .take(MAX_ADDRESSES);
   },
 });
 
 export const create = mutation({
-  args: {
-    zoneId: v.id("zones"),
-    label: v.string(),
-    street: v.string(),
-    landmark: v.string(),
-    location: v.optional(geoPoint),
-  },
+  args: fields,
   handler: async (ctx, args) => {
     const user = await requireUser(ctx);
-    const zone = await ctx.db.get(args.zoneId);
-    if (zone === null || !zone.active) throw new ConvexError("المنطقة غير متاحة");
-    const street = args.street.trim();
-    if (street.length < 3) throw new ConvexError("اكتب العنوان بالتفصيل");
-    const existing = await ctx.db
-      .query("addresses")
-      .withIndex("by_user", (q) => q.eq("userId", user._id))
-      .first();
-    return await ctx.db.insert("addresses", {
-      userId: user._id,
-      zoneId: zone._id,
-      label: args.label.trim() || "البيت",
-      street,
-      landmark: args.landmark.trim(),
-      location: args.location,
-      isDefault: existing === null,
-    });
+    await makeRoom(ctx, user._id);
+    return await ctx.db.insert("addresses", { userId: user._id, ...clean(args), lastUsedAt: Date.now() });
+  },
+});
+
+export const update = mutation({
+  args: { addressId: v.id("addresses"), ...fields },
+  handler: async (ctx, { addressId, ...args }) => {
+    const address = await ownAddress(ctx, addressId);
+    const { location, ...rest } = clean(args);
+    // In a Convex patch an undefined value deletes the field, so keep a saved location unless a new one came.
+    await ctx.db.patch(address._id, location === undefined ? rest : { ...rest, location });
+  },
+});
+
+export const select = mutation({
+  args: { addressId: v.id("addresses") },
+  handler: async (ctx, { addressId }) => {
+    const address = await ownAddress(ctx, addressId);
+    await ctx.db.patch(address._id, { lastUsedAt: Date.now() });
   },
 });
 
 export const remove = mutation({
   args: { addressId: v.id("addresses") },
   handler: async (ctx, { addressId }) => {
-    const user = await requireUser(ctx);
-    const address = await ctx.db.get(addressId);
-    if (address === null || address.userId !== user._id) throw new ConvexError("العنوان غير موجود");
-    const others = (
-      await ctx.db
-        .query("addresses")
-        .withIndex("by_user", (q) => q.eq("userId", user._id))
-        .collect()
-    ).filter((a) => a._id !== address._id);
-    if (others.length === 0) throw new ConvexError("لازم يفضل عندك عنوان واحد على الأقل");
+    const address = await ownAddress(ctx, addressId);
     await ctx.db.delete(address._id);
-    if (address.isDefault) await ctx.db.patch(others[0]._id, { isDefault: true });
   },
 });
 
-export const setDefault = mutation({
-  args: { addressId: v.id("addresses") },
-  handler: async (ctx, { addressId }) => {
+/** Undoes a delete: the address comes back with its old last-used time, so the selection returns too. */
+export const restore = mutation({
+  args: { ...fields, lastUsedAt: v.number() },
+  handler: async (ctx, { lastUsedAt, ...args }) => {
     const user = await requireUser(ctx);
-    const address = await ctx.db.get(addressId);
-    if (address === null || address.userId !== user._id) throw new ConvexError("العنوان غير موجود");
-    const mine = await ctx.db
-      .query("addresses")
-      .withIndex("by_user", (q) => q.eq("userId", user._id))
-      .collect();
-    for (const a of mine) {
-      if (a.isDefault !== (a._id === address._id)) await ctx.db.patch(a._id, { isDefault: a._id === address._id });
-    }
+    await makeRoom(ctx, user._id);
+    return await ctx.db.insert("addresses", {
+      userId: user._id,
+      ...clean(args),
+      lastUsedAt: Math.min(lastUsedAt, Date.now()),
+    });
   },
 });

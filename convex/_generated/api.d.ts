@@ -14,7 +14,9 @@ import type * as adminCatalog from "../adminCatalog.js";
 import type * as auth from "../auth.js";
 import type * as catalog from "../catalog.js";
 import type * as crons from "../crons.js";
+import type * as delivery from "../delivery.js";
 import type * as http from "../http.js";
+import type * as lib_delivery from "../lib/delivery.js";
 import type * as lib_hours from "../lib/hours.js";
 import type * as lib_orderStatus from "../lib/orderStatus.js";
 import type * as lib_phone from "../lib/phone.js";
@@ -26,7 +28,6 @@ import type * as push from "../push.js";
 import type * as seed from "../seed.js";
 import type * as users from "../users.js";
 import type * as verificationCodes from "../verificationCodes.js";
-import type * as zones from "../zones.js";
 
 import type {
   ApiFromModules,
@@ -41,7 +42,9 @@ declare const fullApi: ApiFromModules<{
   auth: typeof auth;
   catalog: typeof catalog;
   crons: typeof crons;
+  delivery: typeof delivery;
   http: typeof http;
+  "lib/delivery": typeof lib_delivery;
   "lib/hours": typeof lib_hours;
   "lib/orderStatus": typeof lib_orderStatus;
   "lib/phone": typeof lib_phone;
@@ -53,7 +56,6 @@ declare const fullApi: ApiFromModules<{
   seed: typeof seed;
   users: typeof users;
   verificationCodes: typeof verificationCodes;
-  zones: typeof zones;
 }>;
 
 /**
