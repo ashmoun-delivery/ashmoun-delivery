@@ -17,12 +17,12 @@ export default function EditAddress() {
   const address = addresses?.find((a) => a._id === id);
 
   async function onDelete({ _id, _creationTime, userId, ...fields }: Doc<"addresses">) {
+    router.back();
     try {
       await remove({ addressId: _id });
     } catch (e) {
       return showToast({ message: errorMessage(e), icon: "⚠️", tone: "error" });
     }
-    router.back();
     showToast({
       message: `اتمسح عنوان "${fields.label}"`,
       icon: "🗑",
