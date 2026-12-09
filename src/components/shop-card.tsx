@@ -1,9 +1,9 @@
 import { router } from "expo-router";
 import { Pressable, StyleSheet, View } from "react-native";
 import type { Doc } from "@/convex/_generated/dataModel";
-import { colors, formatPrice, radius, space } from "@/theme";
+import { card, formatPrice, space } from "@/theme";
 import { AppText } from "./app-text";
-import { EmojiTile } from "./emoji-tile";
+import { PhotoBox } from "./photo-box";
 import { ShopStatusBadge, shopState } from "./shop-status";
 
 export function ShopCard({ shop, now }: { shop: Doc<"shops">; now: number }) {
@@ -14,7 +14,7 @@ export function ShopCard({ shop, now }: { shop: Doc<"shops">; now: number }) {
       onPress={() => router.push({ pathname: "/shop/[id]", params: { id: shop._id } })}
       style={styles.card}>
       <View style={state !== "open" && styles.dimmed}>
-        <EmojiTile emoji={shop.emoji} tint={shop.tint} size={64} />
+        <PhotoBox imageUrl={shop.imageUrl} emoji={shop.emoji} tint={shop.tint} size={64} />
       </View>
       <View style={styles.body}>
         <View style={styles.titleRow}>
@@ -40,10 +40,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     gap: space.md,
     padding: space.md,
-    backgroundColor: colors.surface,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.border,
+    ...card,
   },
   dimmed: { opacity: 0.45 },
   body: { flex: 1, gap: 2 },

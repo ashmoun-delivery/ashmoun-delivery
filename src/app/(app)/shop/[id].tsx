@@ -4,11 +4,11 @@ import { ActivityIndicator, Pressable, SectionList, StyleSheet, View } from "rea
 import { api } from "@/convex/_generated/api";
 import { AppText } from "@/components/app-text";
 import { CART_BAR_SPACE, CartBar } from "@/components/cart-bar";
-import { EmojiTile } from "@/components/emoji-tile";
+import { PhotoBox } from "@/components/photo-box";
 import { Unavailable } from "@/components/unavailable";
 import { ShopStatusBadge, shopState, todayHoursLabel } from "@/components/shop-status";
 import { useNow } from "@/lib/use-now";
-import { colors, formatPrice, radius, space } from "@/theme";
+import { card, colors, formatPrice, radius, space } from "@/theme";
 
 export default function Shop() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -31,7 +31,7 @@ export default function Shop() {
         stickySectionHeadersEnabled={false}
         ListHeaderComponent={
           <View style={[styles.hero, { backgroundColor: shop.tint }]}>
-            <EmojiTile emoji={shop.emoji} tint={colors.surface} size={72} />
+            <PhotoBox imageUrl={shop.imageUrl} emoji={shop.emoji} tint={colors.surface} size={72} />
             <AppText variant="display">{shop.name}</AppText>
             <AppText tone="muted">{shop.description}</AppText>
             <View style={styles.metaRow}>
@@ -83,7 +83,7 @@ export default function Shop() {
               )}
             </View>
             <View style={!item.available && styles.unavailable}>
-              <EmojiTile emoji={item.emoji} tint={shop.tint} size={72} />
+              <PhotoBox imageUrl={item.imageUrl} emoji={item.emoji} tint={shop.tint} size={72} />
             </View>
           </Pressable>
         )}
@@ -105,10 +105,7 @@ const styles = StyleSheet.create({
     marginHorizontal: space.lg,
     marginBottom: space.sm,
     padding: space.md,
-    backgroundColor: colors.surface,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.border,
+    ...card,
   },
   unavailable: { opacity: 0.45 },
   unavailablePill: {

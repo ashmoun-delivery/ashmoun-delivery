@@ -1,6 +1,7 @@
 import { useQuery } from "convex/react";
 import { Stack } from "expo-router";
 import { api } from "@/convex/_generated/api";
+import { sheetOptions } from "@/components/sheet";
 import { stackScreenOptions } from "@/theme";
 
 // Screens opened from a link still get the tabs underneath, so back always leads somewhere.
@@ -16,10 +17,7 @@ export default function AppLayout() {
       <Stack.Protected guard={me?.isAdmin ?? false}>
         <Stack.Screen name="admin" options={{ headerShown: false }} />
       </Stack.Protected>
-      <Stack.Screen
-        name="product/[id]"
-        options={{ presentation: "formSheet", sheetAllowedDetents: [0.9], sheetGrabberVisible: true, title: "" }}
-      />
+      <Stack.Screen name="product/[id]" options={sheetOptions} />
     </Stack>
   );
 }

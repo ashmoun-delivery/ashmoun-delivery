@@ -11,7 +11,7 @@ import { Button } from "@/components/button";
 import { ToggleRow } from "@/components/toggle-row";
 import { Unavailable } from "@/components/unavailable";
 import { errorMessage } from "@/lib/errors";
-import { colors, fonts, radius, space } from "@/theme";
+import { card, colors, fonts, radius, space } from "@/theme";
 
 export default function AdminShopMenu() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -98,10 +98,7 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     gap: space.sm,
     padding: space.md,
-    backgroundColor: colors.surface,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.border,
+    ...card,
   },
   off: { borderStyle: "dashed", backgroundColor: colors.background },
   row: { flexDirection: "row", alignItems: "center", gap: space.sm },

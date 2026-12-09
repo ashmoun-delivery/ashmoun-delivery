@@ -1,11 +1,14 @@
-import type { PropsWithChildren, ReactNode } from "react";
+import { useState, type PropsWithChildren, type ReactNode } from "react";
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { useToastClearance } from "@/lib/toast";
 import { colors, space } from "@/theme";
 
 type Props = PropsWithChildren<{ footer?: ReactNode }>;
 
 export function FormScreen({ children, footer }: Props) {
+  const [footerHeight, setFooterHeight] = useState(0);
+  useToastClearance(footer ? footerHeight + space.sm : 0);
   return (
     <SafeAreaView style={styles.safe} edges={["bottom"]}>
       <KeyboardAvoidingView style={styles.safe} behavior={Platform.OS === "ios" ? "padding" : undefined}>
@@ -16,7 +19,11 @@ export function FormScreen({ children, footer }: Props) {
           keyboardShouldPersistTaps="handled">
           {children}
         </ScrollView>
-        {footer ? <View style={styles.footer}>{footer}</View> : null}
+        {footer ? (
+          <View style={styles.footer} onLayout={(e) => setFooterHeight(e.nativeEvent.layout.height)}>
+            {footer}
+          </View>
+        ) : null}
       </KeyboardAvoidingView>
     </SafeAreaView>
   );

@@ -21,6 +21,9 @@ export const colors = {
   dangerInk: "#B02525",
   warningInk: "#8A5A12",
   mutedInk: "#5F564F",
+  scrim: "rgba(20, 14, 10, 0.5)",
+  toastError: "#7A1D1D",
+  toastAction: "#FFB79A",
 } as const;
 
 export const fonts = {
@@ -33,7 +36,17 @@ export const fonts = {
 
 export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 } as const;
 
-export const radius = { sm: 10, md: 16, lg: 24, pill: 999 } as const;
+export const TAB_BAR_HEIGHT = 60;
+
+export const radius = { sm: 10, md: 14, lg: 20, xl: 26, pill: 999 } as const;
+
+export const card = {
+  backgroundColor: colors.surface,
+  borderRadius: radius.lg,
+  borderWidth: 1,
+  borderColor: colors.border,
+  boxShadow: "0 4px 14px rgba(60, 30, 10, 0.06)",
+} as const;
 
 export function formatPrice(amount: number) {
   return `${Number.isInteger(amount) ? amount : amount.toFixed(2)}\u00A0ج.م`;

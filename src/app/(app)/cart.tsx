@@ -5,13 +5,13 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { api } from "@/convex/_generated/api";
 import { AppText } from "@/components/app-text";
 import { Button } from "@/components/button";
-import { EmojiTile } from "@/components/emoji-tile";
+import { PhotoBox } from "@/components/photo-box";
 import { PriceSummary } from "@/components/price-summary";
-import { StepButton } from "@/components/step-button";
+import { Counter } from "@/components/counter";
 import { MAX_QUANTITY } from "@/convex/lib/pricing";
 import { cartProblem, useCart, useCartQuote } from "@/lib/cart";
 import { useNow } from "@/lib/use-now";
-import { colors, formatPrice, radius, space } from "@/theme";
+import { card, colors, formatPrice, radius, space } from "@/theme";
 
 export default function Cart() {
   const { shop, lines, setQuantity } = useCart();
@@ -40,7 +40,7 @@ export default function Cart() {
       <ScrollView contentContainerStyle={styles.content}>
         {lines.map((line, index) => (
           <View key={line.key} style={styles.line}>
-            <EmojiTile emoji={line.emoji} tint={colors.primarySoft} size={52} />
+            <PhotoBox emoji={line.emoji} tint={colors.primarySoft} size={52} />
             <View style={styles.lineBody}>
               <AppText variant="subtitle">{line.name}</AppText>
               {line.optionsLabel ? (
@@ -52,20 +52,12 @@ export default function Cart() {
                 {formatPrice((priced?.unitPrices[index] ?? line.unitPrice) * line.quantity)}
               </AppText>
             </View>
-            <View style={styles.stepper}>
-              <StepButton
-                icon={line.quantity === 1 ? "trash-outline" : "remove"}
-                label={line.quantity === 1 ? "شيل من السلة" : "قلل الكمية"}
-                onPress={() => setQuantity(line.key, line.quantity - 1)}
-              />
-              <AppText variant="subtitle">{line.quantity}</AppText>
-              <StepButton
-                icon="add"
-                label="زود الكمية"
-                disabled={line.quantity >= MAX_QUANTITY}
-                onPress={() => setQuantity(line.key, line.quantity + 1)}
-              />
-            </View>
+            <Counter
+              value={line.quantity}
+              max={MAX_QUANTITY}
+              removable
+              onChange={(next) => setQuantity(line.key, next)}
+            />
           </View>
         ))}
         {address ? (
@@ -109,13 +101,9 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: space.md,
     padding: space.md,
-    backgroundColor: colors.surface,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.border,
+    ...card,
   },
   lineBody: { flex: 1, gap: 2 },
-  stepper: { flexDirection: "row", alignItems: "center", gap: space.sm },
   footer: { padding: space.lg, gap: space.sm, borderTopWidth: 1, borderTopColor: colors.border },
   minimum: {
     flexDirection: "row",

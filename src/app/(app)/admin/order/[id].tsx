@@ -15,7 +15,7 @@ import { Unavailable } from "@/components/unavailable";
 import { confirm } from "@/lib/confirm";
 import { errorMessage } from "@/lib/errors";
 import { orderCode } from "@/lib/order-code";
-import { colors, formatPrice, radius, space } from "@/theme";
+import { card, colors, formatPrice, radius, space } from "@/theme";
 
 const actionLabels: Record<OrderStatus, string> = {
   created: "",
@@ -235,10 +235,7 @@ const styles = StyleSheet.create({
   card: {
     gap: space.sm,
     padding: space.lg,
-    backgroundColor: colors.surface,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.border,
+    ...card,
   },
   note: { gap: space.xs, padding: space.lg, borderRadius: radius.md, backgroundColor: colors.warningSoft },
   row: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: space.sm },

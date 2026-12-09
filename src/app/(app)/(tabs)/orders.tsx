@@ -7,7 +7,7 @@ import { AppText } from "@/components/app-text";
 import { Button } from "@/components/button";
 import { StatusPill } from "@/components/order-status";
 import { orderCode } from "@/lib/order-code";
-import { colors, formatPrice, radius, space } from "@/theme";
+import { card, colors, formatPrice, space } from "@/theme";
 
 const dateFormat = new Intl.DateTimeFormat("ar-EG-u-nu-latn", {
   timeZone: "Africa/Cairo",
@@ -74,10 +74,7 @@ const styles = StyleSheet.create({
   card: {
     gap: space.xs,
     padding: space.lg,
-    backgroundColor: colors.surface,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.border,
+    ...card,
   },
   pressed: { opacity: 0.85 },
   totalRow: { flexDirection: "row", alignItems: "center", gap: space.xs },

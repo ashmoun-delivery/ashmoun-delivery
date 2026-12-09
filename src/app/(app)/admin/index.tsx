@@ -7,7 +7,7 @@ import { AdminGrid, adminPage } from "@/components/admin-grid";
 import { AppText } from "@/components/app-text";
 import { StatusPill } from "@/components/order-status";
 import { orderCode } from "@/lib/order-code";
-import { colors, formatPrice, radius, space } from "@/theme";
+import { card, colors, formatPrice, radius, space } from "@/theme";
 
 const timeFormat = new Intl.DateTimeFormat("ar-EG-u-nu-latn", {
   timeZone: "Africa/Cairo",
@@ -110,10 +110,7 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     gap: space.xs,
     padding: space.lg,
-    backgroundColor: colors.surface,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.border,
+    ...card,
   },
   row: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: space.sm },
 });
