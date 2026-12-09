@@ -18,9 +18,10 @@ import { errorMessage } from "@/lib/errors";
 import { useOrderAgain } from "@/lib/order-again";
 import { orderCode } from "@/lib/order-code";
 import { showToast } from "@/lib/toast";
-import { card, colors, fonts, formatPrice, radius, space, stackScreenOptions } from "@/theme";
+import { card, colors, fonts, formatPrice, radius, space } from "@/theme";
 
-const timeFormat = new Intl.DateTimeFormat("ar-EG-u-nu-latn", {
+const timeFormat = new Intl.DateTimeFormat("ar-EG", {
+  numberingSystem: "latn",
   timeZone: "Africa/Cairo",
   hour: "numeric",
   minute: "2-digit",
@@ -47,6 +48,25 @@ function heroNote(order: Doc<"orders">) {
   }
 }
 
+function paymentLine(order: Doc<"orders">) {
+  switch (order.status) {
+    case "created":
+    case "confirmed":
+      return { title: "كاش عند الاستلام", note: "بتدفع للمندوب لما الطلب يوصلك" };
+    case "with_driver":
+      return { title: `جهّز ${formatPrice(order.total)} كاش`, note: "بتدفع للمندوب لما الطلب يوصلك" };
+    case "delivered":
+      return { title: `دفعت ${formatPrice(order.total)} كاش`, note: null };
+    case "cancelled":
+    case "returned":
+      return null;
+    default: {
+      const _exhaustive: never = order.status;
+      return _exhaustive;
+    }
+  }
+}
+
 export default function OrderTracking() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { isLoading, isAuthenticated } = useConvexAuth();
@@ -64,6 +84,7 @@ export default function OrderTracking() {
   const look = statusLook[order.status];
   const driver = order.status === "with_driver" ? order.driver : undefined;
   const reordering = pendingId === order._id;
+  const payment = paymentLine(order);
 
   async function onCancel() {
     if (!order) return;
@@ -97,12 +118,14 @@ export default function OrderTracking() {
           title: `طلب ${orderCode(order._id)}`,
           headerStyle: { backgroundColor: look.color },
           headerTintColor: colors.onPrimary,
-          headerTitleStyle: { ...stackScreenOptions.headerTitleStyle, color: colors.onPrimary },
+          headerTitleStyle: { fontFamily: fonts.medium, fontSize: 15, color: "rgba(255, 255, 255, 0.85)" },
         }}
       />
       {focused ? <StatusBar style="light" /> : null}
       <View style={[styles.hero, { backgroundColor: look.color }]}>
-        <AppText style={styles.heroEmoji}>{look.emoji}</AppText>
+        <View style={styles.heroBadge}>
+          <AppText style={styles.heroEmoji}>{look.emoji}</AppText>
+        </View>
         <AppText variant="title" tone="onPrimary" accessibilityRole="header">
           {look.title}
         </AppText>
@@ -178,6 +201,9 @@ export default function OrderTracking() {
                   </AppText>
                 ) : null}
               </AppText>
+              <AppText variant="caption" tone="muted">
+                {formatPrice(item.unitPrice * item.quantity)}
+              </AppText>
             </View>
           ))}
           {order.note ? (
@@ -191,17 +217,19 @@ export default function OrderTracking() {
         </View>
 
         <View style={styles.card}>
-          <View style={styles.row}>
-            <AppText style={styles.infoEmoji}>💵</AppText>
-            <View style={styles.grow}>
-              <AppText variant="subtitle">
-                {order.status === "with_driver" ? `جهّز ${formatPrice(order.total)} كاش` : "كاش عند الاستلام"}
-              </AppText>
-              <AppText variant="caption" tone="muted">
-                بتدفع للمندوب لما الطلب يوصلك
-              </AppText>
+          {payment ? (
+            <View style={styles.row}>
+              <AppText style={styles.infoEmoji}>💵</AppText>
+              <View style={styles.grow}>
+                <AppText variant="subtitle">{payment.title}</AppText>
+                {payment.note ? (
+                  <AppText variant="caption" tone="muted">
+                    {payment.note}
+                  </AppText>
+                ) : null}
+              </View>
             </View>
-          </View>
+          ) : null}
           <View style={styles.row}>
             <AppText style={styles.infoEmoji}>📍</AppText>
             <View style={styles.grow}>
@@ -238,7 +266,15 @@ const styles = StyleSheet.create({
     borderBottomLeftRadius: radius.xl + 2,
     borderBottomRightRadius: radius.xl + 2,
   },
-  heroEmoji: { fontSize: 52, lineHeight: 72 },
+  heroBadge: {
+    width: 84,
+    height: 84,
+    borderRadius: 42,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "rgba(255, 255, 255, 0.85)",
+  },
+  heroEmoji: { fontSize: 44, lineHeight: 62 },
   heroNote: { opacity: 0.9, textAlign: "center" },
   body: { padding: space.lg, gap: space.md },
   card: { gap: space.sm, padding: space.lg, ...card },
