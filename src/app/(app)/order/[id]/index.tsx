@@ -12,7 +12,7 @@ import { Unavailable } from "@/components/unavailable";
 import { confirm } from "@/lib/confirm";
 import { errorMessage } from "@/lib/errors";
 import { orderCode } from "@/lib/order-code";
-import { colors, formatPrice, radius, space } from "@/theme";
+import { card, colors, formatPrice, space } from "@/theme";
 
 const statusHints: Record<OrderStatus, { text: string; color: string }> = {
   created: { text: "مستنيين المحل يأكد طلبك", color: colors.warningInk },
@@ -136,10 +136,7 @@ const styles = StyleSheet.create({
   card: {
     gap: space.sm,
     padding: space.lg,
-    backgroundColor: colors.surface,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.border,
+    ...card,
   },
   row: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: space.sm },
   itemBody: { flex: 1 },

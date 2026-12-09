@@ -1,5 +1,5 @@
 import { StyleSheet, View } from "react-native";
-import { colors, formatPrice, radius, space } from "@/theme";
+import { card, colors, formatPrice, space } from "@/theme";
 import { AppText } from "./app-text";
 
 export function PriceSummary({ subtotal, deliveryFee }: { subtotal: number | undefined; deliveryFee: number | undefined }) {
@@ -31,10 +31,7 @@ const styles = StyleSheet.create({
   card: {
     gap: space.sm,
     padding: space.lg,
-    backgroundColor: colors.surface,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.border,
+    ...card,
   },
   row: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
   divider: { height: 1, backgroundColor: colors.border },

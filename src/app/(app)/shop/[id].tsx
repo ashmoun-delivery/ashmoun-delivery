@@ -8,7 +8,7 @@ import { PhotoBox } from "@/components/photo-box";
 import { Unavailable } from "@/components/unavailable";
 import { ShopStatusBadge, shopState, todayHoursLabel } from "@/components/shop-status";
 import { useNow } from "@/lib/use-now";
-import { colors, formatPrice, radius, space } from "@/theme";
+import { card, colors, formatPrice, radius, space } from "@/theme";
 
 export default function Shop() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -105,10 +105,7 @@ const styles = StyleSheet.create({
     marginHorizontal: space.lg,
     marginBottom: space.sm,
     padding: space.md,
-    backgroundColor: colors.surface,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.border,
+    ...card,
   },
   unavailable: { opacity: 0.45 },
   unavailablePill: {

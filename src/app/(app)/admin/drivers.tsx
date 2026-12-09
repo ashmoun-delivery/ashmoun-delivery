@@ -9,7 +9,7 @@ import { Button } from "@/components/button";
 import { TextField } from "@/components/text-field";
 import { ToggleRow } from "@/components/toggle-row";
 import { errorMessage } from "@/lib/errors";
-import { colors, radius, space } from "@/theme";
+import { card, colors, space } from "@/theme";
 
 export default function Drivers() {
   const drivers = useQuery(api.admin.drivers);
@@ -80,10 +80,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: space.md,
     padding: space.lg,
-    backgroundColor: colors.surface,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.border,
+    ...card,
   },
   off: { borderStyle: "dashed", backgroundColor: colors.background },
   body: { flex: 1 },

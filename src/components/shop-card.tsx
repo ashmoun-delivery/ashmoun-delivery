@@ -1,7 +1,7 @@
 import { router } from "expo-router";
 import { Pressable, StyleSheet, View } from "react-native";
 import type { Doc } from "@/convex/_generated/dataModel";
-import { colors, formatPrice, radius, space } from "@/theme";
+import { card, formatPrice, space } from "@/theme";
 import { AppText } from "./app-text";
 import { PhotoBox } from "./photo-box";
 import { ShopStatusBadge, shopState } from "./shop-status";
@@ -40,10 +40,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     gap: space.md,
     padding: space.md,
-    backgroundColor: colors.surface,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.border,
+    ...card,
   },
   dimmed: { opacity: 0.45 },
   body: { flex: 1, gap: 2 },

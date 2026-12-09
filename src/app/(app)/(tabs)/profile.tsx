@@ -9,7 +9,7 @@ import { Button } from "@/components/button";
 import { confirm } from "@/lib/confirm";
 import { useSignOut } from "@/lib/push";
 import { errorMessage } from "@/lib/errors";
-import { colors, formatPrice, radius, space } from "@/theme";
+import { card, colors, formatPrice, radius, space } from "@/theme";
 
 export default function Profile() {
   const me = useQuery(api.users.me);
@@ -106,10 +106,7 @@ export default function Profile() {
 const styles = StyleSheet.create({
   screen: { padding: space.lg, gap: space.md },
   card: {
-    backgroundColor: colors.surface,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.border,
+    ...card,
     padding: space.lg,
     gap: space.xs,
   },

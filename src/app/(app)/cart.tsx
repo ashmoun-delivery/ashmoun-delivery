@@ -11,7 +11,7 @@ import { Counter } from "@/components/counter";
 import { MAX_QUANTITY } from "@/convex/lib/pricing";
 import { cartProblem, useCart, useCartQuote } from "@/lib/cart";
 import { useNow } from "@/lib/use-now";
-import { colors, formatPrice, radius, space } from "@/theme";
+import { card, colors, formatPrice, radius, space } from "@/theme";
 
 export default function Cart() {
   const { shop, lines, setQuantity } = useCart();
@@ -101,10 +101,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: space.md,
     padding: space.md,
-    backgroundColor: colors.surface,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.border,
+    ...card,
   },
   lineBody: { flex: 1, gap: 2 },
   footer: { padding: space.lg, gap: space.sm, borderTopWidth: 1, borderTopColor: colors.border },

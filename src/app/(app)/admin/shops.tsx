@@ -11,7 +11,7 @@ import { ToggleRow } from "@/components/toggle-row";
 import { ShopStatusBadge, shopState, todayHoursLabel } from "@/components/shop-status";
 import { errorMessage } from "@/lib/errors";
 import { useNow } from "@/lib/use-now";
-import { colors, radius, space } from "@/theme";
+import { card, colors, space } from "@/theme";
 
 export default function AdminShops() {
   const shops = useQuery(api.catalog.shops, {});
@@ -63,10 +63,7 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     gap: space.xs,
     padding: space.md,
-    backgroundColor: colors.surface,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.border,
+    ...card,
   },
   row: { flexDirection: "row", alignItems: "center", gap: space.md },
   body: { flex: 1 },

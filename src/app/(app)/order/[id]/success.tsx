@@ -7,7 +7,7 @@ import { AppText } from "@/components/app-text";
 import { Button } from "@/components/button";
 import { Unavailable } from "@/components/unavailable";
 import { orderCode } from "@/lib/order-code";
-import { colors, formatPrice, radius, space } from "@/theme";
+import { card, colors, formatPrice, space } from "@/theme";
 
 export default function OrderSuccess() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -80,10 +80,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: space.xs,
     padding: space.lg,
-    borderRadius: radius.md,
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
+    ...card,
   },
   actions: { alignSelf: "stretch", gap: space.sm },
 });
