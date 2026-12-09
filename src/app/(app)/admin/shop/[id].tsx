@@ -67,7 +67,8 @@ function ProductRow({ product, tint }: { product: Doc<"products">; tint: string 
     setUploading(true);
     try {
       const storageId = await uploadPhoto();
-      if (storageId !== null) await setProductPhoto({ productId: product._id, storageId });
+      const rejected = storageId === null ? null : await setProductPhoto({ productId: product._id, storageId });
+      if (rejected) setError(rejected);
     } catch (e) {
       setError(errorMessage(e, "الصورة ماترفعتش، جرب تاني"));
     } finally {

@@ -71,27 +71,31 @@ export const generatePhotoUploadUrl = mutation({
   },
 });
 
-// Checks the upload is a photo of a sane size and returns the public URL; a rejected upload is deleted.
-async function photoUrl(ctx: MutationCtx, storageId: Id<"_storage">) {
+type PhotoCheck = { kind: "ok"; url: string } | { kind: "rejected"; message: string };
+
+async function checkPhoto(ctx: MutationCtx, storageId: Id<"_storage">): Promise<PhotoCheck> {
   const file = await ctx.db.system.get(storageId);
   const url = await ctx.storage.getUrl(storageId);
-  if (file === null || url === null) throw new ConvexError("الصورة مش موجودة، جرب ترفعها تاني");
+  if (file === null || url === null) return { kind: "rejected", message: "الصورة مش موجودة، جرب ترفعها تاني" };
   if (!file.contentType?.startsWith("image/") || file.size > MAX_PHOTO_BYTES) {
     await ctx.storage.delete(storageId);
-    throw new ConvexError("لازم تكون صورة أصغر من 5 ميجا");
+    return { kind: "rejected", message: "لازم تكون صورة أصغر من 5 ميجا" };
   }
-  return url;
+  return { kind: "ok", url };
 }
 
+/** Both photo setters resolve to an error message for a rejected upload (which is deleted), or null. */
 export const setShopPhoto = mutation({
   args: { shopId: v.id("shops"), storageId: v.id("_storage") },
   handler: async (ctx, { shopId, storageId }) => {
     await requireAdmin(ctx);
     const shop = await ctx.db.get(shopId);
     if (shop === null) throw new ConvexError("المحل غير موجود");
-    const imageUrl = await photoUrl(ctx, storageId);
+    const photo = await checkPhoto(ctx, storageId);
+    if (photo.kind === "rejected") return photo.message;
     if (shop.imageId !== undefined && shop.imageId !== storageId) await ctx.storage.delete(shop.imageId);
-    await ctx.db.patch(shopId, { imageUrl, imageId: storageId });
+    await ctx.db.patch(shopId, { imageUrl: photo.url, imageId: storageId });
+    return null;
   },
 });
 
@@ -101,8 +105,10 @@ export const setProductPhoto = mutation({
     await requireAdmin(ctx);
     const product = await ctx.db.get(productId);
     if (product === null) throw new ConvexError("المنتج غير موجود");
-    const imageUrl = await photoUrl(ctx, storageId);
+    const photo = await checkPhoto(ctx, storageId);
+    if (photo.kind === "rejected") return photo.message;
     if (product.imageId !== undefined && product.imageId !== storageId) await ctx.storage.delete(product.imageId);
-    await ctx.db.patch(productId, { imageUrl, imageId: storageId });
+    await ctx.db.patch(productId, { imageUrl: photo.url, imageId: storageId });
+    return null;
   },
 });

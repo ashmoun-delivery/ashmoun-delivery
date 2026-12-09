@@ -29,7 +29,8 @@ export default function AdminShops() {
     setUploadingId(shopId);
     try {
       const storageId = await uploadPhoto();
-      if (storageId !== null) await setShopPhoto({ shopId, storageId });
+      const rejected = storageId === null ? null : await setShopPhoto({ shopId, storageId });
+      if (rejected) setError(rejected);
     } catch (e) {
       setError(errorMessage(e, "الصورة ماترفعتش، جرب تاني"));
     } finally {
