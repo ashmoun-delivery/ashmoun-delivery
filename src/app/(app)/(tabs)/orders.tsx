@@ -29,6 +29,7 @@ export default function Orders() {
   const { isLoading, isAuthenticated } = useConvexAuth();
   const orders = useQuery(api.orders.mine, isAuthenticated ? {} : "skip");
   const [segment, setSegment] = useState<Segment | null>(null);
+  const { orderAgain, pendingId } = useOrderAgain();
 
   if (!isLoading && !isAuthenticated) {
     return (
@@ -78,12 +79,16 @@ export default function Orders() {
       ListEmptyComponent={
         <View style={styles.empty}>
           <AppText style={styles.emptyEmoji}>{shown === "current" ? "🛵" : "🧾"}</AppText>
-          <AppText tone="muted">{shown === "current" ? "مفيش طلبات شغالة دلوقتي" : "لسه معملتش أي طلب"}</AppText>
+          <AppText tone="muted">{shown === "current" ? "مفيش طلبات شغالة دلوقتي" : "مفيش طلبات سابقة لسه"}</AppText>
           <Button kind="secondary" label="اطلب دلوقتي" onPress={() => router.navigate("/")} />
         </View>
       }
       renderItem={({ item }) =>
-        isActive(item.status) ? <ActiveCard order={item} status={item.status} /> : <PastCard order={item} />
+        isActive(item.status) ? (
+          <ActiveCard order={item} status={item.status} />
+        ) : (
+          <PastCard order={item} pendingId={pendingId} onOrderAgain={orderAgain} />
+        )
       }
     />
   );
@@ -113,8 +118,17 @@ function ActiveCard({ order, status }: { order: Order; status: ActiveStatus }) {
   );
 }
 
-function PastCard({ order }: { order: Order }) {
-  const { orderAgain, pendingId } = useOrderAgain();
+type OrderAgain = ReturnType<typeof useOrderAgain>;
+
+function PastCard({
+  order,
+  pendingId,
+  onOrderAgain,
+}: {
+  order: Order;
+  pendingId: OrderAgain["pendingId"];
+  onOrderAgain: OrderAgain["orderAgain"];
+}) {
   const ended = order.status === "cancelled" || order.status === "returned";
   return (
     <Pressable
@@ -142,8 +156,9 @@ function PastCard({ order }: { order: Order }) {
           kind="secondary"
           label="اطلب تاني"
           loading={pendingId === order._id}
+          disabled={pendingId !== null}
           style={[styles.smallButton, styles.grow]}
-          onPress={() => void orderAgain(order._id)}
+          onPress={() => void onOrderAgain(order._id)}
         />
         <View style={[styles.grow, styles.rating]}>
           {order.status === "delivered" ? (
