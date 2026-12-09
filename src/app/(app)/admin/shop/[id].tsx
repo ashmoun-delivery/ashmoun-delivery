@@ -1,16 +1,19 @@
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { useMutation, useQuery } from "convex/react";
 import { Stack, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
-import { ActivityIndicator, ScrollView, StyleSheet, TextInput, View } from "react-native";
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
 import { api } from "@/convex/_generated/api";
 import type { Doc } from "@/convex/_generated/dataModel";
 import { cleanNumber } from "@/lib/number-input";
 import { AdminGrid, adminPage } from "@/components/admin-grid";
 import { AppText } from "@/components/app-text";
 import { Button } from "@/components/button";
+import { PhotoBox } from "@/components/photo-box";
 import { ToggleRow } from "@/components/toggle-row";
 import { Unavailable } from "@/components/unavailable";
 import { errorMessage } from "@/lib/errors";
+import { usePhotoUpload } from "@/lib/upload-photo";
 import { card, colors, fonts, radius, space } from "@/theme";
 
 export default function AdminShopMenu() {
@@ -27,7 +30,7 @@ export default function AdminShopMenu() {
           <AppText variant="subtitle">{section.name}</AppText>
           <AdminGrid>
             {section.products.map((product) => (
-              <ProductRow key={`${product._id}-${product.price}`} product={product} />
+              <ProductRow key={`${product._id}-${product.price}`} product={product} tint={data.shop.tint} />
             ))}
           </AdminGrid>
         </View>
@@ -36,8 +39,11 @@ export default function AdminShopMenu() {
   );
 }
 
-function ProductRow({ product }: { product: Doc<"products"> }) {
+function ProductRow({ product, tint }: { product: Doc<"products">; tint: string }) {
   const updateProduct = useMutation(api.adminCatalog.updateProduct);
+  const setProductPhoto = useMutation(api.adminCatalog.setProductPhoto);
+  const uploadPhoto = usePhotoUpload();
+  const [uploading, setUploading] = useState(false);
   const [price, setPrice] = useState(String(product.price));
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -56,11 +62,39 @@ function ProductRow({ product }: { product: Doc<"products"> }) {
     }
   }
 
+  async function changePhoto() {
+    setError(null);
+    setUploading(true);
+    try {
+      const storageId = await uploadPhoto();
+      if (storageId !== null) await setProductPhoto({ productId: product._id, storageId });
+    } catch (e) {
+      setError(errorMessage(e, "الصورة ماترفعتش، جرب تاني"));
+    } finally {
+      setUploading(false);
+    }
+  }
+
   return (
     <View style={[styles.card, !product.available && styles.off]}>
       <View style={styles.row}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`غير صورة ${product.name}`}
+          disabled={uploading}
+          onPress={() => void changePhoto()}
+          style={({ pressed }) => pressed && styles.pressed}>
+          <PhotoBox imageUrl={product.imageUrl} emoji={product.emoji} tint={tint} size={52} />
+          <View style={styles.photoBadge}>
+            {uploading ? (
+              <ActivityIndicator size="small" color={colors.onPrimary} />
+            ) : (
+              <Ionicons name="camera" size={14} color={colors.onPrimary} />
+            )}
+          </View>
+        </Pressable>
         <AppText variant="subtitle" style={styles.name}>
-          {product.emoji} {product.name}
+          {product.name}
         </AppText>
         <ToggleRow
           label={product.available ? "متاح" : "غير متاح"}
@@ -103,6 +137,18 @@ const styles = StyleSheet.create({
   off: { borderStyle: "dashed", backgroundColor: colors.background },
   row: { flexDirection: "row", alignItems: "center", gap: space.sm },
   name: { flex: 1 },
+  pressed: { opacity: 0.7 },
+  photoBadge: {
+    position: "absolute",
+    bottom: -4,
+    end: -4,
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: colors.primary,
+  },
   input: {
     width: 90,
     minHeight: 44,

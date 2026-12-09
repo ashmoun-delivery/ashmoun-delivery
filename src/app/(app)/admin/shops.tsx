@@ -4,12 +4,15 @@ import { router } from "expo-router";
 import { useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { api } from "@/convex/_generated/api";
+import type { Id } from "@/convex/_generated/dataModel";
 import { AdminGrid, adminPage } from "@/components/admin-grid";
 import { AppText } from "@/components/app-text";
+import { Button } from "@/components/button";
 import { PhotoBox } from "@/components/photo-box";
 import { ToggleRow } from "@/components/toggle-row";
 import { ShopStatusBadge, shopState, todayHoursLabel } from "@/components/shop-status";
 import { errorMessage } from "@/lib/errors";
+import { usePhotoUpload } from "@/lib/upload-photo";
 import { useNow } from "@/lib/use-now";
 import { card, colors, space } from "@/theme";
 
@@ -17,7 +20,23 @@ export default function AdminShops() {
   const shops = useQuery(api.catalog.shops, {});
   const [error, setError] = useState<string | null>(null);
   const setPaused = useMutation(api.adminCatalog.setShopPaused);
+  const setShopPhoto = useMutation(api.adminCatalog.setShopPhoto);
+  const uploadPhoto = usePhotoUpload();
+  const [uploadingId, setUploadingId] = useState<Id<"shops"> | null>(null);
   const now = useNow();
+  async function changePhoto(shopId: Id<"shops">) {
+    setError(null);
+    setUploadingId(shopId);
+    try {
+      const storageId = await uploadPhoto();
+      if (storageId !== null) await setShopPhoto({ shopId, storageId });
+    } catch (e) {
+      setError(errorMessage(e, "الصورة ماترفعتش، جرب تاني"));
+    } finally {
+      setUploadingId(null);
+    }
+  }
+
   if (shops === undefined) return <ActivityIndicator style={styles.loading} color={colors.primary} />;
 
   return (
@@ -48,6 +67,13 @@ export default function AdminShops() {
                 setError(null);
                 void setPaused({ shopId: shop._id, paused }).catch((e) => setError(errorMessage(e)));
               }}
+            />
+            <Button
+              kind="secondary"
+              label={shop.imageUrl ? "غير صورة الغلاف" : "ضيف صورة غلاف"}
+              loading={uploadingId === shop._id}
+              disabled={uploadingId !== null}
+              onPress={() => void changePhoto(shop._id)}
             />
           </View>
         ))}
