@@ -5,6 +5,8 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { colors, radius, space } from "@/theme";
 
 const web = Platform.OS === "web";
+// iOS already pads a fitToContents sheet by the bottom inset.
+const ios = Platform.OS === "ios";
 
 /**
  * Stack.Screen options for a route that renders <Sheet>. Native platforms use a form sheet
@@ -43,7 +45,7 @@ export function Sheet({ children, footer }: Props) {
       <ScrollView style={{ flexGrow: 0, maxHeight: height * 0.7 }} contentContainerStyle={styles.content}>
         {children}
       </ScrollView>
-      <View style={[styles.footer, { paddingBottom: insets.bottom + space.md }]}>{footer}</View>
+      <View style={[styles.footer, { paddingBottom: (ios ? 0 : insets.bottom) + space.md }]}>{footer}</View>
     </View>
   );
 
