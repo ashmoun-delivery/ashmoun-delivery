@@ -88,6 +88,8 @@ export default defineSchema({
     minOrder: v.number(),
     prepMinutes: v.number(),
     rating: v.number(),
+    // Customer ratings so far; with none, `rating` is still the seeded starting value.
+    ratingCount: v.optional(v.number()),
   }).index("by_category", ["categoryId"]),
 
   menuSections: defineTable({
@@ -136,6 +138,7 @@ export default defineSchema({
         optionsLabel: v.string(),
         unitPrice: v.number(),
         quantity: v.number(),
+        selections: v.optional(v.array(cartSelection)),
       }),
     ),
     note: v.string(),
@@ -148,6 +151,7 @@ export default defineSchema({
       v.object({ status: orderStatus, at: v.number(), by: v.id("users") }),
     ),
     driver: v.optional(v.object({ name: v.string(), phone: v.string() })),
+    rating: v.optional(v.number()),
   })
     .index("by_user", ["userId"])
     .index("by_status", ["status"]),
