@@ -326,9 +326,11 @@ const drivers = [
 export const run = internalMutation({
   args: {},
   handler: async (ctx) => {
+    if ((await ctx.db.query("deliverySettings").first()) === null) {
+      await ctx.db.insert("deliverySettings", { fee: 10, paused: false });
+    }
     if ((await ctx.db.query("categories").first()) !== null) return "already seeded";
 
-    await ctx.db.insert("deliverySettings", { fee: 10, paused: false });
     const categoryIds = new Map<CategoryKey, Id<"categories">>();
     for (const [sortOrder, { key, ...category }] of categories.entries()) {
       categoryIds.set(key, await ctx.db.insert("categories", { ...category, sortOrder }));
