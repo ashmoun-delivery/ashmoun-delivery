@@ -3,7 +3,6 @@ import { query } from "./_generated/server";
 import { priceLine } from "./lib/pricing";
 import { requireUser } from "./lib/session";
 
-/** What a past order would put in the cart today: current prices, minus what can't be ordered. */
 export const lines = query({
   args: { orderId: v.id("orders") },
   handler: async (ctx, { orderId }) => {

@@ -12,7 +12,6 @@ import { colors } from "@/theme";
 const STARS = [1, 2, 3, 4, 5] as const;
 const GOLD = "#F2A20C";
 
-/** Five stars for a delivered order: tappable until rated, then they show the rating. */
 export function StarRating({ orderId, rating, size = 32 }: { orderId: Id<"orders">; rating?: number; size?: number }) {
   const rate = useMutation(api.ratings.rate);
   const [sending, setSending] = useState<number | null>(null);

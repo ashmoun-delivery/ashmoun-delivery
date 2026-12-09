@@ -38,7 +38,6 @@ export const statusLook = {
 
 const stepOf = { created: 1, confirmed: 2, with_driver: 3 } as const satisfies Record<ActiveStatus, number>;
 
-/** Share of the way to the door, for progress bars on active orders. */
 export function orderProgress(status: ActiveStatus) {
   return stepOf[status] / 4;
 }
@@ -74,7 +73,6 @@ export function OrderSteps({ status }: { status: ActiveStatus }) {
   );
 }
 
-/** The shop's photo for an order card; every caller shares one subscription to the shop list. */
 export function ShopPhoto({ shopId, size, faded = false }: { shopId: Id<"shops">; size: number; faded?: boolean }) {
   const shop = useQuery(api.catalog.shops, {})?.find((s) => s._id === shopId);
   return (

@@ -14,7 +14,6 @@ function leftOutNote(names: string[]) {
   return names.length === 1 ? ` · ${names[0]} مش متاح دلوقتي` : ` · ${names.join("، ")} مش متاحين دلوقتي`;
 }
 
-/** Puts what can still be ordered from a past order in the cart, then opens the cart. */
 export function useOrderAgain() {
   const convex = useConvex();
   const [pendingId, setPendingId] = useState<Id<"orders"> | null>(null);
