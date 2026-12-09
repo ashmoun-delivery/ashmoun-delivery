@@ -1,17 +1,18 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { useState } from "react";
+import { useState, type ComponentRef, type Ref } from "react";
 import { Platform, Pressable, StyleSheet, TextInput, View } from "react-native";
 import { colors, fonts, radius, space } from "@/theme";
 import { webNoOutline } from "./text-field";
 
-type Props = { value: string; onChangeText: (text: string) => void; placeholder: string };
+type Props = { value: string; onChangeText: (text: string) => void; placeholder: string; ref?: Ref<ComponentRef<typeof TextInput>> };
 
-export function SearchBox({ value, onChangeText, placeholder }: Props) {
+export function SearchBox({ value, onChangeText, placeholder, ref }: Props) {
   const [focused, setFocused] = useState(false);
   return (
     <View style={[styles.box, focused && styles.focused]}>
       <Ionicons name="search" size={18} color={colors.muted} />
       <TextInput
+        ref={ref}
         accessibilityLabel={placeholder}
         placeholder={placeholder}
         placeholderTextColor={colors.placeholder}

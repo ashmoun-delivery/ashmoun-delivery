@@ -23,11 +23,13 @@ export function ShopCard({ shop, now }: { shop: Doc<"shops">; now: number }) {
           emojiSize={56}
           style={[styles.cover, !open && styles.dimmed]}
         />
-        <View style={styles.time}>
-          <Ionicons name="time-outline" size={14} color={colors.ink} />
-          <AppText variant="caption" style={styles.timeText}>
-            {shop.prepMinutes} د
-          </AppText>
+        <View style={styles.overlay}>
+          <View style={styles.time}>
+            <Ionicons name="time-outline" size={14} color={colors.ink} />
+            <AppText variant="caption" style={styles.timeText}>
+              {shop.prepMinutes} د
+            </AppText>
+          </View>
         </View>
       </View>
       <View style={styles.body}>
@@ -59,10 +61,16 @@ const styles = StyleSheet.create({
     borderTopRightRadius: radius.lg - 1,
   },
   dimmed: { opacity: 0.45 },
-  time: {
+  // react-native-web turns start/end into physical left/right; a full-width row follows RTL on every platform.
+  overlay: {
     position: "absolute",
     bottom: space.sm,
-    end: space.sm,
+    left: space.sm,
+    right: space.sm,
+    flexDirection: "row",
+    justifyContent: "flex-end",
+  },
+  time: {
     flexDirection: "row",
     alignItems: "center",
     gap: 4,
