@@ -83,6 +83,7 @@ export default defineSchema({
     emoji: v.string(),
     tint: v.string(),
     imageUrl: v.optional(v.string()),
+    imageId: v.optional(v.id("_storage")),
     hours: weeklyHours,
     paused: v.boolean(),
     minOrder: v.number(),
@@ -104,6 +105,7 @@ export default defineSchema({
     price: v.number(),
     emoji: v.string(),
     imageUrl: v.optional(v.string()),
+    imageId: v.optional(v.id("_storage")),
     available: v.boolean(),
     optionGroups: v.array(optionGroup),
   })

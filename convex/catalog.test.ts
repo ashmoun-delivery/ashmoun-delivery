@@ -13,6 +13,7 @@ test("a signed-out caller reads the catalog but cannot reach admin functions", a
   expect((await t.query(api.catalog.shop, { shopId: shops[0]._id }))?.sections).not.toHaveLength(0);
   expect(await t.query(api.catalog.dishes, {})).not.toHaveLength(0);
   await expect(t.mutation(api.adminCatalog.setShopPaused, { shopId: shops[0]._id, paused: true })).rejects.toThrow("سجل الدخول");
+  await expect(t.mutation(api.adminCatalog.generatePhotoUploadUrl, {})).rejects.toThrow("سجل الدخول");
 });
 
 test("missing or malformed ids return null instead of throwing", async () => {
