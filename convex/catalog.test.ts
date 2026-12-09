@@ -4,11 +4,11 @@ import { api, internal } from "./_generated/api";
 import schema from "./schema";
 import { modules } from "./test.setup";
 
-test("catalog queries require sign-in", async () => {
+test("guests can browse the catalog without signing in", async () => {
   const t = convexTest(schema, modules);
   await t.mutation(internal.seed.run, {});
-  await expect(t.query(api.catalog.shops, {})).rejects.toThrow("سجل الدخول");
-  await expect(t.query(api.catalog.categories, {})).rejects.toThrow("سجل الدخول");
+  expect((await t.query(api.catalog.shops, {})).length).toBeGreaterThan(0);
+  expect((await t.query(api.catalog.categories, {})).length).toBeGreaterThan(0);
 });
 
 test("missing or malformed ids return null instead of throwing", async () => {
