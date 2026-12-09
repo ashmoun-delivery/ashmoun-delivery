@@ -12,6 +12,7 @@ import { TextField } from "@/components/text-field";
 import { cartProblem, useCart, useCartQuote } from "@/lib/cart";
 import { errorMessage } from "@/lib/errors";
 import { haptics } from "@/lib/haptics";
+import { showToast } from "@/lib/toast";
 import { useNow } from "@/lib/use-now";
 import { colors, formatPrice, radius, space } from "@/theme";
 
@@ -46,14 +47,15 @@ export default function Checkout() {
       haptics.success();
       clear();
       router.dismissAll();
-      router.push({ pathname: "/order/[id]/success", params: { id: orderId } });
+      router.push({ pathname: "/order/[id]", params: { id: orderId } });
+      showToast({ message: "طلبك وصل للمحل", icon: "🎉" });
     } catch (e) {
       setError(errorMessage(e));
       setPlacing(false);
     }
   }
 
-  // After a successful order the cart empties on the way to the success screen.
+  // After a successful order the cart empties on the way to tracking.
   if (!placed && (!shop || lines.length === 0)) return <Redirect href="/cart" />;
 
   return (
