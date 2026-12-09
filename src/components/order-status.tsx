@@ -96,7 +96,8 @@ export function ProgressBar({ value, track = colors.border }: { value: number; t
 
 const flow: OrderStatus[] = ["created", "confirmed", "with_driver", "delivered"];
 
-const timeFormat = new Intl.DateTimeFormat("ar-EG-u-nu-latn", {
+const timeFormat = new Intl.DateTimeFormat("ar-EG", {
+  numberingSystem: "latn",
   timeZone: "Africa/Cairo",
   hour: "numeric",
   minute: "2-digit",

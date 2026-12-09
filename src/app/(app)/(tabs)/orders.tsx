@@ -12,7 +12,12 @@ import { StarRating } from "@/components/star-rating";
 import { useOrderAgain } from "@/lib/order-again";
 import { card, colors, fonts, formatPrice, radius, space } from "@/theme";
 
-const dateFormat = new Intl.DateTimeFormat("ar-EG-u-nu-latn", { timeZone: "Africa/Cairo", day: "numeric", month: "long" });
+const dateFormat = new Intl.DateTimeFormat("ar-EG", {
+  numberingSystem: "latn",
+  timeZone: "Africa/Cairo",
+  day: "numeric",
+  month: "long",
+});
 
 type Order = Doc<"orders">;
 type Segment = "current" | "past";
@@ -141,9 +146,14 @@ function PastCard({
           <AppText variant="subtitle" tone={ended ? "muted" : "ink"} numberOfLines={1}>
             {order.shopName}
           </AppText>
-          <AppText variant="caption" tone="muted" numberOfLines={1}>
-            {itemsSummary(order)} · {dateFormat.format(order._creationTime)}
-          </AppText>
+          <View style={styles.metaRow}>
+            <AppText variant="caption" tone="muted" numberOfLines={1} style={styles.shrink}>
+              {itemsSummary(order)}
+            </AppText>
+            <AppText variant="caption" tone="muted">
+              · {dateFormat.format(order._creationTime)}
+            </AppText>
+          </View>
         </View>
         {ended ? (
           <Pill label={statusLook[order.status].short} tone="muted" />
@@ -161,18 +171,19 @@ function PastCard({
           onPress={() => void onOrderAgain(order._id)}
         />
         <View style={[styles.grow, styles.rating]}>
-          {order.status === "delivered" ? (
-            <>
-              <StarRating orderId={order._id} rating={order.rating} size={20} />
-              {order.rating === undefined ? (
-                <AppText variant="caption" tone="muted" style={styles.rateHint}>
-                  قيّم الطلب
-                </AppText>
-              ) : null}
-            </>
+          {order.status === "delivered" && order.rating !== undefined ? (
+            <StarRating orderId={order._id} rating={order.rating} size={18} />
           ) : null}
         </View>
       </View>
+      {order.status === "delivered" && order.rating === undefined ? (
+        <View style={styles.rateRow}>
+          <AppText variant="caption" tone="muted">
+            قيّم الطلب
+          </AppText>
+          <StarRating orderId={order._id} size={28} />
+        </View>
+      ) : null}
     </Pressable>
   );
 }
@@ -198,5 +209,7 @@ const styles = StyleSheet.create({
   grow: { flex: 1 },
   smallButton: { minHeight: 44 },
   rating: { alignItems: "center" },
-  rateHint: { fontSize: 11, lineHeight: 16 },
+  rateRow: { alignItems: "center", paddingTop: space.sm, borderTopWidth: 1, borderTopColor: colors.border },
+  metaRow: { flexDirection: "row", gap: space.xs },
+  shrink: { flexShrink: 1 },
 });
