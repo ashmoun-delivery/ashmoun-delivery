@@ -23,11 +23,11 @@ export default function TabsLayout() {
         sceneStyle: { backgroundColor: colors.background },
         tabBarActiveTintColor: colors.primary,
         tabBarInactiveTintColor: colors.muted,
-        tabBarLabelStyle: { fontFamily: fonts.semibold, fontSize: 12, lineHeight: 16 },
+        tabBarLabelStyle: { fontFamily: fonts.semibold, fontSize: 12, lineHeight: 20 },
         // Cairo's tall line box overflows the default tab bar height.
         tabBarStyle: {
           height: TAB_BAR_HEIGHT + insets.bottom,
-          paddingBottom: insets.bottom + 6,
+          paddingBottom: insets.bottom + 4,
           backgroundColor: colors.surface,
           borderTopColor: colors.border,
         },
