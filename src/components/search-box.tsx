@@ -1,6 +1,6 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useState } from "react";
-import { Platform, StyleSheet, TextInput, View } from "react-native";
+import { Platform, Pressable, StyleSheet, TextInput, View } from "react-native";
 import { colors, fonts, radius, space } from "@/theme";
 import { webNoOutline } from "./text-field";
 
@@ -23,6 +23,15 @@ export function SearchBox({ value, onChangeText, placeholder }: Props) {
         onBlur={() => setFocused(false)}
         style={[styles.input, webNoOutline]}
       />
+      {value !== "" && Platform.OS !== "ios" ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="امسح البحث"
+          onPress={() => onChangeText("")}
+          style={styles.clear}>
+          <Ionicons name="close-circle" size={20} color={colors.faint} />
+        </Pressable>
+      ) : null}
     </View>
   );
 }
@@ -40,6 +49,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: space.md,
   },
   focused: { borderColor: colors.primary },
+  clear: { width: 44, height: 44, marginEnd: -space.md, alignItems: "center", justifyContent: "center" },
   input: {
     flex: 1,
     minHeight: 46,

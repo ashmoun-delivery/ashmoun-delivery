@@ -4,6 +4,7 @@ import { useState } from "react";
 import { FlatList, Pressable, StyleSheet, View } from "react-native";
 import { api } from "@/convex/_generated/api";
 import { AppText } from "@/components/app-text";
+import { Button } from "@/components/button";
 import { SearchBox } from "@/components/search-box";
 import { ShopCard } from "@/components/shop-card";
 import { Skeleton } from "@/components/skeleton";
@@ -20,12 +21,12 @@ export default function Search() {
       <View style={styles.searchRow}>
         <SearchBox value={query} onChangeText={setQuery} placeholder="دور على مطعم أو محل" />
       </View>
-      {searching ? <ShopResults query={query} /> : <CategoryGrid />}
+      {searching ? <ShopResults query={query} onClear={() => setQuery("")} /> : <CategoryGrid />}
     </View>
   );
 }
 
-function ShopResults({ query }: { query: string }) {
+function ShopResults({ query, onClear }: { query: string; onClear: () => void }) {
   const now = useNow();
   const shops = useQuery(api.catalog.shops, {});
   const results = openFirst((shops ?? []).filter((s) => shopMatches(s, query)), now);
@@ -47,6 +48,7 @@ function ShopResults({ query }: { query: string }) {
           <View style={styles.empty}>
             <AppText style={styles.emptyEmoji}>🔍</AppText>
             <AppText tone="muted">مفيش محلات مطابقة</AppText>
+            <Button kind="secondary" label="امسح البحث" onPress={onClear} />
           </View>
         )
       }
