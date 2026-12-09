@@ -1,27 +1,21 @@
 import { StyleSheet, View } from "react-native";
 import type { Doc } from "@/convex/_generated/dataModel";
 import { statusLabels, type OrderStatus } from "@/convex/lib/orderStatus";
-import { colors, radius, space } from "@/theme";
+import { colors, space } from "@/theme";
 import { AppText } from "./app-text";
+import { Pill, type PillTone } from "./pill";
 
-const pill = {
-  created: { ink: colors.warningInk, background: colors.warningSoft },
-  confirmed: { ink: colors.primaryInk, background: colors.primarySoft },
-  with_driver: { ink: colors.primaryInk, background: colors.primarySoft },
-  delivered: { ink: colors.successInk, background: colors.successSoft },
-  returned: { ink: colors.dangerInk, background: colors.dangerSoft },
-  cancelled: { ink: colors.mutedInk, background: colors.border },
-} as const;
+const pillTone = {
+  created: "warning",
+  confirmed: "primary",
+  with_driver: "primary",
+  delivered: "success",
+  returned: "danger",
+  cancelled: "muted",
+} as const satisfies Record<OrderStatus, PillTone>;
 
 export function StatusPill({ status }: { status: OrderStatus }) {
-  const { ink, background } = pill[status];
-  return (
-    <View style={[styles.pill, { backgroundColor: background }]}>
-      <AppText variant="caption" style={{ color: ink }}>
-        {statusLabels[status]}
-      </AppText>
-    </View>
-  );
+  return <Pill label={statusLabels[status]} tone={pillTone[status]} />;
 }
 
 const flow: OrderStatus[] = ["created", "confirmed", "with_driver", "delivered"];
@@ -79,7 +73,6 @@ export function OrderTimeline({ order }: { order: Pick<Doc<"orders">, "status" |
 }
 
 const styles = StyleSheet.create({
-  pill: { paddingHorizontal: space.sm, paddingVertical: 2, borderRadius: radius.pill, alignSelf: "flex-start" },
   timeline: { gap: 0 },
   step: { flexDirection: "row", gap: space.md, minHeight: 56 },
   rail: { alignItems: "center", width: 20 },

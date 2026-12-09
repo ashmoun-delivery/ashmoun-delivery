@@ -9,7 +9,7 @@ import { MAX_QUANTITY, priceLine } from "@/convex/lib/pricing";
 import { AppText } from "@/components/app-text";
 import { Button } from "@/components/button";
 import { EmojiTile } from "@/components/emoji-tile";
-import { StepButton } from "@/components/step-button";
+import { Counter } from "@/components/counter";
 import { todayHoursLabel } from "@/components/shop-status";
 import { Unavailable } from "@/components/unavailable";
 import { useCart } from "@/lib/cart";
@@ -124,21 +124,7 @@ export default function Product() {
       </ScrollView>
       {shopOpen ? (
         <View style={[styles.footer, narrow && styles.footerNarrow]}>
-          <View style={[styles.stepper, narrow && styles.stepperNarrow]}>
-            <StepButton
-              icon="remove"
-              label="قلل الكمية"
-              disabled={quantity <= 1}
-              onPress={() => setQuantity((q) => Math.max(1, q - 1))}
-            />
-            <AppText variant="title">{quantity}</AppText>
-            <StepButton
-              icon="add"
-              label="زود الكمية"
-              disabled={quantity >= MAX_QUANTITY}
-              onPress={() => setQuantity((q) => Math.min(MAX_QUANTITY, q + 1))}
-            />
-          </View>
+          <Counter value={quantity} max={MAX_QUANTITY} onChange={setQuantity} />
           <Button
             style={styles.addButton}
             disabled={priced.kind !== "ok"}
@@ -186,7 +172,6 @@ const styles = StyleSheet.create({
   },
   addButton: { flex: 1 },
   footerNarrow: { gap: space.sm, paddingHorizontal: space.lg },
-  stepperNarrow: { gap: space.sm },
   closedNotice: {
     flex: 1,
     minHeight: 52,
@@ -214,5 +199,4 @@ const styles = StyleSheet.create({
   mark: { width: 20, height: 20, borderRadius: 6, borderWidth: 2, borderColor: colors.faint },
   markRound: { borderRadius: 10 },
   markOn: { borderColor: colors.primary, backgroundColor: colors.primary },
-  stepper: { flexDirection: "row", alignItems: "center", gap: space.lg },
 });

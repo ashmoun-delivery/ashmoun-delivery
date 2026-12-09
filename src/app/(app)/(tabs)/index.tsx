@@ -10,6 +10,7 @@ import { isShopOpen } from "@/convex/lib/hours";
 import { AppText } from "@/components/app-text";
 import { Button } from "@/components/button";
 import { CART_BAR_SPACE, CartBar } from "@/components/cart-bar";
+import { Chip } from "@/components/chip";
 import { ShopCard } from "@/components/shop-card";
 import { useNow } from "@/lib/use-now";
 import { colors, fonts, formatPrice, radius, space } from "@/theme";
@@ -130,20 +131,6 @@ function normalizeSearch(text: string) {
 // browser's two-tone focus ring; the pill shows focus instead.
 const webNoOutline: object = Platform.OS === "web" ? { outlineStyle: "none" } : {};
 
-function Chip({ label, selected, onPress }: { label: string; selected: boolean; onPress: () => void }) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      aria-selected={selected}
-      onPress={onPress}
-      style={[styles.chip, selected && styles.chipSelected]}>
-      <AppText variant="caption" tone={selected ? "onPrimary" : "ink"}>
-        {label}
-      </AppText>
-    </Pressable>
-  );
-}
-
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   list: { padding: space.lg, paddingBottom: CART_BAR_SPACE, gap: space.md },
@@ -173,16 +160,6 @@ const styles = StyleSheet.create({
   chips: { gap: space.sm },
   empty: { alignItems: "center", gap: space.sm, paddingVertical: space.xl },
   emptyEmoji: { fontSize: 40, lineHeight: 56 },
-  chip: {
-    minHeight: 44,
-    justifyContent: "center",
-    paddingHorizontal: space.lg,
-    borderRadius: radius.pill,
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  chipSelected: { backgroundColor: colors.primary, borderColor: colors.primary },
   addressPill: {
     marginTop: space.sm,
     minHeight: 40,

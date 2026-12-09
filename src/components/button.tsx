@@ -1,5 +1,5 @@
 import { ActivityIndicator, Pressable, StyleSheet, type PressableProps } from "react-native";
-import { colors, radius, space } from "@/theme";
+import { colors, fonts, radius, space } from "@/theme";
 import { AppText } from "./app-text";
 
 type Props = Omit<PressableProps, "children"> & {
@@ -25,7 +25,10 @@ export function Button({ label, kind = "primary", loading = false, disabled, sty
       {loading ? (
         <ActivityIndicator color={kind === "primary" ? colors.onPrimary : colors.primary} />
       ) : (
-        <AppText variant="subtitle" tone={kind === "primary" ? "onPrimary" : kind === "danger" ? "danger" : "primary"}>
+        <AppText
+          variant="subtitle"
+          tone={kind === "primary" ? "onPrimary" : kind === "danger" ? "dangerInk" : "primaryInk"}
+          style={styles.label}>
           {label}
         </AppText>
       )}
@@ -35,15 +38,16 @@ export function Button({ label, kind = "primary", loading = false, disabled, sty
 
 const styles = StyleSheet.create({
   base: {
-    minHeight: 52,
+    minHeight: 50,
     borderRadius: radius.md,
     alignItems: "center",
     justifyContent: "center",
     paddingHorizontal: space.xl,
   },
-  primary: { backgroundColor: colors.primary },
+  label: { fontFamily: fonts.bold },
+  primary: { backgroundColor: colors.primary, boxShadow: "0 6px 14px rgba(217, 72, 15, 0.22)" },
   secondary: { backgroundColor: colors.primarySoft },
   danger: { backgroundColor: colors.dangerSoft },
-  inactive: { opacity: 0.5 },
-  pressed: { opacity: 0.85, transform: [{ scale: 0.99 }] },
+  inactive: { opacity: 0.5, boxShadow: "none" },
+  pressed: { opacity: 0.85, transform: [{ scale: 0.98 }] },
 });

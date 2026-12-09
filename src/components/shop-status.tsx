@@ -1,8 +1,6 @@
-import { StyleSheet, View } from "react-native";
 import type { Doc } from "@/convex/_generated/dataModel";
 import { formatMinute, isOpenAt, todayRanges } from "@/convex/lib/hours";
-import { colors, radius, space } from "@/theme";
-import { AppText } from "./app-text";
+import { Pill } from "./pill";
 
 export function shopState(shop: Pick<Doc<"shops">, "hours" | "paused">, now: number) {
   if (shop.paused) return "paused" as const;
@@ -10,20 +8,13 @@ export function shopState(shop: Pick<Doc<"shops">, "hours" | "paused">, now: num
 }
 
 const badge = {
-  open: { label: "مفتوح", ink: colors.successInk, background: colors.successSoft },
-  closed: { label: "مقفول", ink: colors.dangerInk, background: colors.dangerSoft },
-  paused: { label: "واقف مؤقتاً", ink: colors.warningInk, background: colors.warningSoft },
+  open: { label: "مفتوح", tone: "success" },
+  closed: { label: "مقفول", tone: "danger" },
+  paused: { label: "واقف مؤقتاً", tone: "warning" },
 } as const;
 
 export function ShopStatusBadge({ state, onTint = false }: { state: ReturnType<typeof shopState>; onTint?: boolean }) {
-  const { label, ink, background } = badge[state];
-  return (
-    <View style={[styles.badge, { backgroundColor: onTint ? colors.surface : background }]}>
-      <AppText variant="caption" style={{ color: ink }}>
-        {label}
-      </AppText>
-    </View>
-  );
+  return <Pill {...badge[state]} onSurface={onTint} />;
 }
 
 export function todayHoursLabel(shop: Pick<Doc<"shops">, "hours">, now: number) {
@@ -32,7 +23,3 @@ export function todayHoursLabel(shop: Pick<Doc<"shops">, "hours">, now: number) 
   if (ranges.some((r) => r.open === r.close)) return "مفتوح 24 ساعة";
   return ranges.map((r) => `${formatMinute(r.open)} - ${formatMinute(r.close)}`).join("، ");
 }
-
-const styles = StyleSheet.create({
-  badge: { paddingHorizontal: space.sm, paddingVertical: 2, borderRadius: radius.pill, alignSelf: "flex-start" },
-});
