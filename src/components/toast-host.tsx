@@ -36,29 +36,30 @@ export function ToastHost() {
   return (
     <Overlay key={toast.id}>
       <View pointerEvents="box-none" style={[styles.layer, { bottom }]}>
-        <Animated.View
-          entering={FadeInDown.duration(180)}
-          accessibilityLiveRegion="polite"
-          aria-live="polite"
-          style={[styles.toast, toast.tone === "error" && styles.error]}>
-          {toast.icon ? <AppText style={styles.icon}>{toast.icon}</AppText> : null}
-          <AppText variant="caption" tone="onPrimary" style={styles.message}>
-            {toast.message}
-          </AppText>
-          {toast.action ? (
-            <Pressable
-              accessibilityRole="button"
-              hitSlop={8}
-              onPress={() => {
-                toast.action?.onPress();
-                hideToast(toast.id);
-              }}
-              style={styles.action}>
-              <AppText variant="caption" style={styles.actionLabel}>
-                {toast.action.label}
-              </AppText>
-            </Pressable>
-          ) : null}
+        <Animated.View entering={FadeInDown.duration(180)} accessibilityLiveRegion="polite" aria-live="polite">
+          <Pressable
+            accessibilityHint="اقفل التنبيه"
+            onPress={() => hideToast(toast.id)}
+            style={[styles.toast, toast.tone === "error" && styles.error]}>
+            {toast.icon ? <AppText style={styles.icon}>{toast.icon}</AppText> : null}
+            <AppText variant="caption" tone="onPrimary" style={styles.message}>
+              {toast.message}
+            </AppText>
+            {toast.action ? (
+              <Pressable
+                accessibilityRole="button"
+                hitSlop={8}
+                onPress={() => {
+                  toast.action?.onPress();
+                  hideToast(toast.id);
+                }}
+                style={styles.action}>
+                <AppText variant="caption" style={styles.actionLabel}>
+                  {toast.action.label}
+                </AppText>
+              </Pressable>
+            ) : null}
+          </Pressable>
         </Animated.View>
       </View>
     </Overlay>
