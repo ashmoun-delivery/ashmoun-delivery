@@ -7,7 +7,6 @@ import { FullWindowOverlay } from "react-native-screens";
 import { hideToast, useToastStore } from "@/lib/toast";
 import { colors, fonts, radius, space, TAB_BAR_HEIGHT } from "@/theme";
 import { AppText } from "./app-text";
-import { CART_BAR_SPACE } from "./cart-bar";
 
 const SHOW_MS = 3000;
 const SHOW_WITH_ACTION_MS = 5000;
@@ -18,7 +17,7 @@ const Overlay = Platform.OS === "ios" ? FullWindowOverlay : Fragment;
 
 export function ToastHost() {
   const toast = useToastStore((s) => s.toast);
-  const cartBarShown = useToastStore((s) => s.cartBars > 0);
+  const clearance = useToastStore((s) => Math.max(space.lg, ...Object.values(s.clearances)));
   const segments: readonly string[] = useSegments();
   const insets = useSafeAreaInsets();
 
@@ -30,7 +29,7 @@ export function ToastHost() {
   }, [toast]);
 
   const tabBar = segments.includes("(tabs)") ? TAB_BAR_HEIGHT : 0;
-  const bottom = insets.bottom + tabBar + (cartBarShown ? CART_BAR_SPACE : space.lg);
+  const bottom = insets.bottom + tabBar + clearance;
 
   if (!toast) return null;
 

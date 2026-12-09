@@ -1,5 +1,5 @@
 import { useFocusEffect } from "expo-router";
-import { useCallback } from "react";
+import { useCallback, useId } from "react";
 import { create } from "zustand";
 
 export type Toast = {
@@ -10,9 +10,9 @@ export type Toast = {
   action?: { label: string; onPress: () => void };
 };
 
-type ToastState = { toast: Toast | null; cartBars: number };
+type ToastState = { toast: Toast | null; clearances: Record<string, number> };
 
-export const useToastStore = create<ToastState>(() => ({ toast: null, cartBars: 0 }));
+export const useToastStore = create<ToastState>(() => ({ toast: null, clearances: {} }));
 
 let lastId = 0;
 
@@ -26,13 +26,21 @@ export function hideToast(id: number) {
   useToastStore.setState((state) => (state.toast?.id === id ? { toast: null } : state));
 }
 
-/** Lifts toasts above the floating cart bar while the calling screen is focused and `shown` is true. */
-export function useCartBarClearance(shown: boolean) {
+/**
+ * Lifts toasts `height` px above the bottom safe area while the calling screen is focused, for
+ * bottom chrome such as the cart bar or a form footer. 0 lifts nothing.
+ */
+export function useToastClearance(height: number) {
+  const key = useId();
   useFocusEffect(
     useCallback(() => {
-      if (!shown) return;
-      useToastStore.setState((state) => ({ cartBars: state.cartBars + 1 }));
-      return () => useToastStore.setState((state) => ({ cartBars: state.cartBars - 1 }));
-    }, [shown]),
+      if (height <= 0) return;
+      useToastStore.setState((state) => ({ clearances: { ...state.clearances, [key]: height } }));
+      return () =>
+        useToastStore.setState((state) => {
+          const { [key]: _removed, ...rest } = state.clearances;
+          return { clearances: rest };
+        });
+    }, [key, height]),
   );
 }
