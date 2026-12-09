@@ -103,7 +103,7 @@ export function cartProblem(quote: ReturnType<typeof useCartQuote>, now: number)
   return null;
 }
 
-// A cart holds one shop; adding from another shop asks first. Resolves false when the customer keeps the old cart.
+/** Asks before replacing a cart from another shop; resolves false when the customer keeps it. */
 export async function addToCart(shop: CartShop, line: Omit<CartLine, "key">) {
   const current = useCart.getState().shop;
   if (current && current.id !== shop.id) {
@@ -119,7 +119,6 @@ export async function addToCart(shop: CartShop, line: Omit<CartLine, "key">) {
   return true;
 }
 
-// The cart line of a dish added without options, which the menu's counter edits in place.
 export function usePlainLine(productId: Id<"products">) {
   return useCart((s) => s.lines.find((l) => l.productId === productId && l.selections.length === 0));
 }

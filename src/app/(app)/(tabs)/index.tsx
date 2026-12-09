@@ -25,7 +25,6 @@ type Shop = Doc<"shops">;
 const sorts = [
   { key: "fastest", label: "الأسرع", compare: (a: Shop, b: Shop) => a.prepMinutes - b.prepMinutes },
   { key: "topRated", label: "الأعلى تقييماً", compare: (a: Shop, b: Shop) => b.rating - a.rating },
-  // Every shop has the same delivery fee, so the cheapest to order from is the lowest minimum order.
   { key: "cheapest", label: "توصيل أقل", compare: (a: Shop, b: Shop) => a.minOrder - b.minOrder },
 ] as const;
 
