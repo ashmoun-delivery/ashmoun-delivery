@@ -131,10 +131,10 @@ export const place = mutation({
 export const get = query({
   args: { orderId: v.string() },
   handler: async (ctx, args) => {
-    const user = await requireUser(ctx);
+    const userId = await getAuthUserId(ctx);
     const orderId = ctx.db.normalizeId("orders", args.orderId);
-    const order = orderId === null ? null : await ctx.db.get(orderId);
-    if (order === null || order.userId !== user._id) return null;
+    const order = userId === null || orderId === null ? null : await ctx.db.get(orderId);
+    if (order === null || order.userId !== userId) return null;
     return order;
   },
 });
