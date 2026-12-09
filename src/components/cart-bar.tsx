@@ -1,70 +1,97 @@
-import { router } from "expo-router";
+import Ionicons from "@expo/vector-icons/Ionicons";
+import { router, usePathname } from "expo-router";
 import { Pressable, StyleSheet, View } from "react-native";
+import { useEffect, useState } from "react";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { cartCount, cartSubtotal, useCart, useCartQuote } from "@/lib/cart";
-import { colors, formatPrice, radius, space } from "@/theme";
+import { cartCount, cartSubtotal, useCart } from "@/lib/cart";
+import { colors, space } from "@/theme";
 import { AppText } from "./app-text";
 
-// Lists that show the bar reserve this much bottom space so their last row stays reachable.
-export const CART_BAR_SPACE = 96;
+const HIDDEN_PATHS = ["/checkout", "/select-map", "/type-address", "/select-location"];
+const HIDDEN_PREFIXES = ["/order/", "/shop", "/product"];
 
-export function CartBar({ overSafeArea = false }: { overSafeArea?: boolean }) {
+export function CartBar() {
+  const pathname = usePathname();
   const insets = useSafeAreaInsets();
   const lines = useCart((s) => s.lines);
-  const shop = useCart((s) => s.shop);
-  const quote = useCartQuote();
-  if (!shop || lines.length === 0) return null;
+  const [visible, setVisible] = useState(false);
+
+  useEffect(() => {
+    setVisible(false);
+    const t = setTimeout(() => setVisible(true), 150);
+    return () => clearTimeout(t);
+  }, [pathname]);
+
+  if (!visible) return null;
+
+  if (
+    lines.length === 0 ||
+    HIDDEN_PATHS.includes(pathname) ||
+    HIDDEN_PREFIXES.some((prefix) => pathname.startsWith(prefix))
+  ) {
+    return null;
+  }
+  const count = cartCount(lines);
+  const subtotal = cartSubtotal(lines);
 
   return (
-    <Pressable
-      style={[styles.bar, overSafeArea && { bottom: space.lg + insets.bottom }]}
-      accessibilityRole="button"
-      onPress={() => router.push("/cart")}>
-      <View style={styles.count}>
-        <AppText variant="subtitle" tone="primary">
-          {cartCount(lines)}
-        </AppText>
-      </View>
-      <View style={styles.body}>
-        <AppText variant="subtitle" tone="onPrimary">
-          عرض السلة
-        </AppText>
-        <AppText variant="caption" tone="onPrimary" numberOfLines={1}>
-          {shop.name}
-        </AppText>
-      </View>
-      <AppText variant="subtitle" tone="onPrimary">
-        {formatPrice(quote?.kind === "ok" ? quote.subtotal : cartSubtotal(lines))}
-      </AppText>
-    </Pressable>
+    <View style={[styles.wrap, { top: insets.top + space.xs }]} pointerEvents="box-none">
+      <Pressable
+        style={styles.button}
+        accessibilityRole="button"
+        accessibilityLabel={`السلة، ${count} منتجات`}
+        onPress={() =>
+          router.push({
+            pathname: "/checkout",
+            params: { subtotal: String(subtotal), count: String(count) },
+          })
+        }>
+        <Ionicons name="cart-outline" size={24} color="#000" style={{ marginTop: -2 }} />
+        <View style={styles.badge}>
+          <AppText style={styles.badgeText}>{count}</AppText>
+        </View>
+      </Pressable>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  bar: {
+  wrap: {
     position: "absolute",
     left: space.lg,
-    right: space.lg,
-    bottom: space.lg,
-    flexDirection: "row",
+    zIndex: 20,
+  },
+  button: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: "#fff",
     alignItems: "center",
-    gap: space.md,
-    padding: space.md,
-    borderRadius: radius.lg,
-    backgroundColor: colors.primary,
+    justifyContent: "center",
     shadowColor: colors.ink,
-    shadowOpacity: 0.15,
+    shadowOpacity: 0.3,
     shadowRadius: 12,
     shadowOffset: { width: 0, height: 4 },
-    elevation: 6,
+    elevation: 10,
+    borderWidth: 1,
+    borderColor: "rgba(0,0,0,0.05)",
   },
-  count: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: colors.surface,
+  badge: {
+    position: "absolute",
+    top: -4,
+    right: -4,
+    minWidth: 20,
+    height: 20,
+    borderRadius: 10,
+    paddingHorizontal: 5,
+    backgroundColor: colors.primary,
     alignItems: "center",
     justifyContent: "center",
   },
-  body: { flex: 1 },
+  badgeText: {
+    color: "#fff",
+    fontSize: 12,
+    lineHeight: 16,
+    fontWeight: "800",
+  },
 });

@@ -7,6 +7,7 @@ export const colors = {
   placeholder: "#746A61",
   border: "#EFE6DC",
   primary: "#D9480F",
+  orange: "#FF6B00",
   primarySoft: "#FFE8DC",
   onPrimary: "#FFFFFF",
   success: "#2B8A3E",
@@ -15,20 +16,23 @@ export const colors = {
   dangerSoft: "#FDE5E5",
   warning: "#B7791F",
   warningSoft: "#FFF3D6",
+  info: "#1971C2",
+  infoSoft: "#D0EBFF",
   // Darker text for small labels on the matching soft backgrounds (≥ 4.5:1).
   primaryInk: "#B23A0A",
   successInk: "#237A35",
   dangerInk: "#B02525",
   warningInk: "#8A5A12",
+  infoInk: "#10569B",
   mutedInk: "#5F564F",
 } as const;
 
 export const fonts = {
-  regular: "Cairo_400Regular",
-  medium: "Cairo_500Medium",
-  semibold: "Cairo_600SemiBold",
-  bold: "Cairo_700Bold",
-  black: "Cairo_900Black",
+  regular: "BalooBhaijaan2_400Regular",
+  medium: "BalooBhaijaan2_500Medium",
+  semibold: "BalooBhaijaan2_600SemiBold",
+  bold: "BalooBhaijaan2_700Bold",
+  black: "BalooBhaijaan2_800ExtraBold",
 } as const;
 
 export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 } as const;
@@ -46,4 +50,5 @@ export const stackScreenOptions = {
   headerTitleStyle: { fontFamily: fonts.bold, color: colors.ink },
   headerTintColor: colors.ink,
   headerBackButtonDisplayMode: "minimal",
+  headerShown: false,
 } as const;

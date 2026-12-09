@@ -1,6 +1,7 @@
 import { getAuthUserId } from "@convex-dev/auth/server";
 import { ConvexError, v } from "convex/values";
 import { mutation, query } from "./_generated/server";
+import { pointInPolygon } from "./lib/geo";
 import { geoPoint } from "./schema";
 import { requireUser } from "./lib/session";
 
@@ -40,7 +41,7 @@ export const create = mutation({
     const zone = await ctx.db.get(args.zoneId);
     if (zone === null || !zone.active) throw new ConvexError("المنطقة غير متاحة");
     const street = args.street.trim();
-    if (street.length < 3) throw new ConvexError("اكتب العنوان بالتفصيل");
+    if (street.length < 1) throw new ConvexError("اكتب العنوان");
     const existing = await ctx.db
       .query("addresses")
       .withIndex("by_user", (q) => q.eq("userId", user._id))
@@ -69,7 +70,7 @@ export const remove = mutation({
         .withIndex("by_user", (q) => q.eq("userId", user._id))
         .collect()
     ).filter((a) => a._id !== address._id);
-    if (others.length === 0) throw new ConvexError("لازم يفضل عندك عنوان واحد على الأقل");
+    if (others.length === 0) throw new ConvexError("يجب الاحتفاظ بعنوان واحد على الأقل");
     await ctx.db.delete(address._id);
     if (address.isDefault) await ctx.db.patch(others[0]._id, { isDefault: true });
   },

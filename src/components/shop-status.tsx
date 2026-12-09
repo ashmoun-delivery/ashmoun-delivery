@@ -11,14 +11,14 @@ export function shopState(shop: Pick<Doc<"shops">, "hours" | "paused">, now: num
 
 const badge = {
   open: { label: "مفتوح", ink: colors.successInk, background: colors.successSoft },
-  closed: { label: "مقفول", ink: colors.dangerInk, background: colors.dangerSoft },
-  paused: { label: "واقف مؤقتاً", ink: colors.warningInk, background: colors.warningSoft },
+  closed: { label: "مغلق", ink: colors.dangerInk, background: colors.dangerSoft },
+  paused: { label: "متوقف مؤقتًا", ink: colors.warningInk, background: colors.warningSoft },
 } as const;
 
-export function ShopStatusBadge({ state, onTint = false }: { state: ReturnType<typeof shopState>; onTint?: boolean }) {
+export function ShopStatusBadge({ state, onTint = false, transparent = false }: { state: ReturnType<typeof shopState>; onTint?: boolean; transparent?: boolean }) {
   const { label, ink, background } = badge[state];
   return (
-    <View style={[styles.badge, { backgroundColor: onTint ? colors.surface : background }]}>
+    <View style={[styles.badge, transparent && styles.badgeTransparent, { backgroundColor: transparent ? "transparent" : onTint ? colors.surface : background }]}>
       <AppText variant="caption" style={{ color: ink }}>
         {label}
       </AppText>
@@ -28,11 +28,12 @@ export function ShopStatusBadge({ state, onTint = false }: { state: ReturnType<t
 
 export function todayHoursLabel(shop: Pick<Doc<"shops">, "hours">, now: number) {
   const ranges = todayRanges(shop.hours, now);
-  if (ranges.length === 0) return "إجازة النهارده";
+  if (ranges.length === 0) return "إجازة اليوم";
   if (ranges.some((r) => r.open === r.close)) return "مفتوح 24 ساعة";
-  return ranges.map((r) => `${formatMinute(r.open)} - ${formatMinute(r.close)}`).join("، ");
+  return ranges.map((r) => `${formatMinute(r.open)} – ${formatMinute(r.close)}`).join("، ");
 }
 
 const styles = StyleSheet.create({
   badge: { paddingHorizontal: space.sm, paddingVertical: 2, borderRadius: radius.pill, alignSelf: "flex-start" },
+  badgeTransparent: { paddingHorizontal: 0, paddingVertical: 0 },
 });

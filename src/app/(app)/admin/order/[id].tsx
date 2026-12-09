@@ -1,16 +1,17 @@
 import { useMutation, useQuery } from "convex/react";
 import { Stack, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
-import { ActivityIndicator, Linking, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { ActivityIndicator, Image, Linking, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
-import { nextStatuses, statusLabels, type OrderStatus } from "@/convex/lib/orderStatus";
+import { getNextStatuses, statusLabels, type OrderStatus } from "@/convex/lib/orderStatus";
 import { ADMIN_MAX_WIDTH, adminPage } from "@/components/admin-grid";
 import { AppText } from "@/components/app-text";
 import { Button } from "@/components/button";
+import { ImageLightbox } from "@/components/image-lightbox";
 import { OrderTimeline, StatusPill } from "@/components/order-status";
 import { PriceSummary } from "@/components/price-summary";
+import { TextField } from "@/components/text-field";
 import { Unavailable } from "@/components/unavailable";
 import { confirm } from "@/lib/confirm";
 import { errorMessage } from "@/lib/errors";
@@ -24,6 +25,7 @@ const actionLabels: Record<OrderStatus, string> = {
   delivered: "تم التسليم",
   returned: "مرتجع",
   cancelled: "إلغاء الطلب",
+  claimed: "تم ربطه بالحساب",
 };
 
 export default function AdminOrder() {
@@ -31,30 +33,48 @@ export default function AdminOrder() {
   const order = useQuery(api.admin.order, { orderId: id });
   const drivers = useQuery(api.admin.drivers);
   const setStatus = useMutation(api.admin.setStatus);
+  const setNote = useMutation(api.admin.setOrderNote);
+  const linkAccount = useMutation(api.admin.linkOrderToAccount);
   const [driverId, setDriverId] = useState<Id<"drivers"> | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<OrderStatus | null>(null);
+  const [linking, setLinking] = useState(false);
+  const [savingNote, setSavingNote] = useState(false);
+  const [adminNote, setAdminNote] = useState("");
+  const [estimatedTime, setEstimatedTime] = useState("");
+  const [prevSeed, setPrevSeed] = useState<string | null>(null);
+  const [imageOpen, setImageOpen] = useState(false);
   const wide = useWindowDimensions().width >= 900;
 
   if (order === undefined) return <ActivityIndicator style={styles.loading} color={colors.primary} />;
-  if (order === null) return <Unavailable message="الطلب ده مش موجود" />;
+  if (order === null) return <Unavailable message="هذا الطلب غير موجود" />;
 
-  const next = nextStatuses[order.status];
+  const next = getNextStatuses(order.status, order.fulfillment ?? "delivery");
+  const isSpecial = order.kind === "special";
   const activeDrivers = drivers?.filter((d) => d.active) ?? [];
   const selectedDriverId = activeDrivers.some((d) => d._id === driverId)
     ? driverId
     : activeDrivers.length === 1
       ? activeDrivers[0]._id
       : null;
-  const forward = next.filter((s) => s !== "cancelled" && s !== "returned");
+  const forward = next.filter((s) => s !== "cancelled" && s !== "returned" && s !== "claimed");
   const destructive = next.filter((s) => s === "cancelled" || s === "returned");
+
+  // Seed the admin note/ETA inputs from the order once it loads, then keep
+  // them in sync when the order changes (e.g. after a status transition).
+  const seedKey = `${order._id}|${order.adminNote ?? ""}|${order.estimatedTime ?? ""}`;
+  if (seedKey !== prevSeed) {
+    setPrevSeed(seedKey);
+    setAdminNote(order.adminNote ?? "");
+    setEstimatedTime(order.estimatedTime ?? "");
+  }
 
   async function move(status: OrderStatus) {
     if (!order) return;
     if (status === "cancelled" || status === "returned") {
       const sure = await confirm({
         title: `${statusLabels[status]}؟`,
-        message: `الطلب ${orderCode(order._id)} من ${order.shopName}.`,
+        message: `الطلب ${orderCode(order._id)}${order.shopName ? ` من ${order.shopName}` : ""}.`,
         confirmLabel: actionLabels[status],
       });
       if (!sure) return;
@@ -70,10 +90,40 @@ export default function AdminOrder() {
     }
   }
 
+  async function linkToAccount() {
+    if (!order || linking) return;
+    setError(null);
+    setLinking(true);
+    try {
+      await linkAccount({ orderId: order._id });
+    } catch (e) {
+      setError(errorMessage(e));
+    } finally {
+      setLinking(false);
+    }
+  }
+
+  async function saveNote() {
+    if (!order) return;
+    setError(null);
+    setSavingNote(true);
+    try {
+      await setNote({
+        orderId: order._id,
+        adminNote,
+        estimatedTime,
+      });
+    } catch (e) {
+      setError(errorMessage(e));
+    } finally {
+      setSavingNote(false);
+    }
+  }
+
   const driverPicker = next.includes("with_driver") ? (
     <View style={styles.card}>
-      <AppText variant="subtitle">اختار المندوب</AppText>
-      {activeDrivers.length === 0 ? <AppText tone="muted">مفيش مندوبين متاحين</AppText> : null}
+      <AppText variant="subtitle">اختر المندوب</AppText>
+      {activeDrivers.length === 0 ? <AppText tone="muted">لا يوجد مندوبون متاحون</AppText> : null}
       {activeDrivers.map((driver) => {
         const selected = driver._id === selectedDriverId;
         return (
@@ -99,7 +149,7 @@ export default function AdminOrder() {
   const openUrl = (url: string, failure: string) => Linking.openURL(url).catch(() => setError(failure));
 
   return (
-    <SafeAreaView style={styles.screen} edges={["bottom"]}>
+    <View style={styles.screen}>
       <Stack.Screen options={{ title: orderCode(order._id) }} />
       <ScrollView contentContainerStyle={[styles.content, adminPage]}>
         <View style={wide ? styles.columns : styles.stack}>
@@ -111,33 +161,61 @@ export default function AdminOrder() {
                 <StatusPill status={order.status} />
               </View>
               <View style={styles.row}>
-                <AppText variant="subtitle" style={styles.flex}>
-                  {order.customerName}
-                </AppText>
+                <View style={styles.flex}>
+                  <AppText variant="subtitle">{order.customerName}</AppText>
+                  {order.customerPhone ? (
+                    <AppText variant="subtitle" tone="muted">
+                      📞 {order.customerPhone}
+                    </AppText>
+                  ) : null}
+                </View>
                 <Button
                   kind="secondary"
-                  label="اتصل"
+                  label="اتصال"
                   onPress={() =>
-                    void openUrl(`tel:${order.customerPhone}`, `الجهاز ده مش بيدعم الاتصال، رقم العميل ${order.customerPhone}`)
+                    void openUrl(`tel:${order.customerPhone}`, `لا يدعم هذا الجهاز الاتصال، رقم العميل ${order.customerPhone}`)
                   }
                 />
               </View>
-              <AppText>
-                <AppText variant="subtitle">{order.address.zoneName}</AppText> — {order.address.label} ·{" "}
-                {order.address.street}
-                {order.address.landmark ? ` · ${order.address.landmark}` : ""}
-              </AppText>
-              {order.address.location ? (
+              {order.userId === undefined ? (
                 <Button
                   kind="secondary"
-                  label="📍 افتح الموقع على الخريطة"
-                  onPress={() =>
-                    void openUrl(
-                      `https://maps.google.com/?q=${order.address.location?.lat},${order.address.location?.lng}`,
-                      "مقدرناش نفتح الخريطة",
-                    )
-                  }
+                  label="ربط بالحساب"
+                  loading={linking}
+                  onPress={() => void linkToAccount()}
                 />
+              ) : null}
+              {order.payment ? (
+                <View style={styles.row}>
+                  <AppText variant="caption" tone="muted">
+                    💳 {order.payment === "cod" ? "الدفع نقداً عند الاستلام" : order.payment === "vfcash" ? "VF Cash" : "InstaPay"}
+                  </AppText>
+                </View>
+              ) : null}
+              {order.fulfillment === "pickup" ? (
+                <AppText>
+                  <AppText variant="subtitle">🏪 استلام من الفرع</AppText> — {order.shopName}
+                </AppText>
+              ) : order.address ? (
+                <>
+                  <AppText>
+                    <AppText variant="subtitle">{order.address.zoneName}</AppText> — {order.address.label} ·{" "}
+                    {order.address.street}
+                    {order.address.landmark ? ` · ${order.address.landmark}` : ""}
+                  </AppText>
+                  {order.address.location ? (
+                    <Button
+                      kind="secondary"
+                      label="📍 فتح الموقع على الخريطة"
+                      onPress={() =>
+                        void openUrl(
+                          `https://maps.google.com/?q=${order.address?.location?.lat},${order.address?.location?.lng}`,
+                          "تعذّر فتح الخريطة",
+                        )
+                      }
+                    />
+                  ) : null}
+                </>
               ) : null}
               {order.driver ? (
                 <Pressable
@@ -161,23 +239,46 @@ export default function AdminOrder() {
             ) : null}
 
             <View style={styles.card}>
-              {order.items.map((item, index) => (
-                <View key={`${item.productId}-${index}`} style={styles.row}>
-                  <View style={styles.flex}>
-                    <AppText>
-                      {item.quantity}× {item.name}
-                    </AppText>
-                    {item.optionsLabel ? (
-                      <AppText variant="caption" tone="muted">
-                        {item.optionsLabel}
+              <AppText variant="subtitle">{order.shopName}</AppText>
+              {isSpecial ? (
+                <>
+                  {order.description ? <AppText>{order.description}</AppText> : null}
+                  {order.imageUrl ? (
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel="عرض الصورة بالحجم الكامل"
+                      onPress={() => setImageOpen(true)}
+                      style={styles.attachmentWrap}>
+                      <Image source={{ uri: order.imageUrl }} style={styles.attachment} resizeMode="cover" />
+                      <View style={styles.attachmentHint}>
+                        <AppText variant="caption" tone="onPrimary" style={styles.attachmentHintText}>
+                          🔍 اضغط للتكبير
+                        </AppText>
+                      </View>
+                    </Pressable>
+                  ) : null}
+                </>
+              ) : (
+                order.items.map((item, index) => (
+                  <View key={`${item.productId}-${index}`} style={styles.row}>
+                    <View style={styles.flex}>
+                      <AppText>
+                        {item.quantity} {item.name}
                       </AppText>
-                    ) : null}
+                      {item.optionsLabel ? (
+                        <AppText variant="caption" tone="muted">
+                          {item.optionsLabel}
+                        </AppText>
+                      ) : null}
+                    </View>
+                    <AppText>{formatPrice(item.unitPrice * item.quantity)}</AppText>
                   </View>
-                  <AppText>{formatPrice(item.unitPrice * item.quantity)}</AppText>
-                </View>
-              ))}
+                ))
+              )}
             </View>
-            <PriceSummary subtotal={order.subtotal} deliveryFee={order.deliveryFee} />
+            {isSpecial ? null : (
+              <PriceSummary subtotal={order.subtotal} deliveryFee={order.deliveryFee} pickup={order.fulfillment === "pickup"} />
+            )}
           </View>
           <View style={wide ? styles.column : styles.stack}>
             {wide ? driverPicker : null}
@@ -205,7 +306,7 @@ export default function AdminOrder() {
             {error ? <AppText tone="danger">{error}</AppText> : null}
             {forward.includes("with_driver") && selectedDriverId === null ? (
               <AppText variant="caption" tone="mutedInk" style={wide ? styles.footerHint : undefined}>
-                اختار مندوب الأول
+                اختر مندوبًا أولًا
               </AppText>
             ) : null}
             {forward.map((status) => (
@@ -221,7 +322,8 @@ export default function AdminOrder() {
           </View>
         </View>
       ) : null}
-    </SafeAreaView>
+      <ImageLightbox visible={imageOpen} uri={order.imageUrl} onClose={() => setImageOpen(false)} />
+    </View>
   );
 }
 
@@ -243,6 +345,27 @@ const styles = StyleSheet.create({
   note: { gap: space.xs, padding: space.lg, borderRadius: radius.md, backgroundColor: colors.warningSoft },
   row: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: space.sm },
   flex: { flex: 1 },
+  attachmentWrap: {
+    position: "relative",
+    width: "100%",
+    borderRadius: radius.md,
+    overflow: "hidden",
+  },
+  attachment: {
+    width: "100%",
+    aspectRatio: 4 / 3,
+    backgroundColor: colors.border,
+  },
+  attachmentHint: {
+    position: "absolute",
+    bottom: space.sm,
+    left: space.sm,
+    paddingHorizontal: space.sm,
+    paddingVertical: 2,
+    borderRadius: radius.pill,
+    backgroundColor: "rgba(31, 26, 23, 0.72)",
+  },
+  attachmentHintText: { color: colors.onPrimary },
   link: { minHeight: 44, justifyContent: "center" },
   option: {
     flexDirection: "row",

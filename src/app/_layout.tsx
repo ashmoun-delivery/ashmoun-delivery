@@ -1,22 +1,22 @@
-import { ConvexAuthProvider, useAuthActions } from "@convex-dev/auth/react";
+import "react-native-gesture-handler";
+import { ConvexAuthProvider } from "@convex-dev/auth/react";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import {
-  Cairo_400Regular,
-  Cairo_500Medium,
-  Cairo_600SemiBold,
-  Cairo_700Bold,
-  Cairo_900Black,
+  BalooBhaijaan2_400Regular,
+  BalooBhaijaan2_500Medium,
+  BalooBhaijaan2_600SemiBold,
+  BalooBhaijaan2_700Bold,
+  BalooBhaijaan2_800ExtraBold,
   useFonts,
-} from "@expo-google-fonts/cairo";
-import { ConvexReactClient, useConvexAuth, useQuery } from "convex/react";
+} from "@expo-google-fonts/baloo-bhaijaan-2";
+import { ConvexReactClient } from "convex/react";
 import { LocaleProvider, Stack, useSegments } from "expo-router";
 import * as SecureStore from "expo-secure-store";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { useEffect, type PropsWithChildren } from "react";
-import { ActivityIndicator, Platform, StyleSheet, useWindowDimensions, View } from "react-native";
-import { api } from "@/convex/_generated/api";
-import { useCart } from "@/lib/cart";
-import { usePushNotifications } from "@/lib/push";
+import { Platform, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { colors, stackScreenOptions } from "@/theme";
 
 export { ErrorBoundary } from "expo-router";
@@ -28,9 +28,10 @@ if (Platform.OS === "web") {
   document.documentElement.lang = "ar";
 }
 
+// The cloud deployment URL from .env.local is publicly reachable, so one value
+// serves every platform: web on localhost or LAN, native devices, and EAS builds.
 const convexUrl = process.env.EXPO_PUBLIC_CONVEX_URL;
-if (!convexUrl) throw new Error("EXPO_PUBLIC_CONVEX_URL is not set; run `pnpm exec convex dev`.");
-const convex = new ConvexReactClient(convexUrl, { unsavedChangesWarning: false });
+const convex = convexUrl ? new ConvexReactClient(convexUrl, { unsavedChangesWarning: false }) : null;
 
 const secureStorage = {
   getItem: SecureStore.getItemAsync,
@@ -40,11 +41,12 @@ const secureStorage = {
 
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts({
-    Cairo_400Regular,
-    Cairo_500Medium,
-    Cairo_600SemiBold,
-    Cairo_700Bold,
-    Cairo_900Black,
+    BalooBhaijaan2_400Regular,
+    BalooBhaijaan2_500Medium,
+    BalooBhaijaan2_600SemiBold,
+    BalooBhaijaan2_700Bold,
+    BalooBhaijaan2_800ExtraBold,
+    ...Ionicons.font,
   });
 
   const fontsReady = fontsLoaded || fontError !== null;
@@ -55,17 +57,31 @@ export default function RootLayout() {
 
   if (!fontsReady) return null;
 
+  if (!convex) {
+    return (
+      <View style={styles.root}>
+        <Text style={styles.missingConvex}>
+          Convex is not configured. Set EXPO_PUBLIC_CONVEX_URL in .env.local, then run `pnpm exec convex dev`.
+        </Text>
+      </View>
+    );
+  }
+
   return (
-    <ConvexAuthProvider client={convex} storage={Platform.OS === "web" ? undefined : secureStorage}>
-      <WebFrame>
-        <StatusBar style="dark" />
-        <RootStack />
-      </WebFrame>
-    </ConvexAuthProvider>
+    <GestureHandlerRootView style={styles.root}>
+      <ConvexAuthProvider client={convex} storage={Platform.OS === "web" ? undefined : secureStorage}>
+        <WebFrame>
+          <StatusBar style="dark" />
+          <RootStack />
+        </WebFrame>
+      </ConvexAuthProvider>
+    </GestureHandlerRootView>
   );
 }
 
-const PHONE_WIDTH = 480;
+import { PHONE_MAX } from "@/lib/responsive";
+
+const PHONE_WIDTH = PHONE_MAX;
 
 function WebFrame({ children }: PropsWithChildren) {
   const segments: readonly string[] = useSegments();
@@ -79,40 +95,11 @@ function WebFrame({ children }: PropsWithChildren) {
 }
 
 function RootStack() {
-  const { isLoading, isAuthenticated } = useConvexAuth();
-  const me = useQuery(api.users.me, isAuthenticated ? {} : "skip");
-  const { signOut } = useAuthActions();
-  const loading = isLoading || (isAuthenticated && me === undefined);
-  const staleSession = isAuthenticated && me === null;
-
-  useEffect(() => {
-    if (staleSession) void signOut();
-  }, [staleSession, signOut]);
-
-  // The cart is stored per device, so it must not carry over to the next account.
-  useEffect(() => {
-    if (!loading && !isAuthenticated) useCart.getState().clear();
-  }, [loading, isAuthenticated]);
-
-  const signedIn = isAuthenticated && me != null;
-  usePushNotifications(signedIn);
-
-  if (loading) return <ActivityIndicator style={styles.root} color={colors.primary} />;
-
-  const hasAddress = me?.hasAddress ?? false;
-
   return (
     <LocaleProvider direction="rtl">
       <Stack screenOptions={stackScreenOptions}>
-        <Stack.Protected guard={!signedIn}>
-          <Stack.Screen name="(auth)" options={{ headerShown: false }} />
-        </Stack.Protected>
-        <Stack.Protected guard={signedIn && !hasAddress}>
-          <Stack.Screen name="welcome-address" options={{ title: "عنوان التوصيل" }} />
-        </Stack.Protected>
-        <Stack.Protected guard={signedIn && hasAddress}>
-          <Stack.Screen name="(app)" options={{ headerShown: false }} />
-        </Stack.Protected>
+        <Stack.Screen name="(app)" options={{ headerShown: false }} />
+        <Stack.Screen name="(auth)" options={{ headerShown: false }} />
       </Stack>
     </LocaleProvider>
   );
@@ -122,4 +109,9 @@ const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.background },
   backdrop: { backgroundColor: colors.border, alignItems: "center" },
   column: { width: "100%", maxWidth: PHONE_WIDTH },
+  missingConvex: {
+    padding: 16,
+    color: colors.ink,
+    textAlign: "center",
+  },
 });

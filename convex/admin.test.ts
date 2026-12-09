@@ -7,6 +7,12 @@ import { modules } from "./test.setup";
 async function setup() {
   const t = convexTest(schema, modules);
   await t.mutation(internal.seed.run, {});
+  // كاتشب stands in for the pruned 24/7 shop so orders can be placed anytime.
+  const allDayHours = [0, 1, 2, 3, 4, 5, 6].map((day) => ({ day, open: 0, close: 0 }));
+  await t.run(async (ctx) => {
+    const ketchup = (await ctx.db.query("shops").collect()).find((s) => s.name === "كاتشب")!;
+    await ctx.db.patch(ketchup._id, { hours: allDayHours });
+  });
   const ids = await t.run(async (ctx) => {
     const customerId = await ctx.db.insert("users", { name: "سارة", phone: "01012345678", role: "customer" });
     const adminId = await ctx.db.insert("users", { name: "مدير", phone: "01112345678", role: "customer" });
@@ -19,17 +25,18 @@ async function setup() {
     const drivers = await ctx.db.query("drivers").collect();
     return {
       customerId, adminId, addressId,
-      market: shops.find((s) => s.name === "ماركت البركة")!._id,
-      milk: products.find((p) => p.name === "لبن كامل الدسم 1 لتر")!._id,
+      market: shops.find((s) => s.name === "كاتشب")!._id,
+      milk: products.find((p) => p.name === "ميل كاتشب")!._id,
       driverId: drivers[0]._id,
     };
   });
   await t.mutation(internal.admin.promote, { phone: "+20 111 234 5678" });
   const asCustomer = t.withIdentity({ subject: `${ids.customerId}|s` });
   const asAdmin = t.withIdentity({ subject: `${ids.adminId}|s` });
-  const orderId = await asCustomer.mutation(api.orders.place, {
-    shopId: ids.market, addressId: ids.addressId, note: "", items: [{ productId: ids.milk, quantity: 1, selections: [] }],
+  const res = await asCustomer.mutation(api.orders.place, {
+    addressId: ids.addressId, note: "", items: [{ productId: ids.milk, quantity: 1, selections: [] }], payment: "cod",
   });
+  const orderId = res.orders[0]._id;
   return { t, asCustomer, asAdmin, orderId, ...ids };
 }
 
@@ -37,7 +44,7 @@ describe("admin.setStatus", () => {
   test("moves an order through the flow and records each step", async () => {
     const { asAdmin, asCustomer, orderId, driverId } = await setup();
     await asAdmin.mutation(api.admin.setStatus, { orderId, status: "confirmed" });
-    await expect(asAdmin.mutation(api.admin.setStatus, { orderId, status: "with_driver" })).rejects.toThrow("اختار مندوب");
+    await expect(asAdmin.mutation(api.admin.setStatus, { orderId, status: "with_driver" })).rejects.toThrow("اختر مندوبًا");
     await asAdmin.mutation(api.admin.setStatus, { orderId, status: "with_driver", driverId });
     await asAdmin.mutation(api.admin.setStatus, { orderId, status: "delivered" });
     const order = await asCustomer.query(api.orders.get, { orderId });
@@ -48,18 +55,18 @@ describe("admin.setStatus", () => {
 
   test("rejects skipped steps and inactive drivers", async () => {
     const { t, asAdmin, orderId, driverId } = await setup();
-    await expect(asAdmin.mutation(api.admin.setStatus, { orderId, status: "delivered" })).rejects.toThrow("مينفعش");
+    await expect(asAdmin.mutation(api.admin.setStatus, { orderId, status: "delivered" })).rejects.toThrow("لا يمكن");
     await asAdmin.mutation(api.admin.setStatus, { orderId, status: "confirmed" });
     await t.run((ctx) => ctx.db.patch(driverId, { active: false }));
     await expect(
       asAdmin.mutation(api.admin.setStatus, { orderId, status: "with_driver", driverId }),
-    ).rejects.toThrow("اختار مندوب");
+    ).rejects.toThrow("اختر مندوبًا");
   });
 
   test("customers can't use admin functions", async () => {
     const { asCustomer, orderId } = await setup();
-    await expect(asCustomer.mutation(api.admin.setStatus, { orderId, status: "confirmed" })).rejects.toThrow("غير مسموح");
-    await expect(asCustomer.query(api.admin.orders, { view: "active" })).rejects.toThrow("غير مسموح");
+    await expect(asCustomer.mutation(api.admin.setStatus, { orderId, status: "confirmed" })).rejects.toThrow("غير مصرح");
+    await expect(asCustomer.query(api.admin.orders, { view: "active" })).rejects.toThrow("غير مصرح");
   });
 });
 
@@ -117,5 +124,5 @@ test("pushes announce the status that triggered them and forget unregistered dev
 test("a driver phone can only be added once", async () => {
   const { asAdmin } = await setup();
   await asAdmin.mutation(api.admin.addDriver, { name: "كريم", phone: "01234567890" });
-  await expect(asAdmin.mutation(api.admin.addDriver, { name: "كريم تاني", phone: "+20 123 456 7890" })).rejects.toThrow("قبل كده");
+  await expect(asAdmin.mutation(api.admin.addDriver, { name: "كريم تاني", phone: "+20 123 456 7890" })).rejects.toThrow("مسبقًا");
 });

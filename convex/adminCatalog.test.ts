@@ -41,20 +41,42 @@ test("rejects bad values and non-admins", async () => {
   const { asAdmin, asCustomer, zoneId, productId } = await setup();
   await expect(asAdmin.mutation(api.adminCatalog.updateZone, { zoneId, deliveryFee: -5 })).rejects.toThrow();
   await expect(asAdmin.mutation(api.adminCatalog.updateProduct, { productId, price: 0 })).rejects.toThrow();
-  await expect(asCustomer.mutation(api.adminCatalog.updateZone, { zoneId, deliveryFee: 10 })).rejects.toThrow("غير مسموح");
+  await expect(asCustomer.mutation(api.adminCatalog.updateZone, { zoneId, deliveryFee: 10 })).rejects.toThrow("غير مصرح");
+});
+
+test("admins add, rename and delete categories", async () => {
+  const { t, asAdmin, asCustomer } = await setup();
+  const categoryId = await asAdmin.mutation(api.adminCatalog.createCategory, { name: "سوشي", emoji: "🍣" });
+  expect(await t.run((ctx) => ctx.db.get(categoryId))).toMatchObject({ name: "سوشي", emoji: "🍣" });
+
+  await asAdmin.mutation(api.adminCatalog.updateCategory, { categoryId, name: "سوشي ورمين", emoji: "🍱" });
+  expect(await t.run((ctx) => ctx.db.get(categoryId))).toMatchObject({ name: "سوشي ورمين", emoji: "🍱" });
+
+  await asAdmin.mutation(api.adminCatalog.deleteCategory, { categoryId });
+  expect(await t.run((ctx) => ctx.db.get(categoryId))).toBeNull();
+
+  // Only admins can manage categories.
+  await expect(asCustomer.mutation(api.adminCatalog.createCategory, { name: "كشري", emoji: "🍲" })).rejects.toThrow("غير مصرح");
+});
+
+test("a category that still has shops can't be deleted", async () => {
+  const { t, asAdmin, shopId } = await setup();
+  const shop = await t.run((ctx) => ctx.db.get(shopId));
+  await expect(
+    asAdmin.mutation(api.adminCatalog.deleteCategory, { categoryId: shop!.categoryId }),
+  ).rejects.toThrow("محلات");
 });
 
 test("a price can't drop below what discount options subtract", async () => {
   const { t, asAdmin } = await setup();
-  const kofta = await t.run(async (ctx) => (await ctx.db.query("products").collect()).find((p) => p.name === "كفتة بالكيلو")!._id);
-  await expect(asAdmin.mutation(api.adminCatalog.updateProduct, { productId: kofta, price: 280 })).rejects.toThrow("285");
-  await asAdmin.mutation(api.adminCatalog.updateProduct, { productId: kofta, price: 300 });
+  const burger = await t.run(async (ctx) => (await ctx.db.query("products").collect()).find((p) => p.name === "كلاسيك برجر")!._id);
   await t.run((ctx) =>
-    ctx.db.patch(kofta, {
+    ctx.db.patch(burger, {
       optionGroups: [
         { key: "d", name: "خصم", min: 0, max: 2, options: [{ key: "a", name: "أ", priceDelta: -40 }, { key: "b", name: "ب", priceDelta: -40 }] },
       ],
     }),
   );
-  await expect(asAdmin.mutation(api.adminCatalog.updateProduct, { productId: kofta, price: 50 })).rejects.toThrow("80");
+  await expect(asAdmin.mutation(api.adminCatalog.updateProduct, { productId: burger, price: 50 })).rejects.toThrow("80");
+  await asAdmin.mutation(api.adminCatalog.updateProduct, { productId: burger, price: 90 });
 });

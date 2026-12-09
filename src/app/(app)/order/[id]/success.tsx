@@ -1,30 +1,27 @@
-import { useQuery } from "convex/react";
-import { router, Stack, useLocalSearchParams } from "expo-router";
-import { StyleSheet, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
-import { api } from "@/convex/_generated/api";
 import { AppText } from "@/components/app-text";
 import { Button } from "@/components/button";
 import { Unavailable } from "@/components/unavailable";
+import { api } from "@/convex/_generated/api";
 import { orderCode } from "@/lib/order-code";
 import { colors, formatPrice, radius, space } from "@/theme";
+import { useQuery } from "convex/react";
+import { router, Stack, useLocalSearchParams } from "expo-router";
+import { Platform, StyleSheet, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 
 export default function OrderSuccess() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const order = useQuery(api.orders.get, { orderId: id });
 
-  if (order === null) return <Unavailable message="الطلب ده مش موجود" />;
+  if (order === null) return <Unavailable message="هذا الطلب غير موجود" />;
 
   return (
-    <SafeAreaView style={styles.screen}>
+    <SafeAreaView style={styles.screen} edges={Platform.OS === "web" ? [] : undefined}>
       <Stack.Screen options={{ headerShown: false, gestureEnabled: false }} />
       <View style={styles.badge}>
         <AppText style={styles.check}>✓</AppText>
       </View>
-      <AppText variant="display">تم إرسال طلبك بنجاح</AppText>
-      <AppText tone="muted" style={styles.center}>
-        {order ? `طلبك من ${order.shopName} وصل للمحل، وهيأكده في أقرب وقت.` : "..."}
-      </AppText>
+      <AppText variant="display" style={styles.center}>سيتم تأكيد الأوردر خلال لحظات</AppText>
       {order ? (
         <View style={styles.card}>
           <AppText variant="caption" tone="muted">
@@ -34,16 +31,26 @@ export default function OrderSuccess() {
             {formatPrice(order.total)}
           </AppText>
           <AppText variant="caption" tone="muted">
-            هتدفع كاش عند الاستلام
+            {order.payment === "cod"
+              ? order.fulfillment === "pickup"
+                ? "الدفع نقدًا عند الاستلام من الفرع"
+                : "ستدفع نقدًا عند الاستلام"
+              : order.payment === "vfcash"
+              ? "الدفع عبر Vodafone Cash"
+              : "الدفع عبر InstaPay"}
           </AppText>
           <AppText variant="caption" tone="muted">
-            التوصيل إلى {order.address.label} · {order.address.zoneName}
+            {order.fulfillment === "pickup"
+              ? `الاستلام من فرع ${order.shopName}`
+              : order.address
+                ? `التوصيل إلى موقع داخل ${order.address.zoneName}`
+                : ""}
           </AppText>
         </View>
       ) : null}
       <View style={styles.actions}>
         <Button
-          label="تتبع الطلب"
+          label="تتبّع الطلب"
           onPress={() => {
             router.dismissAll();
             router.navigate("/orders");
@@ -52,7 +59,7 @@ export default function OrderSuccess() {
         />
         <Button
           kind="secondary"
-          label="رجوع للرئيسية"
+          label="العودة للرئيسية"
           onPress={() => {
             router.dismissAll();
             router.navigate("/");
