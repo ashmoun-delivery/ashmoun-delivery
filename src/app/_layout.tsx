@@ -93,8 +93,6 @@ function RootStack() {
   const signedIn = isAuthenticated && me != null;
   usePushNotifications(signedIn);
 
-  // Only the first load waits: unmounting the navigator on a later sign-in would drop the screen the
-  // customer signed in from (checkout).
   const [started, setStarted] = useState(false);
   if (!started && !loading) setStarted(true);
   if (!started) return <ActivityIndicator style={styles.root} color={colors.primary} />;
@@ -103,9 +101,7 @@ function RootStack() {
     <LocaleProvider direction="rtl">
       <Stack screenOptions={stackScreenOptions}>
         <Stack.Screen name="(app)" options={{ headerShown: false }} />
-        <Stack.Protected guard={!signedIn}>
-          <Stack.Screen name="(auth)" options={{ headerShown: false }} />
-        </Stack.Protected>
+        <Stack.Screen name="(auth)" options={{ headerShown: false }} />
       </Stack>
     </LocaleProvider>
   );
