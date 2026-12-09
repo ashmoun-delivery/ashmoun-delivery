@@ -1,6 +1,5 @@
 import { useMutation, useQuery } from "convex/react";
 import { router } from "expo-router";
-import { useState } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
@@ -9,6 +8,7 @@ import { Button } from "@/components/button";
 import { confirm } from "@/lib/confirm";
 import { useSignOut } from "@/lib/push";
 import { errorMessage } from "@/lib/errors";
+import { showToast } from "@/lib/toast";
 import { card, colors, formatPrice, radius, space } from "@/theme";
 
 export default function Profile() {
@@ -17,15 +17,13 @@ export default function Profile() {
   const setDefault = useMutation(api.addresses.setDefault);
   const remove = useMutation(api.addresses.remove);
   const signOut = useSignOut();
-  const [error, setError] = useState<string | null>(null);
   const sortedAddresses = [...(addresses ?? [])].sort((a, b) => Number(b.isDefault) - Number(a.isDefault));
 
   async function run(action: () => Promise<unknown>) {
-    setError(null);
     try {
       await action();
     } catch (e) {
-      setError(errorMessage(e));
+      showToast({ message: errorMessage(e), icon: "⚠️", tone: "error" });
     }
   }
 
@@ -96,9 +94,8 @@ export default function Profile() {
           </View>
         </View>
       ))}
-      {error ? <AppText tone="danger">{error}</AppText> : null}
       {me?.isAdmin ? <Button kind="secondary" label="🛠️ لوحة التحكم" onPress={() => router.push("/admin")} /> : null}
-      <Button kind="danger" label="تسجيل الخروج" onPress={() => void signOut()} />
+      <Button kind="danger" label="تسجيل الخروج" onPress={() => void signOut().then(() => showToast({ message: "خرجت من حسابك", icon: "👋" }))} />
     </ScrollView>
   );
 }

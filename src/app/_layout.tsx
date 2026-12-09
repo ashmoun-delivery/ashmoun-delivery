@@ -15,6 +15,7 @@ import { StatusBar } from "expo-status-bar";
 import { useEffect, type PropsWithChildren } from "react";
 import { ActivityIndicator, Platform, StyleSheet, useWindowDimensions, View } from "react-native";
 import { api } from "@/convex/_generated/api";
+import { ToastHost } from "@/components/toast-host";
 import { useCart } from "@/lib/cart";
 import { usePushNotifications } from "@/lib/push";
 import { colors, stackScreenOptions } from "@/theme";
@@ -60,6 +61,7 @@ export default function RootLayout() {
       <WebFrame>
         <StatusBar style="dark" />
         <RootStack />
+        <ToastHost />
       </WebFrame>
     </ConvexAuthProvider>
   );

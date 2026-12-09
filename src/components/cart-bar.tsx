@@ -2,6 +2,7 @@ import { router } from "expo-router";
 import { Pressable, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { cartCount, cartSubtotal, useCart, useCartQuote } from "@/lib/cart";
+import { useCartBarClearance } from "@/lib/toast";
 import { colors, formatPrice, radius, space } from "@/theme";
 import { AppText } from "./app-text";
 
@@ -13,6 +14,7 @@ export function CartBar({ overSafeArea = false }: { overSafeArea?: boolean }) {
   const lines = useCart((s) => s.lines);
   const shop = useCart((s) => s.shop);
   const quote = useCartQuote();
+  useCartBarClearance(shop !== null && lines.length > 0);
   if (!shop || lines.length === 0) return null;
 
   return (
