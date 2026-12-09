@@ -1,89 +1,151 @@
 import { useQuery } from "convex/react";
 import { router, Stack } from "expo-router";
+import { useState } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { api } from "@/convex/_generated/api";
+import { MAX_QUANTITY } from "@/convex/lib/pricing";
 import { AppText } from "@/components/app-text";
 import { Button } from "@/components/button";
-import { PhotoBox } from "@/components/photo-box";
-import { PriceSummary } from "@/components/price-summary";
 import { Counter } from "@/components/counter";
-import { MAX_QUANTITY } from "@/convex/lib/pricing";
+import { DishCard } from "@/components/dish-card";
+import { PhotoBox } from "@/components/photo-box";
 import { cartProblem, useCart, useCartQuote } from "@/lib/cart";
+import { useToastClearance } from "@/lib/toast";
 import { useNow } from "@/lib/use-now";
-import { card, colors, formatPrice, radius, space } from "@/theme";
+import { card, colors, fonts, formatPrice, radius, space } from "@/theme";
+
+const UPSELL_COUNT = 6;
 
 export default function Cart() {
   const { shop, lines, setQuantity } = useCart();
-  const addresses = useQuery(api.addresses.mine);
   const quote = useCartQuote();
-  const address = addresses?.find((a) => a.isDefault && a.zoneActive) ?? addresses?.find((a) => a.zoneActive);
-  const priced = quote?.kind === "ok" ? quote : undefined;
-  const belowMinimum = priced !== undefined && priced.subtotal < priced.minOrder;
-  const problem = cartProblem(quote, useNow());
+  const menu = useQuery(api.catalog.shop, shop ? { shopId: shop.id } : "skip");
+  const now = useNow();
+  const [footerHeight, setFooterHeight] = useState(0);
+  useToastClearance(footerHeight);
 
   if (!shop || lines.length === 0) {
     return (
       <View style={styles.empty}>
         <Stack.Screen options={{ title: "السلة" }} />
-        <AppText style={styles.emptyEmoji}>🛒</AppText>
+        <View style={styles.emptyCircle}>
+          <AppText style={styles.emptyEmoji}>🛒</AppText>
+        </View>
         <AppText variant="title">السلة فاضية</AppText>
         <AppText tone="muted">اختار محل وضيف اللي نفسك فيه.</AppText>
-        <Button kind="secondary" label="تصفح المحلات" onPress={() => router.dismissTo("/")} />
+        <Button kind="secondary" label="تصفح المحلات" style={styles.emptyButton} onPress={() => router.dismissTo("/")} />
       </View>
     );
   }
 
+  const priced = quote?.kind === "ok" ? quote : undefined;
+  const missing = priced ? Math.max(0, priced.minOrder - priced.subtotal) : 0;
+  const problem = cartProblem(quote, now);
+  const products = menu?.sections.flatMap((s) => s.products) ?? [];
+  const photos = new Map(products.map((p) => [p._id, p.imageUrl]));
+  const inCart = new Set(lines.map((l) => l.productId));
+  const upsell = products
+    .filter((p) => p.available && !inCart.has(p._id))
+    .sort((a, b) => Number(a.optionGroups.length > 0) - Number(b.optionGroups.length > 0))
+    .slice(0, UPSELL_COUNT);
+  const openShop = () => router.dismissTo({ pathname: "/shop/[id]", params: { id: shop.id } });
+
   return (
     <SafeAreaView style={styles.screen} edges={["bottom"]}>
-      <Stack.Screen options={{ title: `السلة · ${shop.name}` }} />
+      <Stack.Screen options={{ title: "السلة" }} />
       <ScrollView contentContainerStyle={styles.content}>
-        {lines.map((line, index) => (
-          <View key={line.key} style={styles.line}>
-            <PhotoBox emoji={line.emoji} tint={colors.primarySoft} size={52} />
-            <View style={styles.lineBody}>
-              <AppText variant="subtitle">{line.name}</AppText>
-              {line.optionsLabel ? (
-                <AppText variant="caption" tone="muted">
-                  {line.optionsLabel}
-                </AppText>
-              ) : null}
-              <AppText variant="caption" tone="primaryInk">
-                {formatPrice((priced?.unitPrices[index] ?? line.unitPrice) * line.quantity)}
+        <View style={styles.shopRow}>
+          <AppText variant="subtitle" tone="muted" numberOfLines={1} style={styles.shopName}>
+            {shop.name}
+          </AppText>
+          <Pressable accessibilityRole="link" onPress={openShop} hitSlop={8} style={styles.link}>
+            <AppText variant="caption" tone="primaryInk" style={styles.bold}>
+              + ضيف أصناف
+            </AppText>
+          </Pressable>
+        </View>
+
+        {priced && missing > 0 ? (
+          <View style={styles.minimum}>
+            <View style={styles.minimumRow}>
+              <AppText variant="subtitle" tone="warningInk" style={styles.minimumText}>
+                فاضل {formatPrice(missing)} على أقل طلب
+              </AppText>
+              <AppText variant="caption" tone="warningInk" style={styles.numbers}>
+                {priced.subtotal} / {priced.minOrder}
               </AppText>
             </View>
-            <Counter
-              value={line.quantity}
-              max={MAX_QUANTITY}
-              removable
-              onChange={(next) => setQuantity(line.key, next)}
-            />
+            <View
+              style={styles.track}
+              role="progressbar"
+              aria-valuemin={0}
+              aria-valuemax={priced.minOrder}
+              aria-valuenow={priced.subtotal}>
+              <View style={[styles.fill, { width: `${(priced.subtotal / priced.minOrder) * 100}%` }]} />
+            </View>
           </View>
-        ))}
-        {address ? (
-          <AppText variant="caption" tone="mutedInk">
-            التوصيل إلى {address.label} · {address.zoneName}
-          </AppText>
         ) : null}
-        <PriceSummary subtotal={priced?.subtotal} deliveryFee={address?.deliveryFee} />
+
+        <View>
+          {lines.map((line, index) => (
+            <View key={line.key} style={[styles.line, index > 0 && styles.lineDivider]}>
+              <PhotoBox imageUrl={photos.get(line.productId)} emoji={line.emoji} tint={colors.primarySoft} size={64} />
+              <View style={styles.lineBody}>
+                <AppText variant="subtitle" numberOfLines={2}>
+                  {line.name}
+                </AppText>
+                {line.optionsLabel ? (
+                  <AppText variant="caption" tone="muted">
+                    {line.optionsLabel}
+                  </AppText>
+                ) : null}
+                <AppText variant="caption" tone="primaryInk" style={styles.bold}>
+                  {formatPrice((priced?.unitPrices[index] ?? line.unitPrice) * line.quantity)}
+                </AppText>
+              </View>
+              <Counter
+                value={line.quantity}
+                max={MAX_QUANTITY}
+                removable
+                onChange={(next) => setQuantity(line.key, next)}
+              />
+            </View>
+          ))}
+        </View>
+
+        {menu && upsell.length > 0 ? (
+          <View style={styles.upsell}>
+            <AppText variant="title">ضيف مع طلبك</AppText>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              style={styles.bleed}
+              contentContainerStyle={styles.upsellRow}>
+              {upsell.map((product) => (
+                <DishCard
+                  key={product._id}
+                  product={product}
+                  shop={menu.shop}
+                  now={now}
+                  subtitle=""
+                  style={styles.upsellCard}
+                />
+              ))}
+            </ScrollView>
+          </View>
+        ) : null}
+
+        <View style={styles.summary}>
+          <AppText tone="muted">المجموع</AppText>
+          <AppText variant="subtitle">{priced ? formatPrice(priced.subtotal) : "..."}</AppText>
+        </View>
       </ScrollView>
-      <View style={styles.footer}>
+      <View style={styles.footer} onLayout={(e) => setFooterHeight(e.nativeEvent.layout.height)}>
         {problem ? <AppText tone="danger">{problem}</AppText> : null}
-        {priced && belowMinimum ? (
-          <View style={styles.minimum}>
-            <AppText variant="caption" tone="warningInk" style={styles.minimumText}>
-              ضيف {formatPrice(priced.minOrder - priced.subtotal)} كمان عشان توصل لأقل طلب ({formatPrice(priced.minOrder)})
-            </AppText>
-            <Pressable accessibilityRole="button" onPress={() => router.back()} hitSlop={8} style={styles.addMore}>
-              <AppText variant="caption" tone="primaryInk">
-                ضيف حاجات
-              </AppText>
-            </Pressable>
-          </View>
-        ) : null}
         <Button
-          label={priced && address ? `إتمام الطلب · ${formatPrice(priced.subtotal + address.deliveryFee)}` : "إتمام الطلب"}
-          disabled={!priced || belowMinimum || problem !== null}
+          label={missing > 0 ? `ضيف ${formatPrice(missing)} كمان عشان تكمل` : "إتمام الطلب"}
+          disabled={!priced || missing > 0 || problem !== null}
           onPress={() => router.push("/checkout")}
         />
       </View>
@@ -93,26 +155,47 @@ export default function Cart() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  content: { padding: space.lg, gap: space.md },
+  content: { padding: space.lg, gap: space.lg },
   empty: { flex: 1, alignItems: "center", justifyContent: "center", gap: space.sm, padding: space.xl },
-  emptyEmoji: { fontSize: 56, lineHeight: 72 },
-  line: {
-    flexDirection: "row",
+  emptyCircle: {
+    width: 120,
+    height: 120,
+    borderRadius: 60,
     alignItems: "center",
-    gap: space.md,
-    padding: space.md,
-    ...card,
+    justifyContent: "center",
+    marginBottom: space.sm,
+    backgroundColor: colors.primarySoft,
   },
-  lineBody: { flex: 1, gap: 2 },
-  footer: { padding: space.lg, gap: space.sm, borderTopWidth: 1, borderTopColor: colors.border },
+  emptyEmoji: { fontSize: 56, lineHeight: 76 },
+  emptyButton: { alignSelf: "stretch", marginTop: space.md },
+  shopRow: { flexDirection: "row", alignItems: "center", gap: space.sm },
+  shopName: { flex: 1 },
+  link: { minHeight: 44, justifyContent: "center" },
+  bold: { fontFamily: fonts.bold },
   minimum: {
-    flexDirection: "row",
-    alignItems: "center",
     gap: space.sm,
     padding: space.md,
     borderRadius: radius.md,
     backgroundColor: colors.warningSoft,
   },
+  minimumRow: { flexDirection: "row", alignItems: "center", gap: space.sm },
   minimumText: { flex: 1 },
-  addMore: { minHeight: 44, justifyContent: "center" },
+  numbers: { fontVariant: ["tabular-nums"] },
+  track: { height: 8, borderRadius: 4, backgroundColor: colors.surface, overflow: "hidden" },
+  fill: { height: "100%", borderRadius: 4, backgroundColor: colors.warning },
+  line: { flexDirection: "row", alignItems: "center", gap: space.md, paddingVertical: space.md },
+  lineDivider: { borderTopWidth: 1, borderTopColor: colors.border },
+  lineBody: { flex: 1, gap: 2 },
+  upsell: { gap: space.md },
+  bleed: { marginHorizontal: -space.lg },
+  upsellRow: { gap: space.md, paddingHorizontal: space.lg },
+  upsellCard: { width: 150 },
+  summary: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    padding: space.lg,
+    ...card,
+  },
+  footer: { padding: space.lg, gap: space.sm, borderTopWidth: 1, borderTopColor: colors.border },
 });

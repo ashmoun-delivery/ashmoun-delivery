@@ -16,6 +16,7 @@ export function CartBar({ overSafeArea = false }: { overSafeArea?: boolean }) {
   const quote = useCartQuote();
   useToastClearance(shop !== null && lines.length > 0 ? CART_BAR_SPACE : 0);
   if (!shop || lines.length === 0) return null;
+  const missing = quote?.kind === "ok" ? quote.minOrder - quote.subtotal : 0;
 
   return (
     <Pressable
@@ -32,7 +33,7 @@ export function CartBar({ overSafeArea = false }: { overSafeArea?: boolean }) {
           عرض السلة
         </AppText>
         <AppText variant="caption" tone="onPrimary" numberOfLines={1}>
-          {shop.name}
+          {missing > 0 ? `فاضل ${formatPrice(missing)} على أقل طلب` : shop.name}
         </AppText>
       </View>
       <AppText variant="subtitle" tone="onPrimary">
