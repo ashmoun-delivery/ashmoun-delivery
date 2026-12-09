@@ -27,7 +27,6 @@ export default function TabsLayout() {
         // Cairo's tall line box overflows the default tab bar height.
         tabBarStyle: {
           height: TAB_BAR_HEIGHT + insets.bottom,
-          paddingTop: 6,
           paddingBottom: insets.bottom + 6,
           backgroundColor: colors.surface,
           borderTopColor: colors.border,
