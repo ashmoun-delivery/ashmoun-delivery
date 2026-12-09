@@ -1,7 +1,7 @@
 import { useSegments } from "expo-router";
 import { Fragment, useEffect } from "react";
 import { AccessibilityInfo, Platform, Pressable, StyleSheet, View } from "react-native";
-import Animated, { FadeInDown, FadeOutDown } from "react-native-reanimated";
+import Animated, { FadeInDown } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { FullWindowOverlay } from "react-native-screens";
 import { hideToast, useToastStore } from "@/lib/toast";
@@ -12,7 +12,8 @@ import { CART_BAR_SPACE } from "./cart-bar";
 const SHOW_MS = 3000;
 const SHOW_WITH_ACTION_MS = 5000;
 
-// iOS presents sheets in their own window; only a full-window overlay draws above them.
+// On iOS only a FullWindowOverlay draws above native sheets, and it lands above them only when it
+// mounts after they open, so each toast mounts its own overlay.
 const Overlay = Platform.OS === "ios" ? FullWindowOverlay : Fragment;
 
 export function ToastHost() {
@@ -31,37 +32,35 @@ export function ToastHost() {
   const tabBar = segments.includes("(tabs)") ? TAB_BAR_HEIGHT : 0;
   const bottom = insets.bottom + tabBar + (cartBarShown ? CART_BAR_SPACE : space.lg);
 
+  if (!toast) return null;
+
   return (
-    <Overlay>
+    <Overlay key={toast.id}>
       <View pointerEvents="box-none" style={[styles.layer, { bottom }]}>
-        {toast ? (
-          <Animated.View
-            key={toast.id}
-            entering={FadeInDown.duration(180)}
-            exiting={FadeOutDown.duration(150)}
-            accessibilityLiveRegion="polite"
-            aria-live="polite"
-            style={[styles.toast, toast.tone === "error" && styles.error]}>
-            {toast.icon ? <AppText style={styles.icon}>{toast.icon}</AppText> : null}
-            <AppText variant="caption" tone="onPrimary" style={styles.message}>
-              {toast.message}
-            </AppText>
-            {toast.action ? (
-              <Pressable
-                accessibilityRole="button"
-                hitSlop={8}
-                onPress={() => {
-                  toast.action?.onPress();
-                  hideToast(toast.id);
-                }}
-                style={styles.action}>
-                <AppText variant="caption" style={styles.actionLabel}>
-                  {toast.action.label}
-                </AppText>
-              </Pressable>
-            ) : null}
-          </Animated.View>
-        ) : null}
+        <Animated.View
+          entering={FadeInDown.duration(180)}
+          accessibilityLiveRegion="polite"
+          aria-live="polite"
+          style={[styles.toast, toast.tone === "error" && styles.error]}>
+          {toast.icon ? <AppText style={styles.icon}>{toast.icon}</AppText> : null}
+          <AppText variant="caption" tone="onPrimary" style={styles.message}>
+            {toast.message}
+          </AppText>
+          {toast.action ? (
+            <Pressable
+              accessibilityRole="button"
+              hitSlop={8}
+              onPress={() => {
+                toast.action?.onPress();
+                hideToast(toast.id);
+              }}
+              style={styles.action}>
+              <AppText variant="caption" style={styles.actionLabel}>
+                {toast.action.label}
+              </AppText>
+            </Pressable>
+          ) : null}
+        </Animated.View>
       </View>
     </Overlay>
   );
