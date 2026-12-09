@@ -1,4 +1,4 @@
-import { useQuery } from "convex/react";
+import { useConvexAuth, useQuery } from "convex/react";
 import { Stack } from "expo-router";
 import { api } from "@/convex/_generated/api";
 import { sheetOptions } from "@/components/sheet";
@@ -8,7 +8,8 @@ import { stackScreenOptions } from "@/theme";
 export const unstable_settings = { anchor: "(tabs)" };
 
 export default function AppLayout() {
-  const me = useQuery(api.users.me);
+  const { isAuthenticated } = useConvexAuth();
+  const me = useQuery(api.users.me, isAuthenticated ? {} : "skip");
   return (
     <Stack screenOptions={stackScreenOptions}>
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
@@ -18,6 +19,11 @@ export default function AppLayout() {
         <Stack.Screen name="admin" options={{ headerShown: false }} />
       </Stack.Protected>
       <Stack.Screen name="product/[id]" options={sheetOptions} />
+      <Stack.Protected guard={isAuthenticated}>
+        <Stack.Screen name="addresses" options={sheetOptions} />
+        <Stack.Screen name="address-new" />
+        <Stack.Screen name="address/[id]" />
+      </Stack.Protected>
     </Stack>
   );
 }

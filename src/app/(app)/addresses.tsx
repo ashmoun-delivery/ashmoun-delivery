@@ -1,0 +1,105 @@
+import Ionicons from "@expo/vector-icons/Ionicons";
+import { useMutation, useQuery } from "convex/react";
+import { router } from "expo-router";
+import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
+import { api } from "@/convex/_generated/api";
+import type { Doc } from "@/convex/_generated/dataModel";
+import { AppText } from "@/components/app-text";
+import { Button } from "@/components/button";
+import { Sheet } from "@/components/sheet";
+import { addressIcon, toAddress } from "@/lib/address";
+import { errorMessage } from "@/lib/errors";
+import { haptics } from "@/lib/haptics";
+import { showToast } from "@/lib/toast";
+import { colors, radius, space } from "@/theme";
+
+export default function Addresses() {
+  const addresses = useQuery(api.addresses.mine);
+  const select = useMutation(api.addresses.select);
+  const selectedId = addresses?.[0]?._id;
+
+  async function pick(address: Doc<"addresses">) {
+    haptics.tap();
+    router.back();
+    if (address._id === selectedId) return;
+    try {
+      await select({ addressId: address._id });
+      showToast({ message: `هنوصل طلبك ${toAddress(address.label)}`, icon: "📍" });
+    } catch (e) {
+      showToast({ message: errorMessage(e), icon: "⚠️", tone: "error" });
+    }
+  }
+
+  return (
+    <Sheet
+      footer={<Button kind="secondary" label="+ عنوان جديد" onPress={() => router.replace("/address-new")} />}>
+      <AppText variant="title">التوصيل إلى فين؟</AppText>
+      {addresses === undefined ? <ActivityIndicator color={colors.primary} /> : null}
+      <View style={styles.list}>
+        {addresses?.map((address) => {
+          const selected = address._id === selectedId;
+          return (
+            <View key={address._id} style={[styles.row, selected && styles.rowOn]}>
+              <Pressable
+                accessibilityRole="radio"
+                accessibilityState={{ selected }}
+                onPress={() => void pick(address)}
+                style={styles.pick}>
+                <View style={[styles.radio, selected && styles.radioOn]}>
+                  {selected ? <View style={styles.radioDot} /> : null}
+                </View>
+                <View style={styles.body}>
+                  <AppText variant="subtitle">
+                    {addressIcon(address.label)} {address.label}
+                  </AppText>
+                  <AppText variant="caption" tone="muted" numberOfLines={2}>
+                    {address.street}
+                  </AppText>
+                  {address.landmark ? (
+                    <AppText variant="caption" tone="primaryInk" numberOfLines={1}>
+                      {address.landmark}
+                    </AppText>
+                  ) : null}
+                </View>
+              </Pressable>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`تعديل عنوان ${address.label}`}
+                onPress={() => router.replace({ pathname: "/address/[id]", params: { id: address._id } })}
+                style={styles.edit}>
+                <Ionicons name="pencil" size={18} color={colors.primary} />
+              </Pressable>
+            </View>
+          );
+        })}
+      </View>
+    </Sheet>
+  );
+}
+
+const styles = StyleSheet.create({
+  list: { gap: space.sm },
+  row: {
+    flexDirection: "row",
+    alignItems: "center",
+    borderRadius: radius.lg,
+    borderWidth: 1.5,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+  },
+  rowOn: { borderColor: colors.primary, backgroundColor: colors.primarySoft },
+  pick: { flex: 1, flexDirection: "row", alignItems: "center", gap: space.md, padding: space.md },
+  body: { flex: 1, gap: 2 },
+  radio: {
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    borderWidth: 2,
+    borderColor: colors.faint,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  radioOn: { borderColor: colors.primary },
+  radioDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: colors.primary },
+  edit: { width: 48, height: 48, margin: space.xs, alignItems: "center", justifyContent: "center", borderRadius: radius.md },
+});

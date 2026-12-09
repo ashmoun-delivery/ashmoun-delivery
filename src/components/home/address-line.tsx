@@ -1,47 +1,70 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { useQuery } from "convex/react";
+import { useConvexAuth, useQuery } from "convex/react";
 import { router } from "expo-router";
-import { Pressable, StyleSheet } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 import { api } from "@/convex/_generated/api";
 import { AppText } from "@/components/app-text";
+import { DELIVERY_AREA } from "@/constants";
 import { colors, formatPrice, radius, space } from "@/theme";
 
 export function AddressLine() {
-  const addresses = useQuery(api.addresses.mine);
-  const address = addresses?.find((a) => a.isDefault) ?? addresses?.[0];
+  const { isAuthenticated } = useConvexAuth();
+  const addresses = useQuery(api.addresses.mine, isAuthenticated ? {} : "skip");
+  const delivery = useQuery(api.delivery.get);
+  const address = addresses?.[0];
+
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel="غير عنوان التوصيل"
-      onPress={() => router.navigate("/profile")}
-      style={styles.pill}>
-      <Ionicons name="location" size={16} color={colors.primary} />
-      <AppText variant="caption" numberOfLines={1} style={styles.text}>
-        {address ? `${address.label} · ${address.zoneName}` : "..."}
+    <View style={styles.wrap}>
+      <View style={styles.row}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="غير عنوان التوصيل"
+          disabled={!isAuthenticated}
+          onPress={() => router.push("/addresses")}
+          style={styles.address}>
+          <AppText variant="caption" tone="muted">
+            {address ? "التوصيل إلى" : "بنوصل فين؟"}
+          </AppText>
+          <View style={styles.line}>
+            <Ionicons name="location" size={16} color={colors.primary} />
+            <AppText variant="subtitle" numberOfLines={1} style={styles.text}>
+              {address ? `${address.label} · ${address.street}` : DELIVERY_AREA}
+            </AppText>
+            {isAuthenticated ? <Ionicons name="chevron-down" size={14} color={colors.muted} /> : null}
+          </View>
+        </Pressable>
+        {delivery && !delivery.paused ? (
+          <View style={styles.fee}>
+            <AppText variant="caption" tone="primaryInk">
+              توصيل {formatPrice(delivery.fee)}
+            </AppText>
+          </View>
+        ) : null}
+      </View>
+      {delivery?.paused ? <DeliveryPausedBanner /> : null}
+    </View>
+  );
+}
+
+function DeliveryPausedBanner() {
+  return (
+    <View style={styles.paused} role="alert">
+      <AppText variant="subtitle" tone="dangerInk">
+        🚫 التوصيل واقف دلوقتي
       </AppText>
-      {address ? (
-        <AppText variant="caption" tone={address.zoneActive ? "muted" : "danger"}>
-          {address.zoneActive ? `التوصيل ${formatPrice(address.deliveryFee)}` : "التوصيل متوقف هنا"}
-        </AppText>
-      ) : null}
-      <Ionicons name="chevron-back" size={14} color={colors.muted} />
-    </Pressable>
+      <AppText variant="caption" tone="dangerInk">
+        تقدر تتفرج على المحلات، والطلب هيرجع أول ما التوصيل يشتغل.
+      </AppText>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  pill: {
-    marginTop: space.sm,
-    minHeight: 40,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: space.sm,
-    alignSelf: "flex-start",
-    paddingHorizontal: space.md,
-    borderRadius: radius.pill,
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
+  wrap: { gap: space.sm },
+  row: { flexDirection: "row", alignItems: "center", gap: space.sm },
+  address: { flex: 1, minHeight: 44, justifyContent: "center" },
+  line: { flexDirection: "row", alignItems: "center", gap: space.xs },
   text: { flexShrink: 1 },
+  fee: { paddingHorizontal: space.md, paddingVertical: space.xs, borderRadius: radius.pill, backgroundColor: colors.primarySoft },
+  paused: { gap: 2, padding: space.md, borderRadius: radius.md, backgroundColor: colors.dangerSoft },
 });
