@@ -1,14 +1,14 @@
 import { useQuery } from "convex/react";
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { ActivityIndicator, Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
 import { api } from "@/convex/_generated/api";
 import { isShopOpen } from "@/convex/lib/hours";
 import { MAX_QUANTITY, priceLine } from "@/convex/lib/pricing";
 import { AppText } from "@/components/app-text";
 import { Button } from "@/components/button";
 import { PhotoBox } from "@/components/photo-box";
+import { Sheet } from "@/components/sheet";
 import { Counter } from "@/components/counter";
 import { todayHoursLabel } from "@/components/shop-status";
 import { Unavailable } from "@/components/unavailable";
@@ -27,8 +27,20 @@ export default function Product() {
   const now = useNow();
   const narrow = useWindowDimensions().width < 360;
 
-  if (data === undefined) return <ActivityIndicator style={styles.loading} color={colors.primary} />;
-  if (data === null || !data.product.available) return <Unavailable message="المنتج ده مش متاح دلوقتي" />;
+  if (data === undefined) {
+    return (
+      <Sheet>
+        <ActivityIndicator style={styles.loading} color={colors.primary} />
+      </Sheet>
+    );
+  }
+  if (data === null || !data.product.available) {
+    return (
+      <Sheet>
+        <Unavailable message="المنتج ده مش متاح دلوقتي" />
+      </Sheet>
+    );
+  }
 
   const { product, shop } = data;
   // Keep only keys that still exist, so an option removed while the sheet is open can't block pricing.
@@ -79,65 +91,23 @@ export default function Product() {
   }
 
   return (
-    <SafeAreaView style={styles.screen} edges={["bottom"]}>
-      <ScrollView contentContainerStyle={styles.content}>
-        <View style={styles.header}>
-          <PhotoBox imageUrl={product.imageUrl} emoji={product.emoji} tint={shop.tint} size={96} />
-          <AppText variant="display">{product.name}</AppText>
-          {product.description ? <AppText tone="muted">{product.description}</AppText> : null}
-          <AppText variant="title" tone="primary">
-            {formatPrice(product.price)}
-          </AppText>
-        </View>
-
-        {product.optionGroups.map((group) => (
-          <View key={group.key} style={styles.group}>
-            <View style={styles.groupHeader}>
-              <AppText variant="subtitle">{group.name}</AppText>
-              <AppText variant="caption" tone={group.min > 0 ? "primary" : "muted"}>
-                {groupHint(group)}
-              </AppText>
-            </View>
-            {group.options.map((option) => {
-              const isOn = (selected[group.key] ?? []).includes(option.key);
-              return (
-                <Pressable
-                  key={option.key}
-                  accessibilityRole={group.max === 1 ? "radio" : "checkbox"}
-                  accessibilityState={{ checked: isOn }}
-                  onPress={() => toggle(group, option.key)}
-                  style={[styles.option, isOn && styles.optionOn]}>
-                  <View style={[styles.mark, group.max === 1 && styles.markRound, isOn && styles.markOn]} />
-                  <AppText style={styles.optionName}>{option.name}</AppText>
-                  {option.priceDelta !== 0 ? (
-                    <AppText variant="caption" tone="muted">
-                      {option.priceDelta > 0 ? "+" : ""}
-                      {formatPrice(option.priceDelta)}
-                    </AppText>
-                  ) : null}
-                </Pressable>
-              );
-            })}
+    <Sheet
+      footer={
+        shopOpen ? (
+          <View style={[styles.footer, narrow && styles.footerNarrow]}>
+            <Counter value={quantity} max={MAX_QUANTITY} onChange={setQuantity} />
+            <Button
+              style={styles.addButton}
+              disabled={priced.kind !== "ok"}
+              label={
+                priced.kind === "ok"
+                  ? `${narrow ? "أضف" : "أضف للسلة"} · ${formatPrice(priced.unitPrice * quantity)}`
+                  : "اختار المطلوب"
+              }
+              onPress={addToCart}
+            />
           </View>
-        ))}
-
-      </ScrollView>
-      {shopOpen ? (
-        <View style={[styles.footer, narrow && styles.footerNarrow]}>
-          <Counter value={quantity} max={MAX_QUANTITY} onChange={setQuantity} />
-          <Button
-            style={styles.addButton}
-            disabled={priced.kind !== "ok"}
-            label={
-              priced.kind === "ok"
-                ? `${narrow ? "أضف" : "أضف للسلة"} · ${formatPrice(priced.unitPrice * quantity)}`
-                : "اختار المطلوب"
-            }
-            onPress={addToCart}
-          />
-        </View>
-      ) : (
-        <View style={styles.footer}>
+        ) : (
           <View style={styles.closedNotice}>
             <AppText variant="subtitle" tone="warningInk">
               {shop.paused
@@ -145,9 +115,48 @@ export default function Product() {
                 : `المحل مقفول دلوقتي · مواعيد النهارده ${todayHoursLabel(shop, now)}`}
             </AppText>
           </View>
+        )
+      }>
+      <View style={styles.header}>
+        <PhotoBox imageUrl={product.imageUrl} emoji={product.emoji} tint={shop.tint} size={96} />
+        <AppText variant="display">{product.name}</AppText>
+        {product.description ? <AppText tone="muted">{product.description}</AppText> : null}
+        <AppText variant="title" tone="primary">
+          {formatPrice(product.price)}
+        </AppText>
+      </View>
+
+      {product.optionGroups.map((group) => (
+        <View key={group.key} style={styles.group}>
+          <View style={styles.groupHeader}>
+            <AppText variant="subtitle">{group.name}</AppText>
+            <AppText variant="caption" tone={group.min > 0 ? "primary" : "muted"}>
+              {groupHint(group)}
+            </AppText>
+          </View>
+          {group.options.map((option) => {
+            const isOn = (selected[group.key] ?? []).includes(option.key);
+            return (
+              <Pressable
+                key={option.key}
+                accessibilityRole={group.max === 1 ? "radio" : "checkbox"}
+                accessibilityState={{ checked: isOn }}
+                onPress={() => toggle(group, option.key)}
+                style={[styles.option, isOn && styles.optionOn]}>
+                <View style={[styles.mark, group.max === 1 && styles.markRound, isOn && styles.markOn]} />
+                <AppText style={styles.optionName}>{option.name}</AppText>
+                {option.priceDelta !== 0 ? (
+                  <AppText variant="caption" tone="muted">
+                    {option.priceDelta > 0 ? "+" : ""}
+                    {formatPrice(option.priceDelta)}
+                  </AppText>
+                ) : null}
+              </Pressable>
+            );
+          })}
         </View>
-      )}
-    </SafeAreaView>
+      ))}
+    </Sheet>
   );
 }
 
@@ -159,19 +168,9 @@ function groupHint({ min, max }: { min: number; max: number }) {
 
 const styles = StyleSheet.create({
   loading: { marginTop: space.xxl },
-  screen: { flex: 1 },
-  footer: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: space.md,
-    paddingHorizontal: space.xl,
-    paddingVertical: space.md,
-    borderTopWidth: 1,
-    borderTopColor: colors.border,
-    backgroundColor: colors.background,
-  },
+  footer: { flexDirection: "row", alignItems: "center", gap: space.md },
   addButton: { flex: 1 },
-  footerNarrow: { gap: space.sm, paddingHorizontal: space.lg },
+  footerNarrow: { gap: space.sm },
   closedNotice: {
     flex: 1,
     minHeight: 52,
@@ -180,7 +179,6 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
     backgroundColor: colors.warningSoft,
   },
-  content: { padding: space.xl, gap: space.xl },
   header: { gap: space.sm, alignItems: "flex-start" },
   group: { gap: space.sm },
   groupHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
