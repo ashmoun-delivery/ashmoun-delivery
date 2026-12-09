@@ -1,4 +1,5 @@
 import { router } from "expo-router";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { useEffect, type PropsWithChildren, type ReactNode } from "react";
 import { Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -40,8 +41,15 @@ export function Sheet({ children, footer }: Props) {
   }, []);
 
   const panel = (
-    <View style={[styles.panel, web && styles.webPanel]}>
-      {web ? <View style={styles.grabber} /> : null}
+    <View style={[styles.panel, web && styles.webPanel]} role={web ? "dialog" : undefined} aria-modal={web}>
+      {web ? (
+        <View style={styles.webTop}>
+          <View style={styles.grabber} />
+          <Pressable accessibilityRole="button" accessibilityLabel="اقفل" onPress={() => router.back()} style={styles.close}>
+            <Ionicons name="close" size={22} color={colors.ink} />
+          </Pressable>
+        </View>
+      ) : null}
       <ScrollView style={{ flexGrow: 0, maxHeight: height * 0.7 }} contentContainerStyle={styles.content}>
         {children}
       </ScrollView>
@@ -67,8 +75,10 @@ const styles = StyleSheet.create({
   panel: { backgroundColor: colors.background },
   webRoot: { flex: 1, justifyContent: "flex-end" },
   scrim: { backgroundColor: colors.scrim },
-  webPanel: { borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl, paddingTop: space.sm },
-  grabber: { alignSelf: "center", width: 38, height: 4, borderRadius: 2, backgroundColor: colors.border },
+  webPanel: { borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl },
+  webTop: { height: 44, alignItems: "center", justifyContent: "center" },
+  grabber: { width: 38, height: 4, borderRadius: 2, backgroundColor: colors.border },
+  close: { position: "absolute", start: space.sm, width: 44, height: 44, alignItems: "center", justifyContent: "center" },
   content: { padding: space.xl, paddingTop: space.lg, gap: space.xl },
   footer: { paddingHorizontal: space.xl, paddingTop: space.md, gap: space.sm },
 });
