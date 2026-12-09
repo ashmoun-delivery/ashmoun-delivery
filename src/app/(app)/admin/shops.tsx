@@ -6,7 +6,7 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from "reac
 import { api } from "@/convex/_generated/api";
 import { AdminGrid, adminPage } from "@/components/admin-grid";
 import { AppText } from "@/components/app-text";
-import { EmojiTile } from "@/components/emoji-tile";
+import { PhotoBox } from "@/components/photo-box";
 import { ToggleRow } from "@/components/toggle-row";
 import { ShopStatusBadge, shopState, todayHoursLabel } from "@/components/shop-status";
 import { errorMessage } from "@/lib/errors";
@@ -30,7 +30,7 @@ export default function AdminShops() {
               accessibilityRole="link"
               onPress={() => router.push({ pathname: "/admin/shop/[id]", params: { id: shop._id } })}
               style={styles.row}>
-              <EmojiTile emoji={shop.emoji} tint={shop.tint} size={48} />
+              <PhotoBox imageUrl={shop.imageUrl} emoji={shop.emoji} tint={shop.tint} size={48} />
               <View style={styles.body}>
                 <AppText variant="subtitle">{shop.name}</AppText>
                 <AppText variant="caption" tone="mutedInk">

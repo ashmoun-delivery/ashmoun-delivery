@@ -5,7 +5,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { api } from "@/convex/_generated/api";
 import { AppText } from "@/components/app-text";
 import { Button } from "@/components/button";
-import { EmojiTile } from "@/components/emoji-tile";
+import { PhotoBox } from "@/components/photo-box";
 import { PriceSummary } from "@/components/price-summary";
 import { Counter } from "@/components/counter";
 import { MAX_QUANTITY } from "@/convex/lib/pricing";
@@ -40,7 +40,7 @@ export default function Cart() {
       <ScrollView contentContainerStyle={styles.content}>
         {lines.map((line, index) => (
           <View key={line.key} style={styles.line}>
-            <EmojiTile emoji={line.emoji} tint={colors.primarySoft} size={52} />
+            <PhotoBox emoji={line.emoji} tint={colors.primarySoft} size={52} />
             <View style={styles.lineBody}>
               <AppText variant="subtitle">{line.name}</AppText>
               {line.optionsLabel ? (

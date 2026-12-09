@@ -8,7 +8,7 @@ import { isShopOpen } from "@/convex/lib/hours";
 import { MAX_QUANTITY, priceLine } from "@/convex/lib/pricing";
 import { AppText } from "@/components/app-text";
 import { Button } from "@/components/button";
-import { EmojiTile } from "@/components/emoji-tile";
+import { PhotoBox } from "@/components/photo-box";
 import { Counter } from "@/components/counter";
 import { todayHoursLabel } from "@/components/shop-status";
 import { Unavailable } from "@/components/unavailable";
@@ -82,7 +82,7 @@ export default function Product() {
     <SafeAreaView style={styles.screen} edges={["bottom"]}>
       <ScrollView contentContainerStyle={styles.content}>
         <View style={styles.header}>
-          <EmojiTile emoji={product.emoji} tint={shop.tint} size={96} />
+          <PhotoBox imageUrl={product.imageUrl} emoji={product.emoji} tint={shop.tint} size={96} />
           <AppText variant="display">{product.name}</AppText>
           {product.description ? <AppText tone="muted">{product.description}</AppText> : null}
           <AppText variant="title" tone="primary">
