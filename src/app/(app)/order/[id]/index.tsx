@@ -109,7 +109,7 @@ export default function OrderTracking() {
 
       <View style={styles.card}>
         <AppText variant="caption" tone="muted">
-          التوصيل إلى {order.address.label} · {order.address.street}
+          التوصيل إلى {order.address.label}
         </AppText>
         <AppText>
           {order.address.street}
