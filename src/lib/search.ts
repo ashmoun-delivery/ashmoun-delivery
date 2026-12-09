@@ -2,7 +2,7 @@ import { isShopOpen } from "@/convex/lib/hours";
 import type { Doc } from "@/convex/_generated/dataModel";
 
 // Matches أحمد/احمد, مدرسة/مدرسه, على/علي and Latin case.
-export function normalizeSearch(text: string) {
+function normalizeSearch(text: string) {
   return text.toLowerCase().replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي");
 }
 

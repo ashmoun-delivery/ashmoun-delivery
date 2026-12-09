@@ -4,9 +4,9 @@ import { Platform, StyleSheet, TextInput, View } from "react-native";
 import { colors, fonts, radius, space } from "@/theme";
 import { webNoOutline } from "./text-field";
 
-type Props = { value: string; onChangeText: (text: string) => void; placeholder: string; autoFocus?: boolean };
+type Props = { value: string; onChangeText: (text: string) => void; placeholder: string };
 
-export function SearchBox({ value, onChangeText, placeholder, autoFocus = false }: Props) {
+export function SearchBox({ value, onChangeText, placeholder }: Props) {
   const [focused, setFocused] = useState(false);
   return (
     <View style={[styles.box, focused && styles.focused]}>
@@ -17,7 +17,6 @@ export function SearchBox({ value, onChangeText, placeholder, autoFocus = false 
         placeholderTextColor={colors.placeholder}
         returnKeyType="search"
         clearButtonMode="while-editing"
-        autoFocus={autoFocus}
         value={value}
         onChangeText={onChangeText}
         onFocus={() => setFocused(true)}
