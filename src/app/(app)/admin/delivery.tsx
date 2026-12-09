@@ -17,7 +17,7 @@ export default function DeliverySettings() {
   return (
     <ScrollView contentContainerStyle={[styles.content, adminPage]}>
       <AppText tone="muted">{DELIVERY_AREA}. رسوم التوصيل بتتحسب على الطلبات الجديدة بس.</AppText>
-      <Settings key={`${delivery.fee}-${delivery.paused}`} fee={delivery.fee} paused={delivery.paused} />
+      <Settings key={delivery.fee} fee={delivery.fee} paused={delivery.paused} />
     </ScrollView>
   );
 }
