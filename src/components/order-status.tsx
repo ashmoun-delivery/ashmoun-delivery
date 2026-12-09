@@ -1,7 +1,7 @@
 import { StyleSheet, View } from "react-native";
 import type { Doc } from "@/convex/_generated/dataModel";
 import { statusLabels, type OrderStatus } from "@/convex/lib/orderStatus";
-import { colors, space } from "@/theme";
+import { colors, fonts, radius, space } from "@/theme";
 import { AppText } from "./app-text";
 import { Pill, type PillTone } from "./pill";
 
@@ -16,6 +16,67 @@ const pillTone = {
 
 export function StatusPill({ status }: { status: OrderStatus }) {
   return <Pill label={statusLabels[status]} tone={pillTone[status]} />;
+}
+
+export type ActiveStatus = Extract<OrderStatus, "created" | "confirmed" | "with_driver">;
+
+export function isActive(status: OrderStatus): status is ActiveStatus {
+  return status === "created" || status === "confirmed" || status === "with_driver";
+}
+
+export const statusLook = {
+  created: { emoji: "🧾", title: "مستنيين المحل يأكد طلبك", short: "مستني تأكيد المحل", color: colors.warningInk },
+  confirmed: { emoji: "👨‍🍳", title: "المحل بيجهز طلبك", short: "بيتجهز", color: colors.primaryInk },
+  with_driver: { emoji: "🛵", title: "المندوب في الطريق ليك", short: "في الطريق", color: colors.primaryInk },
+  delivered: { emoji: "✅", title: "وصل، بالهنا والشفا", short: "وصل", color: colors.successInk },
+  returned: { emoji: "↩️", title: "الطلب رجع للمحل", short: "رجع", color: colors.mutedInk },
+  cancelled: { emoji: "✖️", title: "الطلب اتلغى", short: "اتلغى", color: colors.mutedInk },
+} as const satisfies Record<OrderStatus, { emoji: string; title: string; short: string; color: string }>;
+
+const stepOf = { created: 1, confirmed: 2, with_driver: 3 } as const satisfies Record<ActiveStatus, number>;
+
+/** Share of the way to the door, for progress bars on active orders. */
+export function orderProgress(status: ActiveStatus) {
+  return stepOf[status] / 4;
+}
+
+const steps = [
+  { emoji: "🧾", label: "اتبعت" },
+  { emoji: "👨‍🍳", label: "بيتجهز" },
+  { emoji: "🛵", label: "في الطريق" },
+  { emoji: "🏠", label: "وصل" },
+] as const;
+
+export function OrderSteps({ status }: { status: ActiveStatus }) {
+  const reached = stepOf[status];
+  const cell = 100 / steps.length;
+  return (
+    <View style={styles.steps} accessibilityLabel={`الخطوة ${reached} من ${steps.length}: ${statusLabels[status]}`}>
+      <View style={[styles.track, { start: `${cell / 2}%`, end: `${cell / 2}%` }]} />
+      <View style={[styles.track, styles.trackDone, { start: `${cell / 2}%`, width: `${(reached - 1) * cell}%` }]} />
+      {steps.map((step, index) => {
+        const done = index < reached;
+        return (
+          <View key={step.label} style={styles.stepCell}>
+            <View style={[styles.stepIcon, done && styles.stepIconDone]}>
+              <AppText style={styles.stepEmoji}>{step.emoji}</AppText>
+            </View>
+            <AppText variant="caption" tone={done ? "ink" : "muted"} style={done && styles.stepLabelDone}>
+              {step.label}
+            </AppText>
+          </View>
+        );
+      })}
+    </View>
+  );
+}
+
+export function ProgressBar({ value, track = colors.border }: { value: number; track?: string }) {
+  return (
+    <View style={[styles.bar, { backgroundColor: track }]}>
+      <View style={[styles.barFill, { width: `${Math.round(value * 100)}%` }]} />
+    </View>
+  );
 }
 
 const flow: OrderStatus[] = ["created", "confirmed", "with_driver", "delivered"];
@@ -72,7 +133,26 @@ export function OrderTimeline({ order }: { order: Pick<Doc<"orders">, "status" |
   );
 }
 
+const STEP_ICON = 34;
+
 const styles = StyleSheet.create({
+  steps: { flexDirection: "row", alignItems: "flex-start" },
+  stepCell: { flex: 1, alignItems: "center", gap: space.xs },
+  track: { position: "absolute", top: STEP_ICON / 2 - 1.5, height: 3, backgroundColor: colors.border },
+  trackDone: { backgroundColor: colors.primary },
+  stepIcon: {
+    width: STEP_ICON,
+    height: STEP_ICON,
+    borderRadius: STEP_ICON / 2,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: colors.border,
+  },
+  stepIconDone: { backgroundColor: colors.primary },
+  stepEmoji: { fontSize: 16, lineHeight: 24 },
+  stepLabelDone: { fontFamily: fonts.bold },
+  bar: { height: 6, borderRadius: radius.pill, overflow: "hidden" },
+  barFill: { height: "100%", borderRadius: radius.pill, backgroundColor: colors.primary },
   timeline: { gap: 0 },
   step: { flexDirection: "row", gap: space.md, minHeight: 56 },
   rail: { alignItems: "center", width: 20 },

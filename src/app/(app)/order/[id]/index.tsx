@@ -1,37 +1,68 @@
-import { useMutation, useQuery } from "convex/react";
+import Ionicons from "@expo/vector-icons/Ionicons";
+import { useConvexAuth, useMutation, useQuery } from "convex/react";
 import { Stack, useLocalSearchParams } from "expo-router";
+import { StatusBar } from "expo-status-bar";
 import { useState } from "react";
-import { ActivityIndicator, Linking, ScrollView, StyleSheet, View } from "react-native";
+import { ActivityIndicator, Linking, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { api } from "@/convex/_generated/api";
-import { canCustomerCancel, type OrderStatus } from "@/convex/lib/orderStatus";
+import type { Doc } from "@/convex/_generated/dataModel";
+import { canCustomerCancel } from "@/convex/lib/orderStatus";
 import { AppText } from "@/components/app-text";
 import { Button } from "@/components/button";
-import { OrderTimeline } from "@/components/order-status";
-import { PriceSummary } from "@/components/price-summary";
+import { isActive, OrderSteps, statusLook } from "@/components/order-status";
+import { StarRating } from "@/components/star-rating";
 import { Unavailable } from "@/components/unavailable";
 import { confirm } from "@/lib/confirm";
 import { errorMessage } from "@/lib/errors";
+import { useOrderAgain } from "@/lib/order-again";
 import { orderCode } from "@/lib/order-code";
-import { card, colors, formatPrice, space } from "@/theme";
+import { showToast } from "@/lib/toast";
+import { card, colors, fonts, formatPrice, radius, space, stackScreenOptions } from "@/theme";
 
-const statusHints: Record<OrderStatus, { text: string; color: string }> = {
-  created: { text: "مستنيين المحل يأكد طلبك", color: colors.warningInk },
-  confirmed: { text: "المحل بيجهز طلبك", color: colors.primaryInk },
-  with_driver: { text: "المندوب في الطريق ليك", color: colors.primaryInk },
-  delivered: { text: "وصل، بالهنا والشفا", color: colors.successInk },
-  returned: { text: "الطلب رجع للمحل", color: colors.dangerInk },
-  cancelled: { text: "الطلب اتلغى", color: colors.mutedInk },
-};
+const timeFormat = new Intl.DateTimeFormat("ar-EG-u-nu-latn", {
+  timeZone: "Africa/Cairo",
+  hour: "numeric",
+  minute: "2-digit",
+});
+
+function heroNote(order: Doc<"orders">) {
+  switch (order.status) {
+    case "created":
+      return "في العادة بياخد دقيقتين";
+    case "delivered": {
+      const at = order.history.findLast((h) => h.status === "delivered")?.at;
+      return at === undefined ? order.shopName : `${timeFormat.format(at)} · ${order.shopName}`;
+    }
+    case "cancelled":
+      return "مفيش أي مبلغ عليك";
+    case "confirmed":
+    case "with_driver":
+    case "returned":
+      return order.shopName;
+    default: {
+      const _exhaustive: never = order.status;
+      return _exhaustive;
+    }
+  }
+}
 
 export default function OrderTracking() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const order = useQuery(api.orders.get, { orderId: id });
+  const { isLoading, isAuthenticated } = useConvexAuth();
+  const order = useQuery(api.orders.get, isAuthenticated ? { orderId: id } : "skip");
   const cancel = useMutation(api.orders.cancel);
-  const [error, setError] = useState<string | null>(null);
+  const { orderAgain, pendingId } = useOrderAgain();
   const [cancelling, setCancelling] = useState(false);
+  const insets = useSafeAreaInsets();
 
+  if (!isLoading && !isAuthenticated) return <Unavailable message="سجّل دخولك عشان تشوف طلبك" />;
   if (order === undefined) return <ActivityIndicator style={styles.loading} color={colors.primary} />;
   if (order === null) return <Unavailable message="الطلب ده مش موجود" />;
+
+  const look = statusLook[order.status];
+  const driver = order.status === "with_driver" ? order.driver : undefined;
+  const reordering = pendingId === order._id;
 
   async function onCancel() {
     if (!order) return;
@@ -41,103 +72,206 @@ export default function OrderTracking() {
       confirmLabel: "إلغاء الطلب",
     });
     if (!sure) return;
-    setError(null);
     setCancelling(true);
     try {
       await cancel({ orderId: order._id });
+      showToast({ message: "اتلغى طلبك", icon: "✖️" });
     } catch (e) {
-      setError(errorMessage(e));
+      showToast({ message: errorMessage(e), tone: "error" });
     } finally {
       setCancelling(false);
     }
   }
 
+  function call(phone: string) {
+    Linking.openURL(`tel:${phone}`).catch(() =>
+      showToast({ message: `الجهاز ده مش بيدعم الاتصال، رقم المندوب ${phone}`, tone: "error" }),
+    );
+  }
+
   return (
-    <ScrollView contentContainerStyle={styles.content}>
-      <Stack.Screen options={{ title: `طلب ${orderCode(order._id)}` }} />
-      <View style={styles.card}>
-        <AppText variant="title">{order.shopName}</AppText>
-        <AppText variant="subtitle" style={{ color: statusHints[order.status].color }}>
-          {statusHints[order.status].text}
+    <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + space.xl }}>
+      <Stack.Screen
+        options={{
+          title: `طلب ${orderCode(order._id)}`,
+          headerStyle: { backgroundColor: look.color },
+          headerTintColor: colors.onPrimary,
+          headerTitleStyle: { ...stackScreenOptions.headerTitleStyle, color: colors.onPrimary },
+        }}
+      />
+      <StatusBar style="light" />
+      <View style={[styles.hero, { backgroundColor: look.color }]}>
+        <AppText style={styles.heroEmoji}>{look.emoji}</AppText>
+        <AppText variant="title" tone="onPrimary" accessibilityRole="header">
+          {look.title}
         </AppText>
-        <OrderTimeline order={order} />
+        <AppText tone="onPrimary" style={styles.heroNote}>
+          {heroNote(order)}
+        </AppText>
       </View>
 
-      {order.driver && order.status === "with_driver" ? (
+      <View style={styles.body}>
+        {isActive(order.status) ? <OrderSteps status={order.status} /> : null}
+
+        {order.status === "delivered" ? (
+          <>
+            <View style={[styles.card, styles.center]}>
+              <AppText variant="subtitle">{order.rating === undefined ? "إيه رأيك في الطلب؟" : "تقييمك للطلب"}</AppText>
+              <StarRating orderId={order._id} rating={order.rating} />
+            </View>
+            <Button label="اطلب نفس الطلب تاني" loading={reordering} onPress={() => void orderAgain(order._id)} />
+          </>
+        ) : null}
+
+        {order.status === "cancelled" || order.status === "returned" ? (
+          <Button
+            kind="secondary"
+            label={`اطلب من ${order.shopName} تاني`}
+            loading={reordering}
+            onPress={() => void orderAgain(order._id)}
+          />
+        ) : null}
+
+        {driver ? (
+          <View style={[styles.card, styles.row]}>
+            <View style={styles.avatar}>
+              <AppText style={styles.avatarEmoji}>👤</AppText>
+            </View>
+            <View style={styles.grow}>
+              <AppText variant="subtitle">{driver.name}</AppText>
+              <AppText variant="caption" tone="muted">
+                مندوب التوصيل
+              </AppText>
+            </View>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`اتصل بالمندوب ${driver.name}`}
+              onPress={() => call(driver.phone)}
+              style={({ pressed }) => [styles.callButton, pressed && styles.pressed]}>
+              <Ionicons name="call" size={20} color={colors.onPrimary} />
+            </Pressable>
+          </View>
+        ) : null}
+
         <View style={styles.card}>
-          <AppText variant="caption" tone="muted">
-            المندوب
-          </AppText>
           <View style={styles.row}>
-            <AppText variant="subtitle">🛵 {order.driver.name}</AppText>
-            <Button
-              kind="secondary"
-              label="اتصل"
-              onPress={() =>
-                void Linking.openURL(`tel:${order.driver?.phone}`).catch(() =>
-                  setError(`الجهاز ده مش بيدعم الاتصال، رقم المندوب ${order.driver?.phone}`),
-                )
-              }
-            />
+            <AppText variant="subtitle" style={styles.grow}>
+              {order.shopName}
+            </AppText>
+            <AppText variant="subtitle" tone="primary">
+              {formatPrice(order.total)}
+            </AppText>
+          </View>
+          {order.items.map((item, index) => (
+            <View key={`${item.productId}-${index}`} style={styles.itemRow}>
+              <View style={styles.qty}>
+                <AppText variant="caption" style={styles.qtyLabel}>
+                  {item.quantity}×
+                </AppText>
+              </View>
+              <AppText style={styles.grow}>
+                {item.name}
+                {item.optionsLabel ? (
+                  <AppText variant="caption" tone="muted">
+                    {` · ${item.optionsLabel}`}
+                  </AppText>
+                ) : null}
+              </AppText>
+            </View>
+          ))}
+          {order.note ? (
+            <AppText variant="caption" tone="muted">
+              ملاحظات: {order.note}
+            </AppText>
+          ) : null}
+          <AppText variant="caption" tone="muted">
+            {`الأصناف ${formatPrice(order.subtotal)} · التوصيل ${formatPrice(order.deliveryFee)}`}
+          </AppText>
+        </View>
+
+        <View style={styles.card}>
+          <View style={styles.row}>
+            <AppText style={styles.infoEmoji}>💵</AppText>
+            <View style={styles.grow}>
+              <AppText variant="subtitle">
+                {order.status === "with_driver" ? `جهّز ${formatPrice(order.total)} كاش` : "كاش عند الاستلام"}
+              </AppText>
+              <AppText variant="caption" tone="muted">
+                بتدفع للمندوب لما الطلب يوصلك
+              </AppText>
+            </View>
+          </View>
+          <View style={styles.row}>
+            <AppText style={styles.infoEmoji}>📍</AppText>
+            <View style={styles.grow}>
+              <AppText variant="subtitle">{order.address.label}</AppText>
+              <AppText variant="caption" tone="muted">
+                {order.address.street}
+                {order.address.landmark ? ` · ${order.address.landmark}` : ""}
+              </AppText>
+            </View>
           </View>
         </View>
-      ) : null}
 
-      <View style={styles.card}>
-        <AppText variant="subtitle">الطلب</AppText>
-        {order.items.map((item, index) => (
-          <View key={`${item.productId}-${index}`} style={styles.row}>
-            <View style={styles.itemBody}>
-              <AppText>
-                {item.quantity}× {item.name}
-              </AppText>
-              {item.optionsLabel ? (
-                <AppText variant="caption" tone="muted">
-                  {item.optionsLabel}
-                </AppText>
-              ) : null}
-            </View>
-            <AppText>{formatPrice(item.unitPrice * item.quantity)}</AppText>
+        {canCustomerCancel(order.status) ? (
+          <View style={styles.cancel}>
+            <Button kind="danger" label="إلغاء الطلب" loading={cancelling} onPress={onCancel} />
+            <AppText variant="caption" tone="muted" style={styles.centerText}>
+              تقدر تلغي لحد ما المحل يأكد
+            </AppText>
           </View>
-        ))}
-        {order.note ? (
-          <AppText variant="caption" tone="muted">
-            ملاحظات: {order.note}
-          </AppText>
         ) : null}
       </View>
-
-      <View style={styles.card}>
-        <AppText variant="caption" tone="muted">
-          التوصيل إلى {order.address.label} · {order.address.zoneName}
-        </AppText>
-        <AppText>
-          {order.address.street}
-          {order.address.landmark ? ` · ${order.address.landmark}` : ""}
-        </AppText>
-        <AppText variant="caption" tone="muted">
-          💵 الدفع كاش عند الاستلام
-        </AppText>
-      </View>
-
-      <PriceSummary subtotal={order.subtotal} deliveryFee={order.deliveryFee} />
-
-      {canCustomerCancel(order.status) ? (
-        <Button kind="danger" label="إلغاء الطلب" loading={cancelling} onPress={onCancel} />
-      ) : null}
-      {error ? <AppText tone="danger">{error}</AppText> : null}
     </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
   loading: { marginTop: space.xxl },
-  content: { padding: space.lg, gap: space.md, paddingBottom: space.xxl },
-  card: {
-    gap: space.sm,
-    padding: space.lg,
-    ...card,
+  hero: {
+    alignItems: "center",
+    gap: space.xs,
+    paddingHorizontal: space.xl,
+    paddingTop: space.sm,
+    paddingBottom: space.xl,
+    borderBottomLeftRadius: radius.xl + 2,
+    borderBottomRightRadius: radius.xl + 2,
   },
-  row: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: space.sm },
-  itemBody: { flex: 1 },
+  heroEmoji: { fontSize: 52, lineHeight: 72 },
+  heroNote: { opacity: 0.9, textAlign: "center" },
+  body: { padding: space.lg, gap: space.md },
+  card: { gap: space.sm, padding: space.lg, ...card },
+  center: { alignItems: "center" },
+  centerText: { textAlign: "center" },
+  row: { flexDirection: "row", alignItems: "center", gap: space.md },
+  grow: { flex: 1 },
+  itemRow: { flexDirection: "row", alignItems: "flex-start", gap: space.sm },
+  qty: {
+    minWidth: 32,
+    paddingHorizontal: space.xs,
+    borderRadius: radius.pill,
+    backgroundColor: colors.primarySoft,
+    alignItems: "center",
+  },
+  qtyLabel: { fontFamily: fonts.bold, color: colors.primaryInk },
+  avatar: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: colors.primarySoft,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  avatarEmoji: { fontSize: 20, lineHeight: 28 },
+  callButton: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: colors.success,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  pressed: { opacity: 0.85 },
+  infoEmoji: { fontSize: 20, lineHeight: 28 },
+  cancel: { gap: space.xs, marginTop: space.sm },
 });
