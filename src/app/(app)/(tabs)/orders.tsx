@@ -150,7 +150,7 @@ function PastCard({
             <AppText variant="caption" tone="muted" numberOfLines={1} style={styles.shrink}>
               {itemsSummary(order)}
             </AppText>
-            <AppText variant="caption" tone="muted">
+            <AppText variant="caption" tone="muted" numberOfLines={1} style={styles.noShrink}>
               · {dateFormat.format(order._creationTime)}
             </AppText>
           </View>
@@ -212,4 +212,5 @@ const styles = StyleSheet.create({
   rateRow: { alignItems: "center", paddingTop: space.sm, borderTopWidth: 1, borderTopColor: colors.border },
   metaRow: { flexDirection: "row", gap: space.xs },
   shrink: { flexShrink: 1 },
+  noShrink: { flexShrink: 0 },
 });
