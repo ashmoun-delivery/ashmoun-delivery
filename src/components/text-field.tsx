@@ -1,11 +1,11 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Platform, StyleSheet, TextInput, View, type TextInputProps } from "react-native";
 import { colors, fonts, radius, space } from "@/theme";
 import { AppText } from "./app-text";
 
-type Props = TextInputProps & { label: string };
+type Props = TextInputProps & { label: string; trailing?: ReactNode };
 
-export function TextField({ label, style, onFocus, onBlur, ...props }: Props) {
+export function TextField({ label, trailing, style, onFocus, onBlur, ...props }: Props) {
   const [focused, setFocused] = useState(false);
   return (
     <View style={styles.field}>
@@ -23,9 +23,10 @@ export function TextField({ label, style, onFocus, onBlur, ...props }: Props) {
           setFocused(false);
           onBlur?.(e);
         }}
-        style={[styles.input, focused && styles.focused, webNoOutline, style]}
+        style={[styles.input, focused && styles.focused, trailing ? styles.withTrailing : null, webNoOutline, style]}
         {...props}
       />
+      {trailing ? <View style={styles.trailing}>{trailing}</View> : null}
     </View>
   );
 }
@@ -51,4 +52,6 @@ const styles = StyleSheet.create({
     textAlign: Platform.OS === "web" ? "right" : undefined,
   },
   focused: { borderColor: colors.primary },
+  withTrailing: { paddingEnd: 52 },
+  trailing: { position: "absolute", end: 0, bottom: 0, width: 50, height: 50, alignItems: "center", justifyContent: "center" },
 });

@@ -1,10 +1,11 @@
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { useAuthActions } from "@convex-dev/auth/react";
 import { Link } from "expo-router";
 import { useState } from "react";
-import { StyleSheet, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 import { normalizePhone } from "@/convex/lib/phone";
 import { errorMessage } from "@/lib/errors";
-import { space } from "@/theme";
+import { colors, space } from "@/theme";
 import { AppText } from "./app-text";
 import { Button } from "./button";
 import { TextField } from "./text-field";
@@ -13,6 +14,7 @@ export function SignInForm() {
   const { signIn } = useAuthActions();
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
@@ -42,7 +44,16 @@ export function SignInForm() {
       />
       <TextField
         label="كلمة المرور"
-        secureTextEntry
+        secureTextEntry={!showPassword}
+        trailing={
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={showPassword ? "اخفي كلمة المرور" : "اظهر كلمة المرور"}
+            onPress={() => setShowPassword((shown) => !shown)}
+            hitSlop={4}>
+            <Ionicons name={showPassword ? "eye-off-outline" : "eye-outline"} size={22} color={colors.muted} />
+          </Pressable>
+        }
         autoComplete="current-password"
         value={password}
         onChangeText={setPassword}
