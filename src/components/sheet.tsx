@@ -94,7 +94,8 @@ export function Sheet({ children, footer }: Props) {
         <ScrollView
           ref={scroll}
           keyboardShouldPersistTaps="handled"
-          style={{ flexGrow: 0, maxHeight: height * 0.7 - keyboard }} contentContainerStyle={styles.content}>
+          style={{ flexGrow: 0, maxHeight: height * 0.7 - keyboard }}
+          contentContainerStyle={styles.content}>
           {children}
         </ScrollView>
       </View>
