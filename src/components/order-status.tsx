@@ -80,8 +80,6 @@ export function ShopPhoto({ shopId, size, faded = false }: { shopId: Id<"shops">
   return (
     <PhotoBox
       imageUrl={shop?.imageUrl}
-      emoji={shop?.emoji ?? "🛍️"}
-      tint={shop?.tint ?? colors.primarySoft}
       size={size}
       style={faded && styles.faded}
     />

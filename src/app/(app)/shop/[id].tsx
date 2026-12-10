@@ -84,9 +84,6 @@ function ShopMenu({ menu: { shop, sections }, focusDish }: { menu: Menu; focusDi
         <View>
           <PhotoBox
             imageUrl={shop.imageUrl}
-            emoji={shop.emoji}
-            tint={shop.tint}
-            emojiSize={88}
             style={[styles.cover, { height: COVER_HEIGHT + insets.top }]}
           />
           <View style={[styles.topBar, { top: insets.top + space.md }]}>

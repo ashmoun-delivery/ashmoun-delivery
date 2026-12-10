@@ -20,9 +20,6 @@ export function ShopCard({ shop, now }: { shop: Doc<"shops">; now: number }) {
       <View>
         <PhotoBox
           imageUrl={shop.imageUrl}
-          emoji={shop.emoji}
-          tint={shop.tint}
-          emojiSize={56}
           style={[styles.cover, !open && styles.dimmed]}
         />
         {open && etaMinutes !== undefined ? (

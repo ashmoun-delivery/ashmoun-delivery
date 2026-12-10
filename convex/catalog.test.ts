@@ -1,12 +1,13 @@
 import { convexTest } from "convex-test";
 import { expect, test } from "vitest";
-import { api, internal } from "./_generated/api";
+import { api } from "./_generated/api";
 import schema from "./schema";
+import { seedTestCatalog } from "./test.catalog";
 import { modules } from "./test.setup";
 
 test("a signed-out caller reads the catalog but cannot reach admin functions", async () => {
   const t = convexTest(schema, modules);
-  await t.mutation(internal.seed.run, {});
+  await t.run(seedTestCatalog);
   const shops = await t.query(api.catalog.shops, {});
   expect(shops.length).toBeGreaterThan(0);
   expect(await t.query(api.catalog.categories, {})).not.toHaveLength(0);

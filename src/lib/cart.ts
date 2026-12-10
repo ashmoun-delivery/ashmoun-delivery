@@ -15,7 +15,6 @@ export type CartLine = {
   key: string;
   productId: Id<"products">;
   name: string;
-  emoji: string;
   optionsLabel: string;
   selections: CartSelection[];
   note?: string;

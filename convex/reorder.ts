@@ -25,7 +25,6 @@ export const lines = query({
       lines.push({
         productId: product._id,
         name: product.name,
-        emoji: product.emoji,
         optionsLabel: priced.optionsLabel,
         selections,
         unitPrice: priced.unitPrice,

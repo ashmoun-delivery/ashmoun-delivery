@@ -2,11 +2,12 @@ import { convexTest } from "convex-test";
 import { describe, expect, test, vi } from "vitest";
 import { api, internal } from "./_generated/api";
 import schema from "./schema";
+import { seedTestCatalog } from "./test.catalog";
 import { modules } from "./test.setup";
 
 async function setup() {
   const t = convexTest(schema, modules);
-  await t.mutation(internal.seed.run, {});
+  await t.run(seedTestCatalog);
   const ids = await t.run(async (ctx) => {
     const customerId = await ctx.db.insert("users", { name: "سارة", phone: "01012345678", role: "customer" });
     const adminId = await ctx.db.insert("users", { name: "مدير", phone: "01112345678", role: "customer" });

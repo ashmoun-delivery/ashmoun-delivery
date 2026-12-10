@@ -1,366 +1,328 @@
-import type { Infer } from "convex/values";
+import { type Infer, v } from "convex/values";
+import { internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
-import { internalMutation } from "./_generated/server";
-import type { optionGroup } from "./schema";
+import { internalAction, internalMutation, internalQuery, type MutationCtx } from "./_generated/server";
 import type { WeeklyHours } from "./lib/hours";
+import type { optionGroup } from "./schema";
 
-const h = (hour: number) => hour * 60;
-const everyDay = (open: number, close: number, closedDays: number[] = []): WeeklyHours =>
-  [0, 1, 2, 3, 4, 5, 6]
-    .filter((day) => !closedDays.includes(day))
-    .map((day) => ({ day, open, close }));
-
-const FRIDAY = 5;
-
-const categories = [
-  { key: "burger", name: "مطاعم وبرجر", emoji: "🍔", tint: "#FDE7D9" },
-  { key: "pizza", name: "بيتزا وفطير", emoji: "🍕", tint: "#FCE3E1" },
-  { key: "grill", name: "مشويات", emoji: "🍢", tint: "#F6E6D6" },
-  { key: "koshary", name: "كشري وفول", emoji: "🥙", tint: "#FFF1CC" },
-  { key: "sweets", name: "حلويات", emoji: "🍰", tint: "#FBE4EE" },
-  { key: "cafe", name: "عصائر وكافيه", emoji: "🥤", tint: "#DDF3EA" },
-  { key: "market", name: "سوبر ماركت", emoji: "🛒", tint: "#E3EEFB" },
-  { key: "pharmacy", name: "صيدليات", emoji: "💊", tint: "#E6F4F1" },
-] as const;
-
-type CategoryKey = (typeof categories)[number]["key"];
 type OptionGroup = Infer<typeof optionGroup>;
-type SeedProduct = {
+
+export type SeedProduct = {
   name: string;
   description: string;
   price: number;
-  emoji: string;
-  imageUrl?: string;
+  image?: string;
   available?: boolean;
   optionGroups?: OptionGroup[];
 };
 
-const size = (medium: number, large: number): OptionGroup => ({
-  key: "size",
-  name: "الحجم",
-  min: 1,
-  max: 1,
-  options: [
-    { key: "small", name: "صغير", priceDelta: 0 },
-    { key: "medium", name: "وسط", priceDelta: medium },
-    { key: "large", name: "كبير", priceDelta: large },
+export type SeedCatalog = {
+  categories: { key: string; name: string; image?: string }[];
+  shops: {
+    category: string;
+    name: string;
+    description: string;
+    image?: string;
+    hours: WeeklyHours;
+    paused?: boolean;
+    minOrder: number;
+    prepMinutes: number;
+    rating: number;
+    menu: { section: string; products: SeedProduct[] }[];
+  }[];
+  drivers: { name: string; phone: string }[];
+};
+
+export const h = (hour: number) => hour * 60;
+export const everyDay = (open: number, close: number, closedDays: number[] = []): WeeklyHours =>
+  [0, 1, 2, 3, 4, 5, 6]
+    .filter((day) => !closedDays.includes(day))
+    .map((day) => ({ day, open, close }));
+
+const catalog: SeedCatalog = {
+  categories: [
+    { key: "restaurant", name: "مطاعم", image: "category-restaurant" },
+    { key: "supermarket", name: "سوبر ماركت", image: "category-supermarket" },
+    { key: "grocery", name: "بقالة", image: "category-grocery" },
+    { key: "bakery", name: "مخابز", image: "category-bakery" },
+    { key: "pharmacy", name: "صيدليات", image: "category-pharmacy" },
   ],
-});
+  shops: [
+    {
+      category: "restaurant",
+      name: "مطعم أبو علي",
+      description: "مشويات وطواجن وأكل بيتي",
+      image: "abu-ali-restaurant",
+      hours: everyDay(h(11), h(24)),
+      minOrder: 100,
+      prepMinutes: 30,
+      rating: 4.8,
+      menu: [
+        {
+          section: "مشويات",
+          products: [
+            { name: "ميكس كباب وكفتة (ربع كيلو)", description: "مع رز بسمتي وسلطات وعيش بلدي سخن", price: 185, image: "kebab-kofta-mix-250-g", optionGroups: [{key: "extras", name: "إضافات", min: 0, max: 2, options: [{key: "extra-rice", name: "رز زيادة", priceDelta: 15}, {key: "extra-tahini", name: "طحينة زيادة", priceDelta: 10}]}] },
+            { name: "نص فرخة مشوية على الفحم", description: "متبلة بالليمون والتوابل البلدي، مع رز وطحينة", price: 140, image: "half-charcoal-grilled-chicken", optionGroups: [{key: "marinade", name: "التتبيلة", min: 1, max: 1, options: [{key: "lemon", name: "ليمون وتوابل", priceDelta: 0}, {key: "bbq", name: "باربكيو", priceDelta: 0}]}] },
+            { name: "طرب ضاني مشوي", description: "ضاني ملفوف بالدهن مع رز وسلطات", price: 190, image: "grilled-lamb-tarb", available: false },
+          ],
+        },
+        {
+          section: "سندوتشات",
+          products: [
+            { name: "سندوتش كفتة بالعيش البلدي", description: "كفتة على الفحم مع طحينة وخضار", price: 45, image: "kofta-sandwich-in-baladi-bread", optionGroups: [{key: "extras", name: "إضافات", min: 0, max: 2, options: [{key: "cheese", name: "جبنة", priceDelta: 5}, {key: "fries", name: "بطاطس", priceDelta: 10}]}] },
+            { name: "سندوتش كبدة إسكندراني", description: "كبدة بالفلفل والتوم والليمون", price: 35, image: "alexandrian-liver-sandwich" },
+          ],
+        },
+        {
+          section: "طواجن",
+          products: [
+            { name: "طاجن بامية باللحمة", description: "في فخار الفرن مع رز أبيض", price: 120, image: "okra-lamb-tagine" },
+          ],
+        },
+        {
+          section: "مقبلات",
+          products: [
+            { name: "سلطة طحينة", description: "طحينة سمسم بالليمون والكمون", price: 15, image: "tahini-salad" },
+          ],
+        },
+      ],
+    },
+    {
+      category: "supermarket",
+      name: "سوبر ماركت النور",
+      description: "بقالة جافة وألبان ومنظفات",
+      image: "al-nour-supermarket",
+      hours: everyDay(h(8), h(23)),
+      minOrder: 50,
+      prepMinutes: 15,
+      rating: 4.5,
+      menu: [
+        {
+          section: "بقالة جافة",
+          products: [
+            { name: "زيت عباد الشمس كريستال 1 لتر", description: "", price: 85, image: "crystal-sunflower-oil-1-l" },
+            { name: "سكر الضحى 1 كيلو", description: "", price: 38, image: "el-doha-sugar-1-kg" },
+            { name: "رز الضحى مصري 1 كيلو", description: "", price: 34, image: "el-doha-egyptian-rice-1-kg" },
+            { name: "شاي العروسة 250 جم", description: "", price: 45, image: "el-arousa-tea-250-g" },
+          ],
+        },
+        {
+          section: "ألبان",
+          products: [
+            { name: "جبنة دومتي بيضا 500 جم", description: "", price: 42, image: "domty-white-cheese-500-g", available: false },
+            { name: "لبن جهينة كامل الدسم 1 لتر", description: "", price: 36, image: "juhayna-full-cream-milk-1-l" },
+          ],
+        },
+        {
+          section: "منظفات",
+          products: [
+            { name: "بريل سائل أطباق 650 مل", description: "", price: 32, image: "pril-dish-soap-650-ml" },
+          ],
+        },
+      ],
+    },
+    {
+      category: "pharmacy",
+      name: "صيدلية الشفاء",
+      description: "أدوية ومستلزمات طبية وأطفال",
+      image: "al-shifa-pharmacy",
+      hours: everyDay(0, 0),
+      minOrder: 0,
+      prepMinutes: 10,
+      rating: 4.9,
+      menu: [
+        {
+          section: "أدوية من غير روشتة",
+          products: [
+            { name: "بنادول إكسترا (24 قرص)", description: "", price: 45, image: "panadol-extra-24-tablets" },
+            { name: "كونجستال (20 قرص)", description: "", price: 36, image: "congestal-20-tablets" },
+          ],
+        },
+        {
+          section: "عناية",
+          products: [
+            { name: "كمامات طبية (10 قطع)", description: "", price: 25, image: "medical-masks-10-pcs" },
+            { name: "ترمومتر ديجيتال", description: "", price: 90, image: "digital-thermometer" },
+          ],
+        },
+        {
+          section: "أطفال",
+          products: [
+            { name: "بامبرز مقاس 4 (44 حفاضة)", description: "", price: 320, image: "pampers-size-4-44-pcs" },
+            { name: "سيريلاك قمح باللبن 125 جم", description: "", price: 55, image: "cerelac-wheat-milk-125-g", available: false },
+          ],
+        },
+      ],
+    },
+    {
+      category: "grocery",
+      name: "بقالة الأمانة",
+      description: "فول وبيض وجبن وكل طلبات البيت",
+      image: "al-amana-grocery",
+      hours: everyDay(h(7), h(22)),
+      minOrder: 0,
+      prepMinutes: 10,
+      rating: 4.4,
+      menu: [
+        {
+          section: "فطار",
+          products: [
+            { name: "فول مدمس (كيس)", description: "سخن من القدرة الصبح", price: 10, image: "foul-medames-bag" },
+            { name: "بيض بلدي (طبق 30)", description: "", price: 165, image: "farm-eggs-tray-of-30" },
+            { name: "جبنة قريش (نص كيلو)", description: "", price: 40, image: "areesh-cheese-500-g" },
+          ],
+        },
+        {
+          section: "أساسيات",
+          products: [
+            { name: "عسل أسود (1 كيلو)", description: "", price: 55, image: "molasses-1-kg" },
+            { name: "طحينة (250 جم)", description: "", price: 35, image: "tahini-250-g" },
+            { name: "عدس أصفر (1 كيلو)", description: "", price: 60, image: "yellow-lentils-1-kg" },
+          ],
+        },
+      ],
+    },
+    {
+      category: "restaurant",
+      name: "مطعم الشام الأصيل",
+      description: "شاورما ووجبات سوري",
+      image: "al-sham-al-aseel",
+      hours: everyDay(h(12), h(1)),
+      minOrder: 80,
+      prepMinutes: 25,
+      rating: 4.6,
+      menu: [
+        {
+          section: "شاورما",
+          products: [
+            { name: "سندوتش شاورما فراخ", description: "بالتومية والمخلل في عيش صاج", price: 60, image: "chicken-shawarma-sandwich", optionGroups: [{key: "size", name: "الحجم", min: 1, max: 1, options: [{key: "regular", name: "عادي", priceDelta: 0}, {key: "super", name: "سوبر", priceDelta: 25}]}, {key: "sauces", name: "الصوصات", min: 0, max: 2, options: [{key: "garlic", name: "تومية زيادة", priceDelta: 0}, {key: "tahini", name: "طحينة", priceDelta: 0}, {key: "hot", name: "حار", priceDelta: 0}]}] },
+            { name: "سندوتش شاورما لحمة", description: "بالطحينة والبصل والبقدونس", price: 75, image: "beef-shawarma-sandwich" },
+          ],
+        },
+        {
+          section: "وجبات",
+          products: [
+            { name: "وجبة شاورما عربي", description: "مقطّعة مع بطاطس وتومية ومخلل", price: 110, image: "arabi-shawarma-meal" },
+            { name: "فتة شاورما فراخ", description: "عيش محمص ورز وصوص زبادي", price: 95, image: "chicken-shawarma-fatteh" },
+          ],
+        },
+      ],
+    },
+    {
+      category: "bakery",
+      name: "فرن البركة",
+      description: "عيش بلدي وفطير ومخبوزات",
+      image: "al-baraka-bakery",
+      hours: everyDay(h(6), h(14)),
+      paused: true,
+      minOrder: 0,
+      prepMinutes: 10,
+      rating: 4.7,
+      menu: [
+        {
+          section: "عيش",
+          products: [
+            { name: "عيش بلدي (10 أرغفة)", description: "", price: 10, image: "baladi-bread-10-loaves" },
+            { name: "عيش شامي (5 أرغفة)", description: "", price: 10, image: "shami-bread-5-loaves" },
+          ],
+        },
+        {
+          section: "فطير ومخبوزات",
+          products: [
+            { name: "فطير مشلتت بالسمن البلدي", description: "طبقات هشة، يتقدم مع عسل وجبنة", price: 90, image: "feteer-meshaltet-with-ghee", optionGroups: [{key: "filling", name: "الحشو", min: 1, max: 1, options: [{key: "plain", name: "سادة", priceDelta: 0}, {key: "cheese", name: "بالجبنة", priceDelta: 20}, {key: "meat", name: "باللحمة", priceDelta: 40}]}] },
+            { name: "بقسماط بالسمسم (نص كيلو)", description: "", price: 40, image: "sesame-rusks-500-g" },
+            { name: "كحك بالعجوة (نص كيلو)", description: "", price: 80, image: "date-kahk-500-g" },
+          ],
+        },
+      ],
+    },
+  ],
+  drivers: [
+    { name: "محمود حسن", phone: "01001234567" },
+    { name: "أحمد سعيد", phone: "01112345678" },
+  ],
+};
 
-const extras = (options: [key: string, name: string, priceDelta: number][]): OptionGroup => ({
-  key: "extras",
-  name: "إضافات",
-  min: 0,
-  max: options.length,
-  options: options.map(([key, name, priceDelta]) => ({ key, name, priceDelta })),
-});
+type Images = Map<string, Id<"_storage">>;
 
-const photo = (id: string) => `https://images.unsplash.com/photo-${id}?w=800&q=70&auto=format&fit=crop`;
+async function photo(ctx: MutationCtx, images: Images, image: string | undefined) {
+  if (image === undefined) return {};
+  const imageId = images.get(image);
+  if (imageId === undefined) return {};
+  const imageUrl = await ctx.storage.getUrl(imageId);
+  return imageUrl === null ? {} : { imageId, imageUrl };
+}
 
-const shops: {
-  category: CategoryKey;
-  name: string;
-  description: string;
-  emoji: string;
-  tint: string;
-  imageUrl?: string;
-  hours: WeeklyHours;
-  paused?: boolean;
-  minOrder: number;
-  prepMinutes: number;
-  rating: number;
-  menu: { section: string; products: SeedProduct[] }[];
-}[] = [
-  {
-    category: "burger",
-    name: "برجر الميدان",
-    description: "برجر لحم بلدي مشوي على الفحم",
-    emoji: "🍔",
-    tint: "#FDE7D9",
-    imageUrl: photo("1568901346375-23c9450c58cd"),
-    hours: everyDay(h(12), h(2)),
-    minOrder: 50,
-    prepMinutes: 25,
-    rating: 4.7,
-    menu: [
-      {
-        section: "البرجر",
-        products: [
-          {
-            name: "كلاسيك برجر",
-            description: "لحم 150 جم، خس، طماطم، صوص الميدان",
-            price: 85,
-            emoji: "🍔",
-            imageUrl: photo("1550547660-d9450f859349"),
-            optionGroups: [
-              {
-                key: "patty",
-                name: "عدد القطع",
-                min: 1,
-                max: 1,
-                options: [
-                  { key: "single", name: "سنجل", priceDelta: 0 },
-                  { key: "double", name: "دبل", priceDelta: 45 },
-                ],
-              },
-              extras([
-                ["cheese", "جبنة شيدر", 10],
-                ["bacon", "بيف بيكون", 20],
-                ["jalapeno", "هالبينو", 5],
-              ]),
-            ],
-          },
-          {
-            name: "تشيكن كرسبي",
-            description: "صدور فراخ مقرمشة مع صوص رانش",
-            price: 75,
-            emoji: "🍗",
-            imageUrl: photo("1504674900247-0877df9cc836"),
-            optionGroups: [extras([["cheese", "جبنة شيدر", 10]])],
-          },
-          { name: "برجر مشروم", description: "صوص مشروم وجبنة سويسري", price: 105, emoji: "🍄", available: false },
-        ],
-      },
-      {
-        section: "جانبي",
-        products: [
-          { name: "بطاطس", description: "بطاطس مقلية بالتتبيلة", price: 25, emoji: "🍟", imageUrl: photo("1573080496219-bb080dd4f877"), optionGroups: [size(10, 20)] },
-          { name: "حلقات بصل", description: "8 قطع", price: 30, emoji: "🧅" },
-        ],
-      },
-    ],
-  },
-  {
-    category: "pizza",
-    name: "بيتزا وفطير السلطان",
-    description: "بيتزا إيطالي وفطير مشلتت على الفرن البلدي",
-    emoji: "🍕",
-    tint: "#FCE3E1",
-    imageUrl: photo("1513104890138-7c749659a591"),
-    hours: everyDay(h(10), h(24)),
-    minOrder: 60,
-    prepMinutes: 30,
-    rating: 4.5,
-    menu: [
-      {
-        section: "بيتزا",
-        products: [
-          {
-            name: "بيتزا مارجريتا",
-            description: "صوص طماطم وموتزاريلا",
-            price: 70,
-            emoji: "🍕",
-            imageUrl: photo("1513104890138-7c749659a591"),
-            optionGroups: [size(30, 60), extras([["olives", "زيتون", 5], ["extra_cheese", "جبنة زيادة", 15]])],
-          },
-          { name: "بيتزا سوبر سوبريم", description: "سجق، بسطرمة، فلفل، مشروم", price: 110, emoji: "🍕", optionGroups: [size(35, 70)] },
-        ],
-      },
-      {
-        section: "فطير",
-        products: [
-          { name: "فطير مشلتت", description: "بالسمنة البلدي مع عسل وجبنة قديمة", price: 90, emoji: "🥧" },
-          { name: "فطير حلو", description: "قشطة وعسل وسكر بودرة", price: 65, emoji: "🥞" },
-        ],
-      },
-    ],
-  },
-  {
-    category: "grill",
-    name: "مشويات أبو علي",
-    description: "كفتة وطرب وفراخ مشوية",
-    emoji: "🍢",
-    tint: "#F6E6D6",
-    imageUrl: photo("1555939594-58d7cb561ad1"),
-    hours: everyDay(h(13), h(23), [FRIDAY]),
-    minOrder: 100,
-    prepMinutes: 40,
-    rating: 4.8,
-    menu: [
-      {
-        section: "المشويات",
-        products: [
-          {
-            name: "كفتة بالكيلو",
-            description: "مع عيش وطحينة وسلطة",
-            price: 380,
-            emoji: "🍢",
-            optionGroups: [
-              {
-                key: "weight",
-                name: "الكمية",
-                min: 1,
-                max: 1,
-                options: [
-                  { key: "quarter", name: "ربع كيلو", priceDelta: -285 },
-                  { key: "half", name: "نص كيلو", priceDelta: -190 },
-                  { key: "kilo", name: "كيلو", priceDelta: 0 },
-                ],
-              },
-            ],
-          },
-          { name: "نص فرخة مشوية", description: "مع أرز وسلطات", price: 140, emoji: "🍗", imageUrl: photo("1555939594-58d7cb561ad1") },
-        ],
-      },
-    ],
-  },
-  {
-    category: "koshary",
-    name: "كشري التحرير أشمون",
-    description: "كشري وطواجن ومكرونة",
-    emoji: "🥙",
-    tint: "#FFF1CC",
-    hours: everyDay(h(9), h(1)),
-    minOrder: 30,
-    prepMinutes: 15,
-    rating: 4.6,
-    menu: [
-      {
-        section: "كشري",
-        products: [
-          {
-            name: "علبة كشري",
-            description: "أرز، مكرونة، عدس، صلصة، دقة، تقلية",
-            price: 30,
-            emoji: "🍝",
-            optionGroups: [size(10, 20), extras([["liver", "كبدة", 15], ["extra_fried_onion", "تقلية زيادة", 5]])],
-          },
-          { name: "طاجن مكرونة باللحمة", description: "", price: 60, emoji: "🥘" },
-        ],
-      },
-      {
-        section: "فول وطعمية",
-        products: [
-          { name: "ساندوتش فول", description: "", price: 8, emoji: "🥙" },
-          { name: "ساندوتش طعمية", description: "", price: 8, emoji: "🧆" },
-        ],
-      },
-    ],
-  },
-  {
-    category: "sweets",
-    name: "حلواني الشروق",
-    description: "تورت وجاتوه وحلويات شرقي",
-    emoji: "🍰",
-    tint: "#FBE4EE",
-    imageUrl: photo("1551024601-bec78aea704b"),
-    hours: everyDay(h(10), h(23)),
-    paused: true,
-    minOrder: 50,
-    prepMinutes: 20,
-    rating: 4.4,
-    menu: [
-      {
-        section: "حلويات",
-        products: [
-          { name: "بسبوسة بالقشطة", description: "ربع كيلو", price: 55, emoji: "🍮" },
-          { name: "جاتوه شوكولاتة", description: "قطعة", price: 35, emoji: "🍰", imageUrl: photo("1565958011703-44f9829ba187") },
-        ],
-      },
-    ],
-  },
-  {
-    category: "cafe",
-    name: "عصير ركن الفاكهة",
-    description: "عصائر فريش وسموزي",
-    emoji: "🥤",
-    tint: "#DDF3EA",
-    hours: everyDay(h(8), h(2)),
-    minOrder: 25,
-    prepMinutes: 10,
-    rating: 4.3,
-    menu: [
-      {
-        section: "عصائر",
-        products: [
-          { name: "مانجا", description: "فريش", price: 30, emoji: "🥭", optionGroups: [size(10, 20)] },
-          { name: "قصب", description: "", price: 15, emoji: "🥤", optionGroups: [size(5, 10)] },
-          { name: "سموزي فراولة", description: "فراولة ولبن", price: 40, emoji: "🍓" },
-        ],
-      },
-    ],
-  },
-  {
-    category: "market",
-    name: "ماركت البركة",
-    description: "بقالة وخضار ومنظفات",
-    emoji: "🛒",
-    tint: "#E3EEFB",
-    imageUrl: photo("1542838132-92c53300491e"),
-    hours: everyDay(0, 0),
-    minOrder: 40,
-    prepMinutes: 20,
-    rating: 4.2,
-    menu: [
-      {
-        section: "ألبان",
-        products: [
-          { name: "لبن كامل الدسم 1 لتر", description: "", price: 42, emoji: "🥛" },
-          { name: "جبنة بيضاء نص كيلو", description: "", price: 60, emoji: "🧀" },
-        ],
-      },
-      {
-        section: "بقالة",
-        products: [
-          { name: "عيش بلدي (5 أرغفة)", description: "", price: 10, emoji: "🫓" },
-          { name: "أرز 1 كيلو", description: "", price: 38, emoji: "🍚" },
-        ],
-      },
-    ],
-  },
-  {
-    category: "pharmacy",
-    name: "صيدلية الشفاء",
-    description: "أدوية ومستلزمات طبية",
-    emoji: "💊",
-    tint: "#E6F4F1",
-    hours: everyDay(h(9), h(3)),
-    minOrder: 0,
-    prepMinutes: 15,
-    rating: 4.9,
-    menu: [
-      {
-        section: "مستلزمات",
-        products: [
-          { name: "باراسيتامول 500 مجم", description: "شريط 20 قرص", price: 25, emoji: "💊" },
-          { name: "كمامات طبية", description: "علبة 50 قطعة", price: 45, emoji: "😷" },
-        ],
-      },
-    ],
-  },
-];
-
-const drivers = [
-  { name: "محمود حسن", phone: "01001234567" },
-  { name: "أحمد سعيد", phone: "01112345678" },
-];
-
-export const run = internalMutation({
-  args: {},
-  handler: async (ctx) => {
-    if ((await ctx.db.query("deliverySettings").first()) === null) {
-      await ctx.db.insert("deliverySettings", { fee: 10, paused: false, minutes: 15 });
-    }
-    if ((await ctx.db.query("categories").first()) !== null) return "already seeded";
-
-    const categoryIds = new Map<CategoryKey, Id<"categories">>();
-    for (const [sortOrder, { key, ...category }] of categories.entries()) {
-      categoryIds.set(key, await ctx.db.insert("categories", { ...category, sortOrder }));
-    }
-    for (const { category, menu, paused = false, ...shop } of shops) {
-      const categoryId = categoryIds.get(category);
-      if (!categoryId) throw new Error(`unknown category ${category}`);
-      const shopId = await ctx.db.insert("shops", { ...shop, categoryId, paused });
-      for (const [sortOrder, { section, products }] of menu.entries()) {
-        const sectionId = await ctx.db.insert("menuSections", { shopId, name: section, sortOrder });
-        for (const { available = true, optionGroups = [], ...product } of products) {
-          await ctx.db.insert("products", { ...product, shopId, sectionId, available, optionGroups });
-        }
+/** Inserts delivery settings and drivers when missing, then the categories, shops and menus. */
+export async function insertCatalog(ctx: MutationCtx, { categories, shops, drivers }: SeedCatalog, images: Images = new Map()) {
+  if ((await ctx.db.query("deliverySettings").first()) === null) {
+    await ctx.db.insert("deliverySettings", { fee: 10, paused: false, minutes: 15 });
+  }
+  const categoryIds = new Map<string, Id<"categories">>();
+  for (const [sortOrder, { key, name, image }] of categories.entries()) {
+    categoryIds.set(key, await ctx.db.insert("categories", { name, sortOrder, ...(await photo(ctx, images, image)) }));
+  }
+  for (const { category, menu, image, paused = false, ...shop } of shops) {
+    const categoryId = categoryIds.get(category);
+    if (!categoryId) throw new Error(`unknown category ${category}`);
+    const shopId = await ctx.db.insert("shops", { ...shop, categoryId, paused, ...(await photo(ctx, images, image)) });
+    for (const [sortOrder, { section, products }] of menu.entries()) {
+      const sectionId = await ctx.db.insert("menuSections", { shopId, name: section, sortOrder });
+      for (const { image: productImage, available = true, optionGroups = [], ...product } of products) {
+        await ctx.db.insert("products", {
+          ...product,
+          shopId,
+          sectionId,
+          available,
+          optionGroups,
+          ...(await photo(ctx, images, productImage)),
+        });
       }
     }
-    for (const driver of drivers) {
-      await ctx.db.insert("drivers", { ...driver, active: true });
+  }
+  if ((await ctx.db.query("drivers").first()) === null) {
+    for (const driver of drivers) await ctx.db.insert("drivers", { ...driver, active: true });
+  }
+}
+
+function imageNames({ categories, shops }: SeedCatalog) {
+  return [
+    ...categories.map((c) => c.image),
+    ...shops.flatMap((s) => [s.image, ...s.menu.flatMap((m) => m.products.map((p) => p.image))]),
+  ].filter((image) => image !== undefined);
+}
+
+export const hasCatalog = internalQuery({
+  args: {},
+  handler: async (ctx) => (await ctx.db.query("categories").first()) !== null,
+});
+
+export const replaceCatalog = internalMutation({
+  args: { images: v.array(v.object({ name: v.string(), storageId: v.id("_storage") })) },
+  handler: async (ctx, { images }) => {
+    for (const table of ["products", "menuSections", "shops", "categories"] as const) {
+      for (const doc of await ctx.db.query(table).collect()) {
+        if ("imageId" in doc && doc.imageId !== undefined) await ctx.storage.delete(doc.imageId);
+        await ctx.db.delete(doc._id);
+      }
     }
+    await insertCatalog(ctx, catalog, new Map(images.map((i) => [i.name, i.storageId])));
+  },
+});
+
+// The photos are read from the public GitHub repo, so `ref` must be a pushed branch, tag or commit.
+export const run = internalAction({
+  args: { ref: v.optional(v.string()), replace: v.optional(v.boolean()) },
+  handler: async (ctx, { ref = "main", replace = false }): Promise<string> => {
+    if (!replace && (await ctx.runQuery(internal.seed.hasCatalog, {}))) return "already seeded";
+    const images = await Promise.all(
+      [...new Set(imageNames(catalog))].map(async (name) => {
+        const response = await fetch(`https://raw.githubusercontent.com/me-safty/ashmoun-delivery/${ref}/seed/images/${name}.jpg`);
+        if (!response.ok) throw new Error(`${name}.jpg: HTTP ${response.status}`);
+        return { name, storageId: await ctx.storage.store(await response.blob()) };
+      }),
+    );
+    await ctx.runMutation(internal.seed.replaceCatalog, { images });
     return "seeded";
   },
 });

@@ -1,13 +1,14 @@
 import { convexTest } from "convex-test";
 import { expect, test } from "vitest";
-import { api, internal } from "./_generated/api";
+import { api } from "./_generated/api";
 import type { OrderStatus } from "./lib/orderStatus";
 import schema from "./schema";
+import { seedTestCatalog } from "./test.catalog";
 import { modules } from "./test.setup";
 
 test("only the owner rates a delivered order, once, and the shop score averages real ratings", async () => {
   const t = convexTest(schema, modules);
-  await t.mutation(internal.seed.run, {});
+  await t.run(seedTestCatalog);
   const { userId, otherId, shopId, shopName } = await t.run(async (ctx) => {
     const shop = (await ctx.db.query("shops").first())!;
     return {

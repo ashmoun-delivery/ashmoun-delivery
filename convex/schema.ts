@@ -69,8 +69,8 @@ export default defineSchema({
 
   categories: defineTable({
     name: v.string(),
-    emoji: v.string(),
-    tint: v.string(),
+    imageUrl: v.optional(v.string()),
+    imageId: v.optional(v.id("_storage")),
     sortOrder: v.number(),
   }).index("by_sort", ["sortOrder"]),
 
@@ -78,8 +78,6 @@ export default defineSchema({
     name: v.string(),
     categoryId: v.id("categories"),
     description: v.string(),
-    emoji: v.string(),
-    tint: v.string(),
     imageUrl: v.optional(v.string()),
     imageId: v.optional(v.id("_storage")),
     hours: weeklyHours,
@@ -102,7 +100,6 @@ export default defineSchema({
     name: v.string(),
     description: v.string(),
     price: v.number(),
-    emoji: v.string(),
     imageUrl: v.optional(v.string()),
     imageId: v.optional(v.id("_storage")),
     available: v.boolean(),

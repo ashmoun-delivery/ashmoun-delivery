@@ -93,7 +93,7 @@ export default function Cart() {
         <View>
           {lines.map((line, index) => (
             <View key={line.key} style={[styles.line, index > 0 && styles.lineDivider]}>
-              <PhotoBox imageUrl={photos.get(line.productId)} emoji={line.emoji} tint={colors.primarySoft} size={64} />
+              <PhotoBox imageUrl={photos.get(line.productId)} size={64} />
               <View style={styles.lineBody}>
                 <AppText variant="subtitle" numberOfLines={2}>
                   {line.name}
