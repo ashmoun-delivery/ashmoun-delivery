@@ -16,29 +16,27 @@ export default function DeliverySettings() {
   if (delivery === undefined) return <ActivityIndicator style={styles.loading} color={colors.primary} />;
   return (
     <ScrollView contentContainerStyle={[styles.content, adminPage]}>
-      <AppText tone="muted">{DELIVERY_AREA}. رسوم التوصيل بتتحسب على الطلبات الجديدة بس.</AppText>
-      <Settings key={delivery.fee} fee={delivery.fee} paused={delivery.paused} />
+      <AppText tone="muted">
+        {DELIVERY_AREA}. الرسوم والوقت بيتحسبوا على الطلبات الجديدة بس. الوقت المتوقع للعميل = وقت تحضير المحل + وقت
+        التوصيل، من لحظة تأكيد الطلب.
+      </AppText>
+      <Settings {...delivery} />
     </ScrollView>
   );
 }
 
-function Settings({ fee, paused }: { fee: number; paused: boolean }) {
-  const update = useMutation(api.delivery.update);
-  const [draft, setDraft] = useState(String(fee));
-  const [error, setError] = useState<string | null>(null);
-  const [saving, setSaving] = useState(false);
-  const parsed = Number(draft);
-  const changed = draft !== "" && Number.isFinite(parsed) && parsed !== fee;
+type Change = { fee: number } | { minutes: number } | { paused: boolean };
 
-  async function save(change: { fee: number } | { paused: boolean }) {
+function Settings({ fee, minutes, paused }: { fee: number; minutes: number; paused: boolean }) {
+  const update = useMutation(api.delivery.update);
+  const [error, setError] = useState<string | null>(null);
+
+  async function save(change: Change) {
     setError(null);
-    setSaving(true);
     try {
       await update(change);
     } catch (e) {
       setError(errorMessage(e));
-    } finally {
-      setSaving(false);
     }
   }
 
@@ -49,26 +47,55 @@ function Settings({ fee, paused }: { fee: number; paused: boolean }) {
         value={!paused}
         onValueChange={(on) => void save({ paused: !on })}
       />
+      <NumberSetting key={`fee-${fee}`} label="رسوم التوصيل" unit="ج.م" value={fee} onSave={(next) => save({ fee: next })} />
+      <NumberSetting
+        key={`minutes-${minutes}`}
+        label="وقت التوصيل"
+        unit="دقيقة"
+        value={minutes}
+        onSave={(next) => save({ minutes: next })}
+      />
+      {error ? <AppText tone="danger">{error}</AppText> : null}
+    </View>
+  );
+}
+
+type NumberSettingProps = { label: string; unit: string; value: number; onSave: (next: number) => Promise<void> };
+
+function NumberSetting({ label, unit, value, onSave }: NumberSettingProps) {
+  const [draft, setDraft] = useState(String(value));
+  const [saving, setSaving] = useState(false);
+  const parsed = Number(draft);
+  const changed = draft !== "" && Number.isFinite(parsed) && parsed !== value;
+
+  async function save() {
+    if (!changed || saving) return;
+    setSaving(true);
+    await onSave(parsed);
+    setSaving(false);
+  }
+
+  return (
+    <>
       <View style={styles.row}>
         <AppText variant="subtitle" style={styles.flex}>
-          رسوم التوصيل
+          {label}
         </AppText>
         <TextInput
-          accessibilityLabel="رسوم التوصيل"
+          accessibilityLabel={label}
           keyboardType="number-pad"
           value={draft}
           onChangeText={(text) => setDraft(cleanNumber(text))}
           returnKeyType="done"
-          onSubmitEditing={() => {
-            if (changed) void save({ fee: parsed });
-          }}
+          onSubmitEditing={() => void save()}
           style={styles.input}
         />
-        <AppText tone="muted">ج.م</AppText>
+        <AppText tone="muted" style={styles.unit}>
+          {unit}
+        </AppText>
       </View>
-      {changed ? <Button kind="secondary" label="حفظ الرسوم" loading={saving} onPress={() => void save({ fee: parsed })} /> : null}
-      {error ? <AppText tone="danger">{error}</AppText> : null}
-    </View>
+      {changed ? <Button kind="secondary" label={`حفظ ${label}`} loading={saving} onPress={() => void save()} /> : null}
+    </>
   );
 }
 
@@ -79,6 +106,7 @@ const styles = StyleSheet.create({
   off: { borderStyle: "dashed", backgroundColor: colors.background },
   row: { flexDirection: "row", alignItems: "center", gap: space.sm },
   flex: { flex: 1 },
+  unit: { minWidth: 40 },
   input: {
     width: 80,
     minHeight: 44,

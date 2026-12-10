@@ -28,6 +28,17 @@ export function canCustomerCancel(status: OrderStatus) {
   return status === "created";
 }
 
+/** When an order on its way should reach the customer, counted from the shop's confirmation. */
+export function expectedArrival(order: {
+  status: OrderStatus;
+  history: { status: OrderStatus; at: number }[];
+  etaMinutes?: number;
+}) {
+  if (order.etaMinutes === undefined || (order.status !== "confirmed" && order.status !== "with_driver")) return null;
+  const confirmedAt = order.history.findLast((h) => h.status === "confirmed")?.at;
+  return confirmedAt === undefined ? null : confirmedAt + order.etaMinutes * 60_000;
+}
+
 export const statusLabels: Record<OrderStatus, string> = {
   created: "تم الإنشاء",
   confirmed: "مؤكد",

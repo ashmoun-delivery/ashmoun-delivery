@@ -66,6 +66,7 @@ export const quote = query({
         paused: shop.paused,
         deliveryFee: delivery.fee,
         deliveryPaused: delivery.paused,
+        etaMinutes: shop.prepMinutes + delivery.minutes,
       };
     } catch (error) {
       if (error instanceof ConvexError && typeof error.data === "string") {
@@ -121,6 +122,7 @@ export const place = mutation({
       note,
       subtotal,
       deliveryFee: delivery.fee,
+      etaMinutes: shop.prepMinutes + delivery.minutes,
       total,
       payment: "cod",
       status: "created",

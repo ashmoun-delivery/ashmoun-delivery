@@ -7,7 +7,7 @@ import { ActivityIndicator, Linking, Pressable, ScrollView, StyleSheet, View } f
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { api } from "@/convex/_generated/api";
 import type { Doc } from "@/convex/_generated/dataModel";
-import { canCustomerCancel } from "@/convex/lib/orderStatus";
+import { canCustomerCancel, expectedArrival } from "@/convex/lib/orderStatus";
 import { AppText } from "@/components/app-text";
 import { Button } from "@/components/button";
 import { isActive, OrderSteps, statusLook } from "@/components/order-status";
@@ -15,6 +15,7 @@ import { StarRating } from "@/components/star-rating";
 import { Unavailable } from "@/components/unavailable";
 import { confirm } from "@/lib/confirm";
 import { errorMessage } from "@/lib/errors";
+import { arrivalLabel } from "@/lib/eta";
 import { useOrderAgain } from "@/lib/order-again";
 import { orderCode } from "@/lib/order-code";
 import { showToast } from "@/lib/toast";
@@ -37,7 +38,10 @@ function heroNote(order: Doc<"orders">) {
     case "cancelled":
       return "مفيش أي مبلغ عليك";
     case "confirmed":
-    case "with_driver":
+    case "with_driver": {
+      const arrival = expectedArrival(order);
+      return arrival === null ? order.shopName : `${arrivalLabel(arrival)} · ${order.shopName}`;
+    }
     case "returned":
       return order.shopName;
     default: {

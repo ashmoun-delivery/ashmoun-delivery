@@ -339,7 +339,7 @@ export const run = internalMutation({
   args: {},
   handler: async (ctx) => {
     if ((await ctx.db.query("deliverySettings").first()) === null) {
-      await ctx.db.insert("deliverySettings", { fee: 10, paused: false });
+      await ctx.db.insert("deliverySettings", { fee: 10, paused: false, minutes: 15 });
     }
     if ((await ctx.db.query("categories").first()) !== null) return "already seeded";
 

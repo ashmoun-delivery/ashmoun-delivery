@@ -3,7 +3,9 @@ import { router } from "expo-router";
 import { Pressable, StyleSheet, View } from "react-native";
 import { api } from "@/convex/_generated/api";
 import { AppText } from "@/components/app-text";
+import { expectedArrival } from "@/convex/lib/orderStatus";
 import { isActive, orderProgress, ProgressBar, statusLook } from "@/components/order-status";
+import { arrivalLabel } from "@/lib/eta";
 import { colors, fonts, radius, space } from "@/theme";
 
 export function LiveOrderBanner() {
@@ -12,6 +14,7 @@ export function LiveOrderBanner() {
   const order = orders?.find((o) => isActive(o.status));
   if (!order || !isActive(order.status)) return null;
   const look = statusLook[order.status];
+  const arrival = expectedArrival(order);
 
   return (
     <Pressable
@@ -26,7 +29,7 @@ export function LiveOrderBanner() {
             طلبك {look.short}
           </AppText>
           <AppText variant="caption" tone="onPrimary" numberOfLines={1} style={styles.sub}>
-            {order.shopName}
+            {arrival === null ? order.shopName : `${order.shopName} · ${arrivalLabel(arrival)}`}
           </AppText>
         </View>
         <View style={styles.track}>

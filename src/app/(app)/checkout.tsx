@@ -160,6 +160,16 @@ function Review({ address, onPlaced }: { address: Doc<"addresses">; onPlaced: ()
       </View>
 
       <View style={[styles.card, styles.payment]}>
+        <AppText style={styles.cardIcon}>🕒</AppText>
+        <View>
+          <AppText variant="caption" tone="muted">
+            الوقت المتوقع
+          </AppText>
+          <AppText variant="subtitle">{priced ? `حوالي ${priced.etaMinutes} دقيقة من تأكيد المحل` : "..."}</AppText>
+        </View>
+      </View>
+
+      <View style={[styles.card, styles.payment]}>
         <AppText style={styles.cardIcon}>💵</AppText>
         <View>
           <AppText variant="caption" tone="muted">
