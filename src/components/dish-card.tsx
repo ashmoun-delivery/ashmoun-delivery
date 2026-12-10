@@ -45,6 +45,7 @@ export function DishCard({ product, shop, now, subtitle, onOpen, highlighted = f
   const hasOptions = product.optionGroups.length > 0;
   const orderable = product.available && isShopOpen(shop, now);
   const openSheet = () => router.push({ pathname: "/product/[id]", params: { id: product._id } });
+  const price = hasOptions ? `من ${formatPrice(fromPrice(product))}` : formatPrice(product.price);
 
   function add() {
     if (hasOptions) return openSheet();
@@ -102,13 +103,13 @@ export function DishCard({ product, shop, now, subtitle, onOpen, highlighted = f
             ) : (
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={`ضيف ${product.name}`}
+                accessibilityLabel={`ضيف ${product.name}، ${price}`}
                 accessibilityState={{ disabled: !orderable }}
                 disabled={!orderable}
                 onPress={add}
                 style={({ pressed }) => [styles.addTarget, pressed && styles.addPressed]}>
                 <View style={[styles.add, !orderable && styles.addDisabled]}>
-                  <Ionicons name="add" size={22} color={colors.primary} />
+                  <Ionicons name="add" size={22} color={orderable ? colors.primary : colors.faint} />
                 </View>
               </Pressable>
             )}
@@ -116,7 +117,7 @@ export function DishCard({ product, shop, now, subtitle, onOpen, highlighted = f
         </View>
       </View>
       <AppText variant="subtitle" tone={product.available ? "primary" : "muted"}>
-        {hasOptions ? `من ${formatPrice(fromPrice(product))}` : formatPrice(product.price)}
+        {price}
       </AppText>
     </View>
   );
@@ -158,5 +159,5 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     boxShadow: "0 2px 8px rgba(40, 20, 5, 0.22)",
   },
-  addDisabled: { opacity: 0.35 },
+  addDisabled: { boxShadow: "none" },
 });
