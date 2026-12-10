@@ -30,7 +30,7 @@ export default function AdminShopMenu() {
           <AppText variant="subtitle">{section.name}</AppText>
           <AdminGrid>
             {section.products.map((product) => (
-              <ProductRow key={`${product._id}-${product.price}`} product={product} tint={data.shop.tint} />
+              <ProductRow key={`${product._id}-${product.price}`} product={product} />
             ))}
           </AdminGrid>
         </View>
@@ -39,7 +39,7 @@ export default function AdminShopMenu() {
   );
 }
 
-function ProductRow({ product, tint }: { product: Doc<"products">; tint: string }) {
+function ProductRow({ product }: { product: Doc<"products"> }) {
   const updateProduct = useMutation(api.adminCatalog.updateProduct);
   const setProductPhoto = useMutation(api.adminCatalog.setProductPhoto);
   const uploadPhoto = usePhotoUpload();
@@ -85,7 +85,7 @@ function ProductRow({ product, tint }: { product: Doc<"products">; tint: string 
           disabled={uploading}
           onPress={() => void changePhoto()}
           style={({ pressed }) => pressed && styles.pressed}>
-          <PhotoBox imageUrl={product.imageUrl} emoji={product.emoji} tint={tint} size={52} />
+          <PhotoBox imageUrl={product.imageUrl} size={52} />
           <View style={styles.photoBadge}>
             {uploading ? (
               <ActivityIndicator size="small" color={colors.onPrimary} />

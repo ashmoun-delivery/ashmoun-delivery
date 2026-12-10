@@ -74,7 +74,6 @@ export default function Product() {
       {
         productId: product._id,
         name: product.name,
-        emoji: product.emoji,
         optionsLabel: priced.optionsLabel,
         selections: selections.filter((s) => s.optionKeys.length > 0),
         note: note.trim() || undefined,
@@ -115,7 +114,7 @@ export default function Product() {
         )
       }>
       <View style={styles.header}>
-        <PhotoBox imageUrl={product.imageUrl} emoji={product.emoji} tint={shop.tint} emojiSize={72} style={styles.photo} />
+        <PhotoBox imageUrl={product.imageUrl} style={styles.photo} />
         <View style={styles.titleRow}>
           <AppText variant="title" style={styles.name}>
             {product.name}

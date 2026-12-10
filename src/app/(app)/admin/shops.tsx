@@ -50,7 +50,7 @@ export default function AdminShops() {
               accessibilityRole="link"
               onPress={() => router.push({ pathname: "/admin/shop/[id]", params: { id: shop._id } })}
               style={styles.row}>
-              <PhotoBox imageUrl={shop.imageUrl} emoji={shop.emoji} tint={shop.tint} size={48} />
+              <PhotoBox imageUrl={shop.imageUrl} size={48} />
               <View style={styles.body}>
                 <AppText variant="subtitle">{shop.name}</AppText>
                 <AppText variant="caption" tone="mutedInk">

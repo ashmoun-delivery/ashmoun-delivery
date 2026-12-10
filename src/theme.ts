@@ -1,3 +1,8 @@
+import type Ionicons from "@expo/vector-icons/Ionicons";
+import type { ComponentProps } from "react";
+
+export type IconName = ComponentProps<typeof Ionicons>["name"];
+
 export const colors = {
   background: "#FBF7F2",
   surface: "#FFFFFF",

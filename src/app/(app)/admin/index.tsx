@@ -1,3 +1,4 @@
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { useQuery } from "convex/react";
 import { router } from "expo-router";
 import { useState } from "react";
@@ -8,7 +9,7 @@ import { AppText } from "@/components/app-text";
 import { StatusPill } from "@/components/order-status";
 import { cairoFormat } from "@/lib/cairo-time";
 import { orderCode } from "@/lib/order-code";
-import { card, colors, formatPrice, radius, space } from "@/theme";
+import { card, colors, formatPrice, radius, space, type IconName } from "@/theme";
 
 const timeFormat = cairoFormat({
   day: "numeric",
@@ -29,9 +30,9 @@ export default function AdminOrders() {
           <Segment label="خلصت" selected={view === "done"} onPress={() => setView("done")} />
         </View>
         <View style={styles.links}>
-          <AdminLink label="🛵 المندوبين" onPress={() => router.push("/admin/drivers")} />
-          <AdminLink label="📍 إعدادات التوصيل" onPress={() => router.push("/admin/delivery")} />
-          <AdminLink label="🏪 المحلات" onPress={() => router.push("/admin/shops")} />
+          <AdminLink icon="bicycle" label="المندوبين" onPress={() => router.push("/admin/drivers")} />
+          <AdminLink icon="location" label="إعدادات التوصيل" onPress={() => router.push("/admin/delivery")} />
+          <AdminLink icon="storefront" label="المحلات" onPress={() => router.push("/admin/shops")} />
         </View>
       </View>
       {orders === undefined ? (
@@ -66,9 +67,10 @@ export default function AdminOrders() {
   );
 }
 
-function AdminLink({ label, onPress }: { label: string; onPress: () => void }) {
+function AdminLink({ icon, label, onPress }: { icon: IconName; label: string; onPress: () => void }) {
   return (
     <Pressable accessibilityRole="link" onPress={onPress} style={styles.link}>
+      <Ionicons name={icon} size={16} color={colors.primaryInk} />
       <AppText variant="caption" tone="primaryInk">
         {label}
       </AppText>
@@ -105,7 +107,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
   },
   segmentOn: { backgroundColor: colors.primary, borderColor: colors.primary },
-  link: { minHeight: 44, justifyContent: "center" },
+  link: { minHeight: 44, flexDirection: "row", alignItems: "center", gap: space.xs },
   card: {
     flexGrow: 1,
     gap: space.xs,

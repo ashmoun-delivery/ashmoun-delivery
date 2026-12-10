@@ -19,7 +19,7 @@ export default function CategoryShops() {
 
   return (
     <>
-      <Stack.Screen options={{ title: category ? `${category.emoji} ${category.name}` : "" }} />
+      <Stack.Screen options={{ title: category?.name ?? "" }} />
       <FlatList
         data={shops ?? []}
         keyExtractor={(s) => s._id}

@@ -14,7 +14,7 @@ import { Pill } from "./pill";
 
 type Props = {
   product: Doc<"products">;
-  shop: Pick<Doc<"shops">, "_id" | "name" | "tint" | "hours" | "paused">;
+  shop: Pick<Doc<"shops">, "_id" | "name" | "hours" | "paused">;
   now: number;
   /** Second line under the name; the dish description when left out. */
   subtitle?: string;
@@ -53,7 +53,6 @@ export function DishCard({ product, shop, now, subtitle, onOpen, highlighted = f
       {
         productId: product._id,
         name: product.name,
-        emoji: product.emoji,
         optionsLabel: "",
         selections: [],
         unitPrice: product.price,
@@ -72,9 +71,6 @@ export function DishCard({ product, shop, now, subtitle, onOpen, highlighted = f
         style={({ pressed }) => [styles.top, pressed && styles.pressed]}>
         <PhotoBox
           imageUrl={product.imageUrl}
-          emoji={product.emoji}
-          tint={shop.tint}
-          emojiSize={48}
           style={[styles.photo, !product.available && styles.dimmed]}
         />
         <AppText variant="subtitle" numberOfLines={1} tone={product.available ? "ink" : "muted"}>

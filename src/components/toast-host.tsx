@@ -1,3 +1,4 @@
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { useSegments } from "expo-router";
 import { Fragment, useEffect } from "react";
 import { AccessibilityInfo, Platform, Pressable, StyleSheet, View } from "react-native";
@@ -51,7 +52,7 @@ export function ToastHost() {
               accessibilityHint="اقفل التنبيه"
               onPress={() => hideToast(toast.id)}
               style={[styles.toast, toast.tone === "error" && styles.error]}>
-              {toast.icon ? <AppText style={styles.icon}>{toast.icon}</AppText> : null}
+              {toast.icon ? <Ionicons name={toast.icon} size={20} color={colors.onPrimary} /> : null}
               <AppText variant="caption" tone="onPrimary" style={styles.message}>
                 {toast.message}
               </AppText>
@@ -92,7 +93,6 @@ const styles = StyleSheet.create({
     boxShadow: "0 6px 16px rgba(0, 0, 0, 0.18)",
   },
   error: { backgroundColor: colors.toastError },
-  icon: { fontSize: 18, lineHeight: 26 },
   message: { flex: 1, fontFamily: fonts.semibold, fontSize: 14, lineHeight: 22 },
   action: { minHeight: 36, justifyContent: "center", paddingHorizontal: space.xs },
   actionLabel: { fontFamily: fonts.bold, color: colors.toastAction },

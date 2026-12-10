@@ -9,7 +9,7 @@ import { SUPPORT_WHATSAPP } from "@/constants";
 import { useCart } from "@/lib/cart";
 import { useSignOut } from "@/lib/push";
 import { showToast } from "@/lib/toast";
-import { card, colors, radius, space } from "@/theme";
+import { card, colors, radius, space, type IconName } from "@/theme";
 
 export default function Profile() {
   const { isAuthenticated } = useConvexAuth();
@@ -21,30 +21,30 @@ export default function Profile() {
     try {
       await signOut();
     } catch {
-      return showToast({ message: "مقدرناش نخرجك، جرب تاني", icon: "⚠️", tone: "error" });
+      return showToast({ message: "مقدرناش نخرجك، جرب تاني", icon: "alert-circle", tone: "error" });
     }
     useCart.getState().clear();
-    showToast({ message: "خرجت من حسابك", icon: "👋" });
+    showToast({ message: "خرجت من حسابك", icon: "log-out" });
   }
 
   const help = (
     <View style={styles.group}>
       {SUPPORT_WHATSAPP ? (
         <Row
-          icon="💬"
+          icon="logo-whatsapp"
           title="كلمنا واتساب"
           subtitle="مشكلة في طلب؟ بنرد بسرعة"
           onPress={() => void Linking.openURL(`https://wa.me/${SUPPORT_WHATSAPP}`)}
         />
       ) : null}
-      <Row icon="ℹ️" title="عن توصيل بركة السبع" onPress={() => router.push("/about")} />
+      <Row icon="information-circle" title="عن توصيل بركة السبع" onPress={() => router.push("/about")} />
     </View>
   );
 
   if (!isAuthenticated) {
     return (
       <ScrollView>
-        <SignedOut emoji="👤" title="أهلاً بيك" message="سجل الدخول عشان تتابع طلباتك وتحفظ عناوينك." />
+        <SignedOut icon="person" title="أهلاً بيك" message="سجل الدخول عشان تتابع طلباتك وتحفظ عناوينك." />
         <View style={styles.guestHelp}>{help}</View>
       </ScrollView>
     );
@@ -68,27 +68,27 @@ export default function Profile() {
 
       <View style={styles.group}>
         <Row
-          icon="📍"
+          icon="location"
           title="عناويني"
           subtitle={addresses?.length ? addresses.map((a) => a.label).join("، ") : undefined}
           onPress={() => router.push("/addresses")}
         />
-        <Row icon="🧾" title="طلباتي" onPress={() => router.navigate("/orders")} />
+        <Row icon="receipt" title="طلباتي" onPress={() => router.navigate("/orders")} />
       </View>
       {help}
       {me?.isAdmin ? (
         <View style={styles.group}>
-          <Row icon="🛠️" title="لوحة التحكم" subtitle="بتظهر للأدمن بس" onPress={() => router.push("/admin")} />
+          <Row icon="construct" title="لوحة التحكم" subtitle="بتظهر للأدمن بس" onPress={() => router.push("/admin")} />
         </View>
       ) : null}
       <View style={styles.group}>
-        <Row icon="↩" title="تسجيل الخروج" danger onPress={() => void onSignOut()} />
+        <Row icon="log-out" title="تسجيل الخروج" danger onPress={() => void onSignOut()} />
       </View>
     </ScrollView>
   );
 }
 
-type RowProps = { icon: string; title: string; subtitle?: string; danger?: boolean; onPress: () => void };
+type RowProps = { icon: IconName; title: string; subtitle?: string; danger?: boolean; onPress: () => void };
 
 function Row({ icon, title, subtitle, danger = false, onPress }: RowProps) {
   return (
@@ -97,7 +97,7 @@ function Row({ icon, title, subtitle, danger = false, onPress }: RowProps) {
       onPress={onPress}
       style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
       <View style={[styles.rowIcon, danger && styles.rowIconDanger]}>
-        <AppText>{icon}</AppText>
+        <Ionicons name={icon} size={20} color={danger ? colors.dangerInk : colors.primary} />
       </View>
       <View style={styles.flex}>
         <AppText variant="subtitle" tone={danger ? "dangerInk" : "ink"}>

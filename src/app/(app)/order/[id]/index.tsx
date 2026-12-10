@@ -90,7 +90,7 @@ export default function OrderTracking() {
   const now = useNow();
 
   if (!isLoading && !isAuthenticated) {
-    return <SignedOut emoji="🧾" title="سجل الدخول عشان تشوف طلبك" message="الطلب محفوظ في حسابك، سجل بنفس الرقم." />;
+    return <SignedOut icon="receipt" title="سجل الدخول عشان تشوف طلبك" message="الطلب محفوظ في حسابك، سجل بنفس الرقم." />;
   }
   if (order === undefined) return <ActivityIndicator style={styles.loading} color={colors.primary} />;
   if (order === null) return <Unavailable message="الطلب ده مش موجود" />;
@@ -111,7 +111,7 @@ export default function OrderTracking() {
     setCancelling(true);
     try {
       await cancel({ orderId: order._id });
-      showToast({ message: "اتلغى طلبك", icon: "✖️" });
+      showToast({ message: "اتلغى طلبك", icon: "close-circle" });
     } catch (e) {
       showToast({ message: errorMessage(e), tone: "error" });
     } finally {
@@ -138,7 +138,7 @@ export default function OrderTracking() {
       {focused ? <StatusBar style="light" /> : null}
       <View style={[styles.hero, { backgroundColor: look.color }]}>
         <View style={styles.heroBadge}>
-          <AppText style={styles.heroEmoji}>{look.emoji}</AppText>
+          <Ionicons name={look.icon} size={44} color={look.color} />
         </View>
         <AppText variant="title" tone="onPrimary" accessibilityRole="header">
           {look.title}
@@ -173,7 +173,7 @@ export default function OrderTracking() {
         {driver ? (
           <View style={[styles.card, styles.row]}>
             <View style={styles.avatar}>
-              <AppText style={styles.avatarEmoji}>👤</AppText>
+              <Ionicons name="person" size={22} color={colors.primary} />
             </View>
             <View style={styles.grow}>
               <AppText variant="subtitle">{driver.name}</AppText>
@@ -236,7 +236,7 @@ export default function OrderTracking() {
         <View style={styles.card}>
           {payment ? (
             <View style={styles.row}>
-              <AppText style={styles.infoEmoji}>💵</AppText>
+              <Ionicons name="cash" size={20} color={colors.primary} />
               <View style={styles.grow}>
                 <AppText variant="subtitle">{payment.title}</AppText>
                 {payment.note ? (
@@ -248,7 +248,7 @@ export default function OrderTracking() {
             </View>
           ) : null}
           <View style={styles.row}>
-            <AppText style={styles.infoEmoji}>📍</AppText>
+            <Ionicons name="location" size={20} color={colors.primary} />
             <View style={styles.grow}>
               <AppText variant="subtitle">{order.address.label}</AppText>
               <AppText variant="caption" tone="muted">
@@ -264,7 +264,7 @@ export default function OrderTracking() {
             accessibilityRole="link"
             onPress={() => void Linking.openURL(supportLink(order))}
             style={({ pressed }) => [styles.card, styles.row, pressed && styles.pressed]}>
-            <AppText style={styles.infoEmoji}>💬</AppText>
+            <Ionicons name="logo-whatsapp" size={20} color={colors.primary} />
             <View style={styles.grow}>
               <AppText variant="subtitle">محتاج تغير حاجة في الطلب؟</AppText>
               <AppText variant="caption" tone="muted">
@@ -307,7 +307,6 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     backgroundColor: "rgba(255, 255, 255, 0.85)",
   },
-  heroEmoji: { fontSize: 44, lineHeight: 62 },
   heroNote: { opacity: 0.9, textAlign: "center" },
   body: { padding: space.lg, gap: space.md },
   card: { gap: space.sm, padding: space.lg, ...card },
@@ -332,7 +331,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  avatarEmoji: { fontSize: 20, lineHeight: 28 },
   callButton: {
     width: 44,
     height: 44,
@@ -342,6 +340,5 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   pressed: { opacity: 0.85 },
-  infoEmoji: { fontSize: 20, lineHeight: 28 },
   cancel: { gap: space.xs, marginTop: space.sm },
 });

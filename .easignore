@@ -44,3 +44,6 @@ example
 
 # local review evidence (excluded from git via .git/info/exclude)
 .implement/
+
+# seed photos, read by convex/seed.ts from GitHub
+seed/

@@ -1,3 +1,4 @@
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { useQuery } from "convex/react";
 import { router, Stack } from "expo-router";
 import { useState } from "react";
@@ -34,7 +35,7 @@ export default function Cart() {
       <View style={styles.empty}>
         <Stack.Screen options={{ title: "السلة" }} />
         <View style={styles.emptyCircle}>
-          <AppText style={styles.emptyEmoji}>🛒</AppText>
+          <Ionicons name="cart" size={56} color={colors.primary} />
         </View>
         <AppText variant="title">السلة فاضية</AppText>
         <AppText tone="muted">اختار محل وضيف اللي نفسك فيه.</AppText>
@@ -93,7 +94,7 @@ export default function Cart() {
         <View>
           {lines.map((line, index) => (
             <View key={line.key} style={[styles.line, index > 0 && styles.lineDivider]}>
-              <PhotoBox imageUrl={photos.get(line.productId)} emoji={line.emoji} tint={colors.primarySoft} size={64} />
+              <PhotoBox imageUrl={photos.get(line.productId)} size={64} />
               <View style={styles.lineBody}>
                 <AppText variant="subtitle" numberOfLines={2}>
                   {line.name}
@@ -173,7 +174,6 @@ const styles = StyleSheet.create({
     marginBottom: space.sm,
     backgroundColor: colors.primarySoft,
   },
-  emptyEmoji: { fontSize: 56, lineHeight: 76 },
   emptyButton: { alignSelf: "stretch", marginTop: space.md },
   shopRow: { flexDirection: "row", alignItems: "center", gap: space.sm },
   shopName: { flex: 1 },

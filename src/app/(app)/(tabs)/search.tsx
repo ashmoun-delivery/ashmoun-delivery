@@ -91,7 +91,7 @@ function Results({ query, onClear, shops, dishes }: ResultsProps) {
   if (shopResults.length === 0 && dishResults.length === 0) {
     return (
       <View style={styles.empty}>
-        <AppText style={styles.emptyEmoji}>🔍</AppText>
+        <Ionicons name="search" size={40} color={colors.muted} />
         <AppText tone="muted">{`مفيش نتايج لـ "${query.trim()}"`}</AppText>
         <Button kind="secondary" label="امسح البحث" onPress={onClear} />
       </View>
@@ -144,7 +144,7 @@ function ShopRow({ shop, now }: { shop: Doc<"shops">; now: number }) {
       accessibilityRole="link"
       onPress={() => router.push({ pathname: "/shop/[id]", params: { id: shop._id } })}
       style={({ pressed }) => [styles.shopRow, pressed && styles.pressed]}>
-      <PhotoBox imageUrl={shop.imageUrl} emoji={shop.emoji} tint={shop.tint} size={56} />
+      <PhotoBox imageUrl={shop.imageUrl} size={56} />
       <View style={styles.shopBody}>
         <AppText variant="subtitle" numberOfLines={1}>
           {shop.name}
@@ -169,7 +169,7 @@ function CategoryGrid() {
     return (
       <View style={[styles.list, styles.skeletonGrid]}>
         {[0, 1, 2, 3].map((i) => (
-          <Skeleton key={i} width="48%" height={96} radius={radius.lg} />
+          <Skeleton key={i} width="48%" height={140} radius={radius.lg} />
         ))}
       </View>
     );
@@ -188,11 +188,11 @@ function CategoryGrid() {
         <Pressable
           accessibilityRole="link"
           onPress={() => router.push({ pathname: "/category/[id]", params: { id: item._id } })}
-          style={({ pressed }) => [styles.tile, { backgroundColor: item.tint }, pressed && styles.pressed]}>
-          <AppText variant="subtitle" style={styles.tileName}>
+          style={({ pressed }) => [styles.tile, pressed && styles.pressed]}>
+          <PhotoBox imageUrl={item.imageUrl} style={styles.tilePhoto} />
+          <AppText variant="subtitle" numberOfLines={1}>
             {item.name}
           </AppText>
-          <AppText style={styles.emoji}>{item.emoji}</AppText>
         </Pressable>
       )}
     />
@@ -207,18 +207,9 @@ const styles = StyleSheet.create({
   row: { flexDirection: "row", gap: space.md },
   cell: { flex: 1 },
   skeletonGrid: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between" },
-  tile: {
-    flex: 1,
-    minHeight: 96,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: space.sm,
-    borderRadius: radius.lg,
-    padding: space.lg,
-  },
-  tileName: { flex: 1 },
+  tile: { flex: 1, gap: space.xs },
+  tilePhoto: { height: 110, borderRadius: radius.lg },
   pressed: { opacity: 0.85 },
-  emoji: { fontSize: 36, lineHeight: 50 },
   shopRow: {
     flexDirection: "row",
     alignItems: "center",
@@ -230,5 +221,4 @@ const styles = StyleSheet.create({
   shopBody: { flex: 1, gap: 2 },
   shopMeta: { flexDirection: "row", alignItems: "center", gap: 4, flexWrap: "wrap" },
   empty: { alignItems: "center", gap: space.sm, paddingVertical: space.xl },
-  emptyEmoji: { fontSize: 40, lineHeight: 56 },
 });

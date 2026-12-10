@@ -14,6 +14,7 @@ import { Chip } from "@/components/chip";
 import { AddressLine } from "@/components/home/address-line";
 import { LiveOrderBanner } from "@/components/home/live-order-banner";
 import { OrderAgainStrip } from "@/components/home/order-again-strip";
+import { PhotoBox } from "@/components/photo-box";
 import { ShopCard } from "@/components/shop-card";
 import { Skeleton } from "@/components/skeleton";
 import { openFirst } from "@/lib/search";
@@ -75,9 +76,7 @@ export default function Home() {
                   accessibilityRole="link"
                   onPress={() => router.push({ pathname: "/category/[id]", params: { id: c._id } })}
                   style={({ pressed }) => [styles.category, pressed && styles.pressed]}>
-                  <View style={[styles.circle, { backgroundColor: c.tint }]}>
-                    <AppText style={styles.circleEmoji}>{c.emoji}</AppText>
-                  </View>
+                  <PhotoBox imageUrl={c.imageUrl} size={64} style={styles.circle} />
                   <AppText variant="caption" numberOfLines={1}>
                     {c.name}
                   </AppText>
@@ -100,7 +99,7 @@ export default function Home() {
         }
         ListEmptyComponent={
           <View style={styles.empty}>
-            <AppText style={styles.emptyEmoji}>🌙</AppText>
+            <Ionicons name="moon" size={40} color={colors.muted} />
             <AppText tone="muted">{openOnly ? "مفيش محلات مفتوحة دلوقتي" : "مفيش محلات لسه"}</AppText>
             {openOnly ? <Button kind="secondary" label="اعرض كل المحلات" onPress={() => setOpenOnly(false)} /> : null}
           </View>
@@ -150,9 +149,7 @@ const styles = StyleSheet.create({
   bleed: { marginHorizontal: -space.lg },
   circles: { flexDirection: "row", gap: space.md, paddingHorizontal: space.lg },
   category: { width: 72, alignItems: "center", gap: space.xs },
-  circle: { width: 64, height: 64, borderRadius: 32, alignItems: "center", justifyContent: "center" },
-  circleEmoji: { fontSize: 30, lineHeight: 42 },
+  circle: { borderRadius: 32 },
   chips: { gap: space.sm, paddingHorizontal: space.lg },
   empty: { alignItems: "center", gap: space.sm, paddingVertical: space.xl },
-  emptyEmoji: { fontSize: 40, lineHeight: 56 },
 });

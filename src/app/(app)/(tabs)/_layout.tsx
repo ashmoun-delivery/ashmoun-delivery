@@ -1,10 +1,7 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { Tabs } from "expo-router";
-import type { ComponentProps } from "react";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { colors, fonts, TAB_BAR_HEIGHT } from "@/theme";
-
-type IconName = ComponentProps<typeof Ionicons>["name"];
+import { colors, fonts, TAB_BAR_HEIGHT, type IconName } from "@/theme";
 
 function icon(name: IconName, outline: IconName) {
   return function TabIcon({ focused, size }: { focused: boolean; size: number }) {

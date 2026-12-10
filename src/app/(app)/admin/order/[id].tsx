@@ -109,7 +109,7 @@ export default function AdminOrder() {
             style={[styles.option, selected && styles.optionOn]}>
             <View style={[styles.radio, selected && styles.radioOn]} />
             <View style={styles.flex}>
-              <AppText variant="subtitle">🛵 {driver.name}</AppText>
+              <AppText variant="subtitle">{driver.name}</AppText>
               <AppText variant="caption" tone="muted">
                 {driver.phone}
               </AppText>
@@ -171,13 +171,13 @@ export default function AdminOrder() {
               </AppText>
               <Button
                 kind="secondary"
-                label={order.driver ? `🛵 ابعت العنوان لـ${order.driver.name}` : "🛵 ابعت العنوان للمندوب"}
+                label={order.driver ? `ابعت العنوان لـ${order.driver.name}` : "ابعت العنوان للمندوب"}
                 onPress={() => void sendAddress(order)}
               />
               {order.address.location ? (
                 <Button
                   kind="secondary"
-                  label="📍 افتح الموقع على الخريطة"
+                  label="افتح الموقع على الخريطة"
                   onPress={() => void openUrl(mapLink(order.address.location), "مقدرناش نفتح الخريطة")}
                 />
               ) : null}
@@ -187,7 +187,7 @@ export default function AdminOrder() {
                   onPress={() => void openUrl(`tel:${order.driver?.phone}`, `رقم المندوب ${order.driver?.phone}`)}
                   style={styles.link}>
                   <AppText variant="caption" tone="primaryInk">
-                    🛵 {order.driver.name} · {order.driver.phone}
+                    {order.driver.name} · {order.driver.phone}
                   </AppText>
                 </Pressable>
               ) : null}

@@ -19,18 +19,24 @@ Expo SDK 58 (Expo Router, TypeScript), Convex (database, functions, auth), and E
 ```sh
 pnpm install
 pnpm exec convex dev        # first run: creates .env.local with EXPO_PUBLIC_CONVEX_URL
-pnpm exec convex run seed:run   # delivery settings, categories, shops, menus, drivers (idempotent)
+pnpm exec convex run seed:run   # delivery settings, drivers and the demo catalog (skips when one exists)
 pnpm start                  # press w for web, or open a dev build
 ```
 
 Convex Auth needs these deployment env vars: `JWT_PRIVATE_KEY`, `JWKS` and `SITE_URL`. See https://labs.convex.dev/auth/setup.
+
+The demo catalog lives in `convex/seed.ts`, and its photos in `seed/images/`. The seed downloads the photos from this repo on GitHub, so they must be pushed first. To replace an existing catalog, which deletes its shops, menus and photos:
+```sh
+pnpm exec convex run seed:run '{"replace": true}'            # photos from main
+pnpm exec convex run seed:run '{"replace": true, "ref": "my-branch"}'
+```
 
 ### Make an admin
 Sign up in the app, then run:
 ```sh
 pnpm exec convex run admin:promote '{"phone":"01xxxxxxxxx"}'
 ```
-Admins get "🛠️ لوحة التحكم" under حسابي.
+Admins get "لوحة التحكم" under حسابي.
 
 ### Password reset codes
 No SMS provider is connected yet. `convex/lib/sms.ts` writes each reset code to the Convex logs (Dashboard → Logs, search `sms:not-configured`). Swap in a real provider there.
