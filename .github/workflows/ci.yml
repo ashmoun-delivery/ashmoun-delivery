@@ -1,0 +1,61 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+# One group per commit on main, so a newer push can't cancel an older commit's checks.
+concurrency:
+  group: ci-${{ github.ref == 'refs/heads/main' && github.sha || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      # Typed routes come from `expo start`; without them tsc types every href as a plain string.
+      - name: Generate typed routes
+        run: pnpm exec expo customize tsconfig.json
+      - run: pnpm typecheck
+      - run: pnpm lint
+      - run: pnpm test
+      - name: Bundle Android
+        run: pnpm exec expo export --platform android --output-dir dist
+
+  deploy:
+    needs: checks
+    if: github.event_name == 'push'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    concurrency:
+      group: eas-deploy-main
+      cancel-in-progress: true
+    env:
+      EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+      EXPO_PROJECT_URL: https://expo.dev/accounts/mohamed_safty/projects/ashmoun-delivery
+      PROFILE: preview
+      EAS_ENVIRONMENT: preview
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+        with:
+          expo-token: ${{ secrets.EXPO_TOKEN }}
+      - name: Find a ${{ env.PROFILE }} build with this fingerprint
+        id: find
+        run: .github/scripts/eas-find-build.sh "$PROFILE"
+      - name: Build the APK on the runner (native layer changed)
+        if: steps.find.outputs.installable == ''
+        run: .github/scripts/eas-build-android.sh "$PROFILE" "${{ steps.find.outputs.fingerprint }}"
+      - name: Update channel ${{ env.PROFILE }}
+        if: steps.find.outputs.built != ''
+        run: |
+          group=$(eas update --channel "$PROFILE" --environment "$EAS_ENVIRONMENT" --platform android \
+            --message "main at ${GITHUB_SHA::7}" --non-interactive --json | sed -n '/^\[/,$p' | jq -er '.[0].group')
+          echo "Android update: $EXPO_PROJECT_URL/updates/$group" | tee -a "$GITHUB_STEP_SUMMARY"

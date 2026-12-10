@@ -81,7 +81,7 @@
     },
     "owner": "mohamed_safty",
     "runtimeVersion": {
-      "policy": "appVersion"
+      "policy": "fingerprint"
     },
     "updates": {
       "url": "https://u.expo.dev/2a94122e-33e9-428e-b76a-29bd67f41fed"

@@ -1,0 +1,26 @@
+name: Setup
+description: Installs pnpm, Node and the dependencies, and eas-cli logged in when expo-token is set.
+
+inputs:
+  expo-token:
+    description: The EXPO_TOKEN secret
+    required: false
+
+runs:
+  using: composite
+  steps:
+    - uses: pnpm/action-setup@v6
+      with:
+        version: 11.28.2
+    - uses: actions/setup-node@v7
+      with:
+        node-version: 22
+        cache: pnpm
+    - run: pnpm install --frozen-lockfile
+      shell: bash
+    - if: inputs.expo-token != ''
+      uses: expo/expo-github-action@v9
+      with:
+        eas-version: 28.2.0
+        packager: npm
+        token: ${{ inputs.expo-token }}
