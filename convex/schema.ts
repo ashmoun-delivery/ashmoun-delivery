@@ -144,7 +144,6 @@ export default defineSchema({
     note: v.string(),
     subtotal: v.number(),
     deliveryFee: v.number(),
-    // Shop preparation plus delivery minutes when the order was placed; arrival counts from confirmation.
     etaMinutes: v.optional(v.number()),
     total: v.number(),
     payment: v.literal("cod"),
