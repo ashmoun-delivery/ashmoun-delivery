@@ -14,7 +14,7 @@ import { PriceSummary } from "@/components/price-summary";
 import { SignInForm } from "@/components/sign-in-form";
 import { TextField } from "@/components/text-field";
 import { addressIcon } from "@/lib/address";
-import { cartCount, cartProblem, cartSubtotal, useCart, useCartQuote } from "@/lib/cart";
+import { cartCount, cartProblem, useCart, useCartQuote } from "@/lib/cart";
 import { errorMessage } from "@/lib/errors";
 import { haptics } from "@/lib/haptics";
 import { showToast } from "@/lib/toast";
@@ -57,6 +57,7 @@ function Loading() {
 
 function SignInStep() {
   const { shop, lines } = useCart();
+  const quote = useCartQuote();
   return (
     <FormScreen>
       <Stack.Screen options={{ title: "تسجيل الدخول" }} />
@@ -69,7 +70,7 @@ function SignInStep() {
           </AppText>
         </View>
         <AppText variant="subtitle">
-          {formatPrice(cartSubtotal(lines))}
+          {quote?.kind === "ok" ? formatPrice(quote.subtotal + quote.deliveryFee) : "..."}
         </AppText>
       </View>
       <View>
