@@ -3,10 +3,8 @@ import { router } from "expo-router";
 import { useState } from "react";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
-import { useCart } from "./cart";
-import { confirm } from "./confirm";
+import { addToCart, useCart } from "./cart";
 import { errorMessage } from "./errors";
-import { haptics } from "./haptics";
 import { showToast } from "./toast";
 
 function leftOutNote(names: string[]) {
@@ -23,21 +21,13 @@ export function useOrderAgain() {
     setPendingId(orderId);
     try {
       const { shop, lines, leftOut } = await convex.query(api.reorder.lines, { orderId });
-      if (lines.length === 0) {
+      const [first, ...rest] = lines;
+      if (first === undefined) {
         showToast({ message: `مفيش حاجة من الطلب ده متاحة في ${shop.name} دلوقتي`, tone: "error" });
         return;
       }
-      const cart = useCart.getState();
-      if (cart.shop && cart.shop.id !== shop.id && cart.lines.length > 0) {
-        const replace = await confirm({
-          title: "تبدأ سلة جديدة؟",
-          message: `السلة فيها طلب من ${cart.shop.name}. الطلب الواحد بيكون من محل واحد، فلو كملت السلة هتتفضى.`,
-          confirmLabel: "ابدأ سلة جديدة",
-        });
-        if (!replace) return;
-      }
-      for (const line of lines) cart.add(shop, line);
-      haptics.tap();
+      if (!(await addToCart(shop, first))) return;
+      for (const line of rest) useCart.getState().add(shop, line);
       router.push("/cart");
       showToast({ message: `اتضاف للسلة${leftOutNote(leftOut)}`, icon: "✅" });
     } catch (e) {
