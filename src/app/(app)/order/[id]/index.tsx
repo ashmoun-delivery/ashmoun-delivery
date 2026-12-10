@@ -22,6 +22,7 @@ import { arrivalLabel } from "@/lib/eta";
 import { useOrderAgain } from "@/lib/order-again";
 import { orderCode } from "@/lib/order-code";
 import { showToast } from "@/lib/toast";
+import { useNow } from "@/lib/use-now";
 import { card, colors, fonts, formatPrice, radius, space } from "@/theme";
 import { cairoFormat } from "@/lib/cairo-time";
 
@@ -30,7 +31,7 @@ const timeFormat = cairoFormat({
   minute: "2-digit",
 });
 
-function heroNote(order: Doc<"orders">) {
+function heroNote(order: Doc<"orders">, now: number) {
   switch (order.status) {
     case "created":
       return "في العادة بياخد دقيقتين";
@@ -43,7 +44,7 @@ function heroNote(order: Doc<"orders">) {
     case "confirmed":
     case "with_driver": {
       const arrival = expectedArrival(order);
-      return arrival === null ? order.shopName : `${arrivalLabel(arrival)} · ${order.shopName}`;
+      return arrival === null ? order.shopName : `${arrivalLabel(arrival, now)} · ${order.shopName}`;
     }
     case "returned":
       return order.shopName;
@@ -86,6 +87,7 @@ export default function OrderTracking() {
   const [cancelling, setCancelling] = useState(false);
   const insets = useSafeAreaInsets();
   const focused = useIsFocused();
+  const now = useNow();
 
   if (!isLoading && !isAuthenticated) {
     return <SignedOut emoji="🧾" title="سجل الدخول عشان تشوف طلبك" message="الطلب محفوظ في حسابك، سجل بنفس الرقم." />;
@@ -142,7 +144,7 @@ export default function OrderTracking() {
           {look.title}
         </AppText>
         <AppText tone="onPrimary" style={styles.heroNote}>
-          {heroNote(order)}
+          {heroNote(order, now)}
         </AppText>
       </View>
 

@@ -6,11 +6,13 @@ import { AppText } from "@/components/app-text";
 import { expectedArrival } from "@/convex/lib/orderStatus";
 import { isActive, orderProgress, ProgressBar, statusLook } from "@/components/order-status";
 import { arrivalLabel } from "@/lib/eta";
+import { useNow } from "@/lib/use-now";
 import { colors, fonts, radius, space } from "@/theme";
 
 export function LiveOrderBanner() {
   const { isAuthenticated } = useConvexAuth();
   const orders = useQuery(api.orders.mine, isAuthenticated ? {} : "skip");
+  const now = useNow();
   const order = orders?.find((o) => isActive(o.status));
   if (!order || !isActive(order.status)) return null;
   const look = statusLook[order.status];
@@ -29,7 +31,7 @@ export function LiveOrderBanner() {
             طلبك {look.short}
           </AppText>
           <AppText variant="caption" tone="onPrimary" numberOfLines={1} style={styles.sub}>
-            {arrival === null ? order.shopName : `${order.shopName} · ${arrivalLabel(arrival)}`}
+            {arrival === null ? order.shopName : `${arrivalLabel(arrival, now)} · ${order.shopName}`}
           </AppText>
         </View>
         <View style={styles.track}>

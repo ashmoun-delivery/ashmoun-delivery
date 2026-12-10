@@ -10,7 +10,10 @@ import { isActive, orderProgress, ProgressBar, ShopPhoto, statusLook, type Activ
 import { Pill } from "@/components/pill";
 import { SignedOut } from "@/components/signed-out";
 import { StarRating } from "@/components/star-rating";
+import { expectedArrival } from "@/convex/lib/orderStatus";
+import { arrivalLabel } from "@/lib/eta";
 import { useOrderAgain } from "@/lib/order-again";
+import { useNow } from "@/lib/use-now";
 import { card, colors, fonts, formatPrice, radius, space } from "@/theme";
 import { cairoFormat } from "@/lib/cairo-time";
 
@@ -96,6 +99,8 @@ export default function Orders() {
 }
 
 function ActiveCard({ order, status }: { order: Order; status: ActiveStatus }) {
+  const now = useNow();
+  const arrival = expectedArrival(order);
   return (
     <Pressable
       accessibilityRole="link"
@@ -108,7 +113,7 @@ function ActiveCard({ order, status }: { order: Order; status: ActiveStatus }) {
             {order.shopName}
           </AppText>
           <AppText variant="caption" style={{ color: statusLook[status].color }}>
-            {statusLook[status].short}
+            {arrival === null ? statusLook[status].short : `${statusLook[status].short} · ${arrivalLabel(arrival, now)}`}
           </AppText>
         </View>
         <AppText variant="subtitle">{formatPrice(order.total)}</AppText>

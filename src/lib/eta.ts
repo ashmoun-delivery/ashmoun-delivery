@@ -10,6 +10,7 @@ export function useEtaMinutes(prepMinutes: number) {
   return delivery === undefined ? undefined : prepMinutes + delivery.minutes;
 }
 
-export function arrivalLabel(at: number) {
-  return `هيوصل حوالي ${clock(at)}`;
+/** The promised time, or a softer line once it has passed. */
+export function arrivalLabel(at: number, now: number) {
+  return at > now ? `هيوصل حوالي ${clock(at)}` : "هيوصل خلال دقايق";
 }
