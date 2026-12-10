@@ -25,7 +25,7 @@ export function ShopCard({ shop, now }: { shop: Doc<"shops">; now: number }) {
           emojiSize={56}
           style={[styles.cover, !open && styles.dimmed]}
         />
-        {open ? (
+        {open && etaMinutes !== undefined ? (
           <View style={styles.overlay}>
             <View style={styles.time}>
               <Ionicons name="time-outline" size={14} color={colors.ink} />

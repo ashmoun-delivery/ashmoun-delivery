@@ -152,7 +152,7 @@ function ShopRow({ shop, now }: { shop: Doc<"shops">; now: number }) {
         <View style={styles.shopMeta}>
           <Ionicons name="star" size={12} color={colors.warning} />
           <AppText variant="caption" tone="muted">
-            {shop.rating.toFixed(1)} · {etaMinutes} د
+            {etaMinutes === undefined ? shop.rating.toFixed(1) : `${shop.rating.toFixed(1)} · ${etaMinutes} د`}
           </AppText>
           <ShopStatusPill shop={shop} now={now} />
         </View>

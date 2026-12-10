@@ -98,7 +98,7 @@ function ShopMenu({ menu: { shop, sections }, focusDish }: { menu: Menu; focusDi
             <View style={styles.stats}>
               <Stat value={`⭐ ${shop.rating.toFixed(1)}`} label="التقييم" />
               <View style={styles.divider} />
-              <Stat value={`${etaMinutes} د`} label="التوصيل" />
+              <Stat value={etaMinutes === undefined ? "..." : `${etaMinutes} د`} label="التوصيل" />
               <View style={styles.divider} />
               <Stat value={shop.minOrder > 0 ? formatPrice(shop.minOrder) : "مفيش"} label="أقل طلب" />
             </View>

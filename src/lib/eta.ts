@@ -4,10 +4,10 @@ import { cairoFormat } from "./cairo-time";
 
 const clock = cairoFormat({ hour: "numeric", minute: "2-digit" });
 
-/** Minutes from order to door: the shop's preparation plus the delivery setting's minutes. */
+/** Minutes from order to door: the shop's preparation plus the delivery setting's minutes; undefined while loading. */
 export function useEtaMinutes(prepMinutes: number) {
   const delivery = useQuery(api.delivery.get);
-  return prepMinutes + (delivery?.minutes ?? 0);
+  return delivery === undefined ? undefined : prepMinutes + delivery.minutes;
 }
 
 export function arrivalLabel(at: number) {
