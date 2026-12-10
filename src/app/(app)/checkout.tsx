@@ -154,7 +154,7 @@ function Review({ address, onPlaced }: { address: Doc<"addresses">; onPlaced: ()
             </AppText>
           ) : null}
         </View>
-        <Pressable accessibilityRole="button" onPress={() => router.push("/addresses")} hitSlop={8} style={styles.change}>
+        <Pressable accessibilityRole="button" onPress={() => router.push("/addresses")} hitSlop={8} style={({ pressed }) => [styles.change, pressed && styles.pressed]}>
           <AppText variant="subtitle" tone="primaryInk">
             تغيير
           </AppText>
@@ -234,5 +234,6 @@ const styles = StyleSheet.create({
   payment: { flexDirection: "row", alignItems: "center" },
   cardIcon: { fontSize: 22, lineHeight: 32 },
   change: { minHeight: 44, justifyContent: "center" },
+  pressed: { opacity: 0.6 },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: space.sm },
 });

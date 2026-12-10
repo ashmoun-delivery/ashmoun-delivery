@@ -53,7 +53,7 @@ export function Sheet({ children, footer }: Props) {
               accessibilityRole="button"
               accessibilityLabel="اقفل"
               onPress={() => router.back()}
-              style={styles.close}>
+              style={({ pressed }) => [styles.close, pressed && styles.pressed]}>
               <Ionicons name="close" size={22} color={colors.ink} />
             </Pressable>
           </>
@@ -92,6 +92,7 @@ const styles = StyleSheet.create({
   webTop: { height: 44, alignItems: "center", justifyContent: "center" },
   grabber: { width: 38, height: 4, borderRadius: 2, backgroundColor: colors.border },
   close: { position: "absolute", start: space.sm, width: 44, height: 44, alignItems: "center", justifyContent: "center" },
+  pressed: { opacity: 0.6 },
   body: { flexShrink: 1 },
   content: { padding: space.xl, paddingTop: space.lg, gap: space.xl },
   footer: { paddingHorizontal: space.xl, paddingTop: space.md, gap: space.sm },

@@ -45,7 +45,7 @@ export default function Addresses() {
                 accessibilityRole="radio"
                 accessibilityState={{ selected }}
                 onPress={() => void pick(address)}
-                style={styles.pick}>
+                style={({ pressed }) => [styles.pick, pressed && styles.pressed]}>
                 <View style={[styles.radio, selected && styles.radioOn]}>
                   {selected ? <View style={styles.radioDot} /> : null}
                 </View>
@@ -67,7 +67,7 @@ export default function Addresses() {
                 accessibilityRole="button"
                 accessibilityLabel={`تعديل عنوان ${address.label}`}
                 onPress={() => router.replace({ pathname: "/address/[id]", params: { id: address._id } })}
-                style={styles.edit}>
+                style={({ pressed }) => [styles.edit, pressed && styles.pressed]}>
                 <Ionicons name="pencil" size={18} color={colors.primary} />
               </Pressable>
             </View>
@@ -91,6 +91,7 @@ const styles = StyleSheet.create({
   rowOn: { borderColor: colors.primary, backgroundColor: colors.primarySoft },
   pick: { flex: 1, flexDirection: "row", alignItems: "center", gap: space.md, padding: space.md },
   body: { flex: 1, gap: 2 },
+  pressed: { opacity: 0.6 },
   radio: {
     width: 22,
     height: 22,

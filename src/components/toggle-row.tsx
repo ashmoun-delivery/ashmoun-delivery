@@ -15,7 +15,7 @@ export function ToggleRow({ label, value, onValueChange, warn = false }: Props) 
       aria-checked={value}
       onPress={() => onValueChange(!value)}
       hitSlop={8}
-      style={styles.row}>
+      style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
       <AppText variant="caption" tone={warn ? (value ? "dangerInk" : "mutedInk") : value ? "successInk" : "dangerInk"}>
         {label}
       </AppText>
@@ -37,6 +37,7 @@ const styles = StyleSheet.create({
     justifyContent: "flex-start",
     backgroundColor: colors.border,
   },
+  pressed: { opacity: 0.7 },
   trackOn: { justifyContent: "flex-end", backgroundColor: colors.success },
   trackWarn: { justifyContent: "flex-end", backgroundColor: colors.danger },
   thumb: {

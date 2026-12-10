@@ -1,6 +1,7 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { router } from "expo-router";
 import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
+import Animated, { LayoutAnimationConfig, ZoomIn } from "react-native-reanimated";
 import type { Doc } from "@/convex/_generated/dataModel";
 import { isShopOpen } from "@/convex/lib/hours";
 import { MAX_QUANTITY } from "@/convex/lib/pricing";
@@ -85,28 +86,32 @@ export function DishCard({ product, shop, now, subtitle, onOpen, highlighted = f
           </AppText>
         ) : null}
       </Pressable>
-      <View style={styles.bottom}>
-        <AppText variant="subtitle" tone={product.available ? "primary" : "muted"} style={styles.price}>
-          {hasOptions ? `من ${formatPrice(fromPrice(product))}` : formatPrice(product.price)}
-        </AppText>
-        {!product.available ? (
-          <Pill label="خلص النهارده" tone="muted" />
-        ) : line && !hasOptions && orderable ? (
-          <Counter value={line.quantity} max={MAX_QUANTITY} removable onChange={(next) => setQuantity(line.key, next)} />
-        ) : (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={`ضيف ${product.name}`}
-            accessibilityState={{ disabled: !orderable }}
-            disabled={!orderable}
-            onPress={add}
-            style={({ pressed }) => [styles.addTarget, pressed && styles.addPressed]}>
-            <View style={[styles.add, !orderable && styles.addDisabled]}>
-              <Ionicons name="add" size={22} color={colors.onPrimary} />
-            </View>
-          </Pressable>
-        )}
-      </View>
+      <LayoutAnimationConfig skipEntering>
+        <View style={styles.bottom}>
+          <AppText variant="subtitle" tone={product.available ? "primary" : "muted"} style={styles.price}>
+            {hasOptions ? `من ${formatPrice(fromPrice(product))}` : formatPrice(product.price)}
+          </AppText>
+          {!product.available ? (
+            <Pill label="خلص النهارده" tone="muted" />
+          ) : line && !hasOptions && orderable ? (
+            <Animated.View entering={ZoomIn.duration(160)}>
+              <Counter value={line.quantity} max={MAX_QUANTITY} removable onChange={(next) => setQuantity(line.key, next)} />
+            </Animated.View>
+          ) : (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`ضيف ${product.name}`}
+              accessibilityState={{ disabled: !orderable }}
+              disabled={!orderable}
+              onPress={add}
+              style={({ pressed }) => [styles.addTarget, pressed && styles.addPressed]}>
+              <View style={[styles.add, !orderable && styles.addDisabled]}>
+                <Ionicons name="add" size={22} color={colors.onPrimary} />
+              </View>
+            </Pressable>
+          )}
+        </View>
+      </LayoutAnimationConfig>
     </View>
   );
 }

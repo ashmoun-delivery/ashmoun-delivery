@@ -1,5 +1,6 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { Pressable, StyleSheet, View } from "react-native";
+import Animated, { LayoutAnimationConfig, ZoomIn } from "react-native-reanimated";
 import { haptics } from "@/lib/haptics";
 import { colors, fonts, radius } from "@/theme";
 import { AppText } from "./app-text";
@@ -23,9 +24,13 @@ export function Counter({ value, max, onChange, removable = false }: Props) {
         tone={trash ? "danger" : "plain"}
         onPress={() => onChange(value - 1)}
       />
-      <AppText variant="subtitle" style={styles.value}>
-        {value}
-      </AppText>
+      <LayoutAnimationConfig skipEntering>
+        <Animated.View key={value} entering={ZoomIn.duration(140)}>
+          <AppText variant="subtitle" style={styles.value}>
+            {value}
+          </AppText>
+        </Animated.View>
+      </LayoutAnimationConfig>
       <Step
         icon="add"
         label="زود الكمية"

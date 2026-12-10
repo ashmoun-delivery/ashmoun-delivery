@@ -61,7 +61,7 @@ export default function Cart() {
           <AppText variant="subtitle" tone="muted" numberOfLines={1} style={styles.shopName}>
             {shop.name}
           </AppText>
-          <Pressable accessibilityRole="link" onPress={openShop} hitSlop={8} style={styles.link}>
+          <Pressable accessibilityRole="link" onPress={openShop} hitSlop={8} style={({ pressed }) => [styles.link, pressed && styles.pressed]}>
             <AppText variant="caption" tone="primaryInk" style={styles.bold}>
               + ضيف أصناف
             </AppText>
@@ -180,6 +180,7 @@ const styles = StyleSheet.create({
   shopRow: { flexDirection: "row", alignItems: "center", gap: space.sm },
   shopName: { flex: 1 },
   link: { minHeight: 44, justifyContent: "center" },
+  pressed: { opacity: 0.6 },
   bold: { fontFamily: fonts.bold },
   minimum: {
     gap: space.sm,

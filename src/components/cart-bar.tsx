@@ -1,5 +1,6 @@
 import { router } from "expo-router";
 import { Pressable, StyleSheet, View } from "react-native";
+import Animated, { FadeInDown, LayoutAnimationConfig } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { cartCount, cartSubtotal, useCart, useCartQuote } from "@/lib/cart";
 import { useToastClearance } from "@/lib/toast";
@@ -15,40 +16,45 @@ export function CartBar({ overSafeArea = false }: { overSafeArea?: boolean }) {
   const shop = useCart((s) => s.shop);
   const quote = useCartQuote();
   useToastClearance(shop !== null && lines.length > 0 ? CART_BAR_SPACE : 0);
-  if (!shop || lines.length === 0) return null;
   const missing = quote?.kind === "ok" ? quote.minOrder - quote.subtotal : 0;
 
   return (
-    <Pressable
-      style={[styles.bar, overSafeArea && { bottom: space.lg + insets.bottom }]}
-      accessibilityRole="button"
-      onPress={() => router.push("/cart")}>
-      <View style={styles.count}>
-        <AppText variant="subtitle" tone="primary">
-          {cartCount(lines)}
-        </AppText>
-      </View>
-      <View style={styles.body}>
-        <AppText variant="subtitle" tone="onPrimary">
-          عرض السلة
-        </AppText>
-        <AppText variant="caption" tone="onPrimary" numberOfLines={1}>
-          {missing > 0 ? `فاضل ${formatPrice(missing)} على أقل طلب` : shop.name}
-        </AppText>
-      </View>
-      <AppText variant="subtitle" tone="onPrimary">
-        {formatPrice(quote?.kind === "ok" ? quote.subtotal : cartSubtotal(lines))}
-      </AppText>
-    </Pressable>
+    <LayoutAnimationConfig skipEntering>
+      {shop && lines.length > 0 ? (
+        <Animated.View
+          entering={FadeInDown.duration(200)}
+          style={[styles.place, overSafeArea && { bottom: space.lg + insets.bottom }]}>
+          <Pressable
+            style={({ pressed }) => [styles.bar, pressed && styles.pressed]}
+            accessibilityRole="button"
+            onPress={() => router.push("/cart")}>
+            <View style={styles.count}>
+              <AppText variant="subtitle" tone="primary">
+                {cartCount(lines)}
+              </AppText>
+            </View>
+            <View style={styles.body}>
+              <AppText variant="subtitle" tone="onPrimary">
+                عرض السلة
+              </AppText>
+              <AppText variant="caption" tone="onPrimary" numberOfLines={1}>
+                {missing > 0 ? `فاضل ${formatPrice(missing)} على أقل طلب` : shop.name}
+              </AppText>
+            </View>
+            <AppText variant="subtitle" tone="onPrimary">
+              {formatPrice(quote?.kind === "ok" ? quote.subtotal : cartSubtotal(lines))}
+            </AppText>
+          </Pressable>
+        </Animated.View>
+      ) : null}
+    </LayoutAnimationConfig>
   );
 }
 
 const styles = StyleSheet.create({
+  place: { position: "absolute", left: space.lg, right: space.lg, bottom: space.lg },
+  pressed: { transform: [{ scale: 0.98 }] },
   bar: {
-    position: "absolute",
-    left: space.lg,
-    right: space.lg,
-    bottom: space.lg,
     flexDirection: "row",
     alignItems: "center",
     gap: space.md,
