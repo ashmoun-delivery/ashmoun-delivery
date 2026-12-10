@@ -8,7 +8,7 @@ export function addressIcon(label: string) {
   return ADDRESS_LABELS.find((l) => l.label === label)?.icon ?? "📌";
 }
 
-/** "الشغل" → "للشغل", "أخرى" → "لأخرى". */
+/** "الشغل" → "للشغل"; other labels → "للعنوان ده". */
 export function toAddress(label: string) {
-  return label.startsWith("ال") ? `ل${label.slice(1)}` : `ل${label}`;
+  return label.startsWith("ال") ? `ل${label.slice(1)}` : "للعنوان ده";
 }

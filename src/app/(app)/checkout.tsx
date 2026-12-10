@@ -43,6 +43,12 @@ export default function Checkout() {
   return <Review address={addresses[0]} onPlaced={() => setPlaced(true)} />;
 }
 
+function itemCount(count: number) {
+  if (count === 1) return "صنف واحد";
+  if (count === 2) return "صنفين";
+  return count <= 10 ? `${count} أصناف` : `${count} صنف`;
+}
+
 function Loading() {
   return <ActivityIndicator style={styles.loading} color={colors.primary} />;
 }
@@ -57,10 +63,10 @@ function SignInStep() {
         <View style={styles.flex}>
           <AppText variant="subtitle">سلتك محفوظة</AppText>
           <AppText variant="caption" tone="muted">
-            {cartCount(lines)} أصناف من {shop?.name}
+            {itemCount(cartCount(lines))} من {shop?.name}
           </AppText>
         </View>
-        <AppText variant="subtitle" tone="primaryInk">
+        <AppText variant="subtitle">
           {formatPrice(cartSubtotal(lines))}
         </AppText>
       </View>
@@ -185,7 +191,15 @@ function Review({ address, onPlaced }: { address: Doc<"addresses">; onPlaced: ()
 const styles = StyleSheet.create({
   loading: { marginTop: space.xxl },
   flex: { flex: 1 },
-  saved: { ...card, flexDirection: "row", alignItems: "center", gap: space.md, padding: space.lg },
+  saved: {
+    ...card,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: space.md,
+    padding: space.lg,
+    backgroundColor: colors.primarySoft,
+    borderColor: colors.primarySoft,
+  },
   savedIcon: { fontSize: 28, lineHeight: 40 },
   card: { ...card, gap: space.md, padding: space.lg },
   addressCard: { flexDirection: "row", alignItems: "flex-start", borderColor: colors.primary },
