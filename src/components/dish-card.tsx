@@ -115,9 +115,10 @@ const styles = StyleSheet.create({
   card: { gap: space.xs },
   highlighted: {
     padding: space.xs,
-    margin: -space.xs,
+    margin: -space.xs - 2,
     borderRadius: radius.md + space.xs,
-    backgroundColor: colors.primarySoft,
+    borderWidth: 2,
+    borderColor: colors.primary,
   },
   top: { gap: 2 },
   pressed: { opacity: 0.85 },
