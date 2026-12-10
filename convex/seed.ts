@@ -30,6 +30,7 @@ type SeedProduct = {
   description: string;
   price: number;
   emoji: string;
+  imageUrl?: string;
   available?: boolean;
   optionGroups?: OptionGroup[];
 };
@@ -54,12 +55,15 @@ const extras = (options: [key: string, name: string, priceDelta: number][]): Opt
   options: options.map(([key, name, priceDelta]) => ({ key, name, priceDelta })),
 });
 
+const photo = (id: string) => `https://images.unsplash.com/photo-${id}?w=800&q=70&auto=format&fit=crop`;
+
 const shops: {
   category: CategoryKey;
   name: string;
   description: string;
   emoji: string;
   tint: string;
+  imageUrl?: string;
   hours: WeeklyHours;
   paused?: boolean;
   minOrder: number;
@@ -73,6 +77,7 @@ const shops: {
     description: "برجر لحم بلدي مشوي على الفحم",
     emoji: "🍔",
     tint: "#FDE7D9",
+    imageUrl: photo("1568901346375-23c9450c58cd"),
     hours: everyDay(h(12), h(2)),
     minOrder: 50,
     prepMinutes: 25,
@@ -86,6 +91,7 @@ const shops: {
             description: "لحم 150 جم، خس، طماطم، صوص الميدان",
             price: 85,
             emoji: "🍔",
+            imageUrl: photo("1550547660-d9450f859349"),
             optionGroups: [
               {
                 key: "patty",
@@ -109,6 +115,7 @@ const shops: {
             description: "صدور فراخ مقرمشة مع صوص رانش",
             price: 75,
             emoji: "🍗",
+            imageUrl: photo("1504674900247-0877df9cc836"),
             optionGroups: [extras([["cheese", "جبنة شيدر", 10]])],
           },
           { name: "برجر مشروم", description: "صوص مشروم وجبنة سويسري", price: 105, emoji: "🍄", available: false },
@@ -117,7 +124,7 @@ const shops: {
       {
         section: "جانبي",
         products: [
-          { name: "بطاطس", description: "بطاطس مقلية بالتتبيلة", price: 25, emoji: "🍟", optionGroups: [size(10, 20)] },
+          { name: "بطاطس", description: "بطاطس مقلية بالتتبيلة", price: 25, emoji: "🍟", imageUrl: photo("1573080496219-bb080dd4f877"), optionGroups: [size(10, 20)] },
           { name: "حلقات بصل", description: "8 قطع", price: 30, emoji: "🧅" },
         ],
       },
@@ -129,6 +136,7 @@ const shops: {
     description: "بيتزا إيطالي وفطير مشلتت على الفرن البلدي",
     emoji: "🍕",
     tint: "#FCE3E1",
+    imageUrl: photo("1513104890138-7c749659a591"),
     hours: everyDay(h(10), h(24)),
     minOrder: 60,
     prepMinutes: 30,
@@ -142,6 +150,7 @@ const shops: {
             description: "صوص طماطم وموتزاريلا",
             price: 70,
             emoji: "🍕",
+            imageUrl: photo("1513104890138-7c749659a591"),
             optionGroups: [size(30, 60), extras([["olives", "زيتون", 5], ["extra_cheese", "جبنة زيادة", 15]])],
           },
           { name: "بيتزا سوبر سوبريم", description: "سجق، بسطرمة، فلفل، مشروم", price: 110, emoji: "🍕", optionGroups: [size(35, 70)] },
@@ -162,6 +171,7 @@ const shops: {
     description: "كفتة وطرب وفراخ مشوية",
     emoji: "🍢",
     tint: "#F6E6D6",
+    imageUrl: photo("1555939594-58d7cb561ad1"),
     hours: everyDay(h(13), h(23), [FRIDAY]),
     minOrder: 100,
     prepMinutes: 40,
@@ -189,7 +199,7 @@ const shops: {
               },
             ],
           },
-          { name: "نص فرخة مشوية", description: "مع أرز وسلطات", price: 140, emoji: "🍗" },
+          { name: "نص فرخة مشوية", description: "مع أرز وسلطات", price: 140, emoji: "🍗", imageUrl: photo("1555939594-58d7cb561ad1") },
         ],
       },
     ],
@@ -233,6 +243,7 @@ const shops: {
     description: "تورت وجاتوه وحلويات شرقي",
     emoji: "🍰",
     tint: "#FBE4EE",
+    imageUrl: photo("1551024601-bec78aea704b"),
     hours: everyDay(h(10), h(23)),
     paused: true,
     minOrder: 50,
@@ -243,7 +254,7 @@ const shops: {
         section: "حلويات",
         products: [
           { name: "بسبوسة بالقشطة", description: "ربع كيلو", price: 55, emoji: "🍮" },
-          { name: "جاتوه شوكولاتة", description: "قطعة", price: 35, emoji: "🍰" },
+          { name: "جاتوه شوكولاتة", description: "قطعة", price: 35, emoji: "🍰", imageUrl: photo("1565958011703-44f9829ba187") },
         ],
       },
     ],
@@ -275,6 +286,7 @@ const shops: {
     description: "بقالة وخضار ومنظفات",
     emoji: "🛒",
     tint: "#E3EEFB",
+    imageUrl: photo("1542838132-92c53300491e"),
     hours: everyDay(0, 0),
     minOrder: 40,
     prepMinutes: 20,

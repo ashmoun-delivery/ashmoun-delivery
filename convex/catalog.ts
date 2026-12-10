@@ -69,3 +69,8 @@ export const product = query({
     return { product, shop };
   },
 });
+
+export const dishes = query({
+  args: {},
+  handler: async (ctx) => await ctx.db.query("products").collect(),
+});
