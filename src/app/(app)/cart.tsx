@@ -9,6 +9,7 @@ import { AppText } from "@/components/app-text";
 import { Button } from "@/components/button";
 import { Counter } from "@/components/counter";
 import { DishCard } from "@/components/dish-card";
+import { DishNote } from "@/components/dish-note";
 import { PhotoBox } from "@/components/photo-box";
 import { cartProblem, useCart, useCartQuote } from "@/lib/cart";
 import { useToastClearance } from "@/lib/toast";
@@ -101,6 +102,7 @@ export default function Cart() {
                     {line.optionsLabel}
                   </AppText>
                 ) : null}
+                <DishNote note={line.note} />
                 <AppText variant="caption" tone="primaryInk" style={styles.bold}>
                   {formatPrice((priced?.unitPrices[index] ?? line.unitPrice) * line.quantity)}
                 </AppText>

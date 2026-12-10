@@ -138,6 +138,7 @@ export default defineSchema({
         unitPrice: v.number(),
         quantity: v.number(),
         selections: v.optional(v.array(cartSelection)),
+        note: v.optional(v.string()),
       }),
     ),
     note: v.string(),

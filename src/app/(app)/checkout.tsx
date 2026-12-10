@@ -8,6 +8,7 @@ import { AddressForm } from "@/components/address-form";
 import { AppText } from "@/components/app-text";
 import { Button } from "@/components/button";
 import { Chip } from "@/components/chip";
+import { DishNote } from "@/components/dish-note";
 import { FormScreen } from "@/components/form-screen";
 import { PriceSummary } from "@/components/price-summary";
 import { SignInForm } from "@/components/sign-in-form";
@@ -91,6 +92,7 @@ function Review({ address, onPlaced }: { address: Doc<"addresses">; onPlaced: ()
   const [error, setError] = useState<string | null>(null);
   const [placing, setPlacing] = useState(false);
   const total = priced ? priced.subtotal + priced.deliveryFee : undefined;
+  const notedLines = lines.filter((l) => l.note);
 
   function toggleNote(note: string) {
     setQuickNotes((notes) => (notes.includes(note) ? notes.filter((n) => n !== note) : [...notes, note]));
@@ -105,7 +107,7 @@ function Review({ address, onPlaced }: { address: Doc<"addresses">; onPlaced: ()
         shopId: shop.id,
         addressId: address._id,
         note: [...QUICK_NOTES.filter((n) => quickNotes.includes(n)), otherNote.trim()].filter(Boolean).join("، "),
-        items: lines.map((l) => ({ productId: l.productId, quantity: l.quantity, selections: l.selections })),
+        items: lines.map((l) => ({ productId: l.productId, quantity: l.quantity, selections: l.selections, note: l.note })),
         expectedTotal: total,
       });
       onPlaced();
@@ -194,6 +196,20 @@ function Review({ address, onPlaced }: { address: Doc<"addresses">; onPlaced: ()
           maxLength={MAX_NOTE - QUICK_NOTES.join("، ").length - 2}
         />
       </View>
+
+      {notedLines.length > 0 ? (
+        <View style={styles.card}>
+          <AppText variant="subtitle">ملاحظات الأصناف</AppText>
+          {notedLines.map((line) => (
+            <View key={line.key}>
+              <AppText variant="caption">
+                {line.quantity}× {line.name}
+              </AppText>
+              <DishNote note={line.note} />
+            </View>
+          ))}
+        </View>
+      ) : null}
 
       <PriceSummary subtotal={priced?.subtotal} deliveryFee={priced?.deliveryFee} />
     </FormScreen>

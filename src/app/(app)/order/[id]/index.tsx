@@ -10,6 +10,7 @@ import type { Doc } from "@/convex/_generated/dataModel";
 import { canCustomerCancel, expectedArrival } from "@/convex/lib/orderStatus";
 import { AppText } from "@/components/app-text";
 import { Button } from "@/components/button";
+import { DishNote } from "@/components/dish-note";
 import { isActive, OrderSteps, statusLook } from "@/components/order-status";
 import { StarRating } from "@/components/star-rating";
 import { Unavailable } from "@/components/unavailable";
@@ -196,14 +197,17 @@ export default function OrderTracking() {
                   {item.quantity}×
                 </AppText>
               </View>
-              <AppText style={styles.grow}>
-                {item.name}
-                {item.optionsLabel ? (
-                  <AppText variant="caption" tone="muted">
-                    {` · ${item.optionsLabel}`}
-                  </AppText>
-                ) : null}
-              </AppText>
+              <View style={styles.grow}>
+                <AppText>
+                  {item.name}
+                  {item.optionsLabel ? (
+                    <AppText variant="caption" tone="muted">
+                      {` · ${item.optionsLabel}`}
+                    </AppText>
+                  ) : null}
+                </AppText>
+                <DishNote note={item.note} />
+              </View>
               <AppText variant="caption" tone="muted">
                 {formatPrice(item.unitPrice * item.quantity)}
               </AppText>

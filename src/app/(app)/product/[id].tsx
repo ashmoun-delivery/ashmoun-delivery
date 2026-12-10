@@ -5,7 +5,7 @@ import { useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
 import { api } from "@/convex/_generated/api";
 import { isShopOpen } from "@/convex/lib/hours";
-import { MAX_QUANTITY, priceLine } from "@/convex/lib/pricing";
+import { MAX_DISH_NOTE, MAX_QUANTITY, priceLine } from "@/convex/lib/pricing";
 import { AppText } from "@/components/app-text";
 import { Button } from "@/components/button";
 import { PhotoBox } from "@/components/photo-box";
@@ -13,6 +13,7 @@ import { Pill } from "@/components/pill";
 import { Sheet } from "@/components/sheet";
 import { Counter } from "@/components/counter";
 import { todayHoursLabel } from "@/components/shop-status";
+import { TextField } from "@/components/text-field";
 import { Unavailable } from "@/components/unavailable";
 import { addToCart } from "@/lib/cart";
 import { useNow } from "@/lib/use-now";
@@ -25,6 +26,7 @@ export default function Product() {
   const data = useQuery(api.catalog.product, { productId: id });
   const [selected, setSelected] = useState<Selected>({});
   const [quantity, setQuantity] = useState(1);
+  const [note, setNote] = useState("");
   const now = useNow();
   const narrow = useWindowDimensions().width < 360;
 
@@ -75,6 +77,7 @@ export default function Product() {
         emoji: product.emoji,
         optionsLabel: priced.optionsLabel,
         selections: selections.filter((s) => s.optionKeys.length > 0),
+        note: note.trim() || undefined,
         unitPrice: priced.unitPrice,
         quantity,
       },
@@ -172,6 +175,16 @@ export default function Product() {
           </View>
         );
       })}
+
+      {shopOpen ? (
+        <TextField
+          label="ملاحظة للصنف (اختياري)"
+          placeholder="مثلاً: من غير بصل"
+          value={note}
+          onChangeText={setNote}
+          maxLength={MAX_DISH_NOTE}
+        />
+      ) : null}
     </Sheet>
   );
 }

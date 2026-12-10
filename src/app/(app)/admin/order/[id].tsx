@@ -10,6 +10,7 @@ import { normalizePhone } from "@/convex/lib/phone";
 import { ADMIN_MAX_WIDTH, adminPage } from "@/components/admin-grid";
 import { AppText } from "@/components/app-text";
 import { Button } from "@/components/button";
+import { DishNote } from "@/components/dish-note";
 import { OrderTimeline, StatusPill } from "@/components/order-status";
 import { PriceSummary } from "@/components/price-summary";
 import { Unavailable } from "@/components/unavailable";
@@ -204,6 +205,7 @@ export default function AdminOrder() {
                         {item.optionsLabel}
                       </AppText>
                     ) : null}
+                    <DishNote note={item.note} />
                   </View>
                   <AppText>{formatPrice(item.unitPrice * item.quantity)}</AppText>
                 </View>
