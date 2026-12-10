@@ -7,6 +7,7 @@ import { colors, fonts, radius, space } from "@/theme";
 import { AppText } from "./app-text";
 import { PhotoBox } from "./photo-box";
 import { Pill, type PillTone } from "./pill";
+import { cairoFormat } from "@/lib/cairo-time";
 
 const pillTone = {
   created: "warning",
@@ -96,9 +97,7 @@ export function ProgressBar({ value, track = colors.border }: { value: number; t
 
 const flow: OrderStatus[] = ["created", "confirmed", "with_driver", "delivered"];
 
-const timeFormat = new Intl.DateTimeFormat("ar-EG", {
-  numberingSystem: "latn",
-  timeZone: "Africa/Cairo",
+const timeFormat = cairoFormat({
   hour: "numeric",
   minute: "2-digit",
 });
@@ -138,7 +137,7 @@ export function OrderTimeline({ order }: { order: Pick<Doc<"orders">, "status" |
               </AppText>
               {at !== undefined ? (
                 <AppText variant="caption" tone="muted">
-                  {timeFormat.format(at)}
+                  {timeFormat(at)}
                 </AppText>
               ) : null}
             </View>

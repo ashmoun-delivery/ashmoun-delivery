@@ -19,10 +19,9 @@ import { useOrderAgain } from "@/lib/order-again";
 import { orderCode } from "@/lib/order-code";
 import { showToast } from "@/lib/toast";
 import { card, colors, fonts, formatPrice, radius, space } from "@/theme";
+import { cairoFormat } from "@/lib/cairo-time";
 
-const timeFormat = new Intl.DateTimeFormat("ar-EG", {
-  numberingSystem: "latn",
-  timeZone: "Africa/Cairo",
+const timeFormat = cairoFormat({
   hour: "numeric",
   minute: "2-digit",
 });
@@ -33,7 +32,7 @@ function heroNote(order: Doc<"orders">) {
       return "في العادة بياخد دقيقتين";
     case "delivered": {
       const at = order.history.findLast((h) => h.status === "delivered")?.at;
-      return at === undefined ? order.shopName : `${timeFormat.format(at)} · ${order.shopName}`;
+      return at === undefined ? order.shopName : `${timeFormat(at)} · ${order.shopName}`;
     }
     case "cancelled":
       return "مفيش أي مبلغ عليك";

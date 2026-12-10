@@ -11,10 +11,9 @@ import { Pill } from "@/components/pill";
 import { StarRating } from "@/components/star-rating";
 import { useOrderAgain } from "@/lib/order-again";
 import { card, colors, fonts, formatPrice, radius, space } from "@/theme";
+import { cairoFormat } from "@/lib/cairo-time";
 
-const dateFormat = new Intl.DateTimeFormat("ar-EG", {
-  numberingSystem: "latn",
-  timeZone: "Africa/Cairo",
+const dateFormat = cairoFormat({
   day: "numeric",
   month: "long",
 });
@@ -151,7 +150,7 @@ function PastCard({
               {itemsSummary(order)}
             </AppText>
             <AppText variant="caption" tone="muted" numberOfLines={1} style={styles.noShrink}>
-              · {dateFormat.format(order._creationTime)}
+              · {dateFormat(order._creationTime)}
             </AppText>
           </View>
         </View>
