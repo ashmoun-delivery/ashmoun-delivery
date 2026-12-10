@@ -23,6 +23,7 @@ export default function Cart() {
   const menu = useQuery(api.catalog.shop, shop ? { shopId: shop.id } : "skip");
   const now = useNow();
   const [footerHeight, setFooterHeight] = useState(0);
+  const [inCartOnOpen] = useState(() => new Set(lines.map((l) => l.productId)));
   const empty = !shop || lines.length === 0;
   useToastClearance(empty ? 0 : footerHeight);
 
@@ -45,9 +46,8 @@ export default function Cart() {
   const problem = cartProblem(quote, now);
   const products = menu?.sections.flatMap((s) => s.products) ?? [];
   const photos = new Map(products.map((p) => [p._id, p.imageUrl]));
-  const inCart = new Set(lines.map((l) => l.productId));
   const upsell = products
-    .filter((p) => p.available && !inCart.has(p._id))
+    .filter((p) => p.available && !inCartOnOpen.has(p._id))
     .sort((a, b) => Number(a.optionGroups.length > 0) - Number(b.optionGroups.length > 0))
     .slice(0, UPSELL_COUNT);
   const openShop = () => router.dismissTo({ pathname: "/shop/[id]", params: { id: shop.id } });
@@ -145,7 +145,13 @@ export default function Cart() {
       <View style={styles.footer} onLayout={(e) => setFooterHeight(e.nativeEvent.layout.height)}>
         {problem ? <AppText tone="danger">{problem}</AppText> : null}
         <Button
-          label={missing > 0 ? `ضيف ${formatPrice(missing)} كمان عشان تكمل` : "إتمام الطلب"}
+          label={
+            missing > 0
+              ? `ضيف ${formatPrice(missing)} كمان عشان تكمل`
+              : priced
+                ? `إتمام الطلب · ${formatPrice(priced.subtotal)}`
+                : "إتمام الطلب"
+          }
           disabled={!priced || missing > 0 || problem !== null}
           onPress={() => router.push("/checkout")}
         />
