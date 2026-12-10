@@ -23,29 +23,36 @@ export function ShopCard({ shop, now }: { shop: Doc<"shops">; now: number }) {
           emojiSize={56}
           style={[styles.cover, !open && styles.dimmed]}
         />
-        <View style={styles.overlay}>
-          <View style={styles.time}>
-            <Ionicons name="time-outline" size={14} color={colors.ink} />
-            <AppText variant="caption" style={styles.timeText}>
-              {shop.prepMinutes} د
-            </AppText>
+        {open ? (
+          <View style={styles.overlay}>
+            <View style={styles.time}>
+              <Ionicons name="time-outline" size={14} color={colors.ink} />
+              <AppText variant="caption" style={styles.timeText}>
+                {shop.prepMinutes} د
+              </AppText>
+            </View>
           </View>
-        </View>
+        ) : null}
       </View>
       <View style={styles.body}>
         <View style={styles.titleRow}>
           <AppText variant="subtitle" numberOfLines={1} style={styles.name}>
             {shop.name}
           </AppText>
-          <Ionicons name="star" size={14} color={colors.warning} />
-          <AppText variant="caption" style={styles.rating}>
-            {shop.rating.toFixed(1)}
-          </AppText>
+          {open ? (
+            <>
+              <Ionicons name="star" size={14} color={colors.warning} />
+              <AppText variant="caption" style={styles.rating}>
+                {shop.rating.toFixed(1)}
+              </AppText>
+            </>
+          ) : (
+            <ShopStatusPill shop={shop} now={now} />
+          )}
         </View>
         <AppText variant="caption" tone="muted" numberOfLines={1}>
           {facts.join(" · ")}
         </AppText>
-        {open ? null : <ShopStatusPill shop={shop} now={now} />}
       </View>
     </Pressable>
   );
