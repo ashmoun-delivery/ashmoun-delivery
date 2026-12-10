@@ -90,7 +90,7 @@ export function DishCard({ product, shop, now, subtitle, onOpen, highlighted = f
                 <Pill label="خلص النهارده" tone="muted" onSurface />
               </View>
             ) : line && !hasOptions && orderable ? (
-              <Animated.View entering={ZoomIn.duration(160)} style={styles.action}>
+              <Animated.View entering={ZoomIn.duration(160)}>
                 <Counter
                   value={line.quantity}
                   max={MAX_QUANTITY}
@@ -106,7 +106,7 @@ export function DishCard({ product, shop, now, subtitle, onOpen, highlighted = f
                 accessibilityState={{ disabled: !orderable }}
                 disabled={!orderable}
                 onPress={add}
-                style={({ pressed }) => [styles.action, styles.addTarget, pressed && styles.addPressed]}>
+                style={({ pressed }) => [styles.addTarget, pressed && styles.addPressed]}>
                 <View style={[styles.add, !orderable && styles.addDisabled]}>
                   <Ionicons name="add" size={22} color={colors.primary} />
                 </View>
@@ -135,9 +135,18 @@ const styles = StyleSheet.create({
   pressed: { opacity: 0.85 },
   photo: { width: "100%", aspectRatio: 4 / 3, marginBottom: space.xs },
   dimmed: { opacity: 0.45 },
-  overPhoto: { position: "absolute", top: 0, start: 0, end: 0, aspectRatio: 4 / 3, pointerEvents: "box-none" },
-  action: { position: "absolute", bottom: space.xs, end: space.xs },
-  soldOut: { position: "absolute", bottom: space.sm, end: space.sm, pointerEvents: "none" },
+  overPhoto: {
+    position: "absolute",
+    top: 0,
+    start: 0,
+    end: 0,
+    aspectRatio: 4 / 3,
+    padding: space.xs,
+    alignItems: "flex-end",
+    justifyContent: "flex-end",
+    pointerEvents: "box-none",
+  },
+  soldOut: { margin: space.xs, pointerEvents: "none" },
   addTarget: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
   addPressed: { transform: [{ scale: 0.92 }] },
   add: {
