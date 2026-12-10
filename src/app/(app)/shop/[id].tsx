@@ -56,6 +56,7 @@ function ShopMenu({ menu: { shop, sections }, focusDish }: { menu: Menu; focusDi
   const [activeSection, setActiveSection] = useState(sections[0]?._id);
   const state = shopState(shop, now);
   const focusSection = sections.find((s) => s.products.some((p) => p._id === focusDish));
+  const statusBarOverlay = pastCover ? "backdrop" : shop.imageUrl ? "scrim" : null;
 
   function scrollToFocusedDish() {
     const sectionTop = focusSection && sectionTops.current.get(focusSection._id);
@@ -66,7 +67,7 @@ function ShopMenu({ menu: { shop, sections }, focusDish }: { menu: Menu; focusDi
 
   return (
     <View style={styles.screen}>
-      {screenFocused ? <StatusBar style={pastCover ? "dark" : "light"} animated /> : null}
+      {screenFocused ? <StatusBar style={statusBarOverlay === "scrim" ? "light" : "dark"} animated /> : null}
       <ScrollView
         ref={scroll}
         contentContainerStyle={{ paddingBottom: CART_BAR_SPACE + insets.bottom }}
@@ -81,7 +82,11 @@ function ShopMenu({ menu: { shop, sections }, focusDish }: { menu: Menu; focusDi
           setActiveSection(current?._id ?? sections[0]?._id);
         }}>
         <View>
-          <PhotoBox imageUrl={shop.imageUrl} emoji={shop.emoji} tint={shop.tint} emojiSize={88}
+          <PhotoBox
+            imageUrl={shop.imageUrl}
+            emoji={shop.emoji}
+            tint={shop.tint}
+            emojiSize={88}
             style={[styles.cover, { height: COVER_HEIGHT + insets.top }]}
           />
           <View style={[styles.topBar, { top: insets.top + space.md }]}>
@@ -188,12 +193,15 @@ function ShopMenu({ menu: { shop, sections }, focusDish }: { menu: Menu; focusDi
           </View>
         ))}
       </ScrollView>
-      {insets.top > 0 ? (
+      {insets.top > 0 && statusBarOverlay ? (
         <Animated.View
-          key={pastCover ? "backdrop" : "scrim"}
+          key={statusBarOverlay}
           entering={FadeIn.duration(200)}
           exiting={FadeOut.duration(200)}
-          style={[pastCover ? styles.backdrop : styles.scrim, { height: pastCover ? insets.top : insets.top + space.xl }]}
+          style={[
+            styles[statusBarOverlay],
+            { height: statusBarOverlay === "backdrop" ? insets.top : insets.top + space.xl },
+          ]}
         />
       ) : null}
       <CartBar overSafeArea />
