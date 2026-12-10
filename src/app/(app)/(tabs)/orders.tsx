@@ -8,6 +8,7 @@ import { AppText } from "@/components/app-text";
 import { Button } from "@/components/button";
 import { isActive, orderProgress, ProgressBar, ShopPhoto, statusLook, type ActiveStatus } from "@/components/order-status";
 import { Pill } from "@/components/pill";
+import { SignedOut } from "@/components/signed-out";
 import { StarRating } from "@/components/star-rating";
 import { useOrderAgain } from "@/lib/order-again";
 import { card, colors, fonts, formatPrice, radius, space } from "@/theme";
@@ -37,11 +38,7 @@ export default function Orders() {
 
   if (!isLoading && !isAuthenticated) {
     return (
-      <View style={styles.empty}>
-        <AppText style={styles.emptyEmoji}>🧾</AppText>
-        <AppText variant="subtitle">سجّل دخولك عشان تشوف طلباتك</AppText>
-        <Button label="سجّل دخول" onPress={() => router.push("/sign-in")} />
-      </View>
+      <SignedOut emoji="🧾" title="طلباتك هتظهر هنا" message="سجل الدخول عشان تتابع طلباتك وتطلب تاني بضغطة." />
     );
   }
   if (orders === undefined) return <ActivityIndicator style={styles.loading} color={colors.primary} />;

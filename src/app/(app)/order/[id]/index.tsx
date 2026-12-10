@@ -12,6 +12,7 @@ import { AppText } from "@/components/app-text";
 import { Button } from "@/components/button";
 import { DishNote } from "@/components/dish-note";
 import { isActive, OrderSteps, statusLook } from "@/components/order-status";
+import { SignedOut } from "@/components/signed-out";
 import { StarRating } from "@/components/star-rating";
 import { Unavailable } from "@/components/unavailable";
 import { confirm } from "@/lib/confirm";
@@ -81,7 +82,9 @@ export default function OrderTracking() {
   const insets = useSafeAreaInsets();
   const focused = useIsFocused();
 
-  if (!isLoading && !isAuthenticated) return <Unavailable message="سجّل دخولك عشان تشوف طلبك" />;
+  if (!isLoading && !isAuthenticated) {
+    return <SignedOut emoji="🧾" title="سجل الدخول عشان تشوف طلبك" message="الطلب محفوظ في حسابك، سجل بنفس الرقم." />;
+  }
   if (order === undefined) return <ActivityIndicator style={styles.loading} color={colors.primary} />;
   if (order === null) return <Unavailable message="الطلب ده مش موجود" />;
 
