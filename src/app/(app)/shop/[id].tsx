@@ -5,7 +5,7 @@ import { StatusBar } from "expo-status-bar";
 import { router, Stack, useIsFocused, useLocalSearchParams } from "expo-router";
 import { useRef, useState, type ComponentRef } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
-import Animated, { FadeIn } from "react-native-reanimated";
+import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { api } from "@/convex/_generated/api";
 import { AppText } from "@/components/app-text";
@@ -192,6 +192,7 @@ function ShopMenu({ menu: { shop, sections }, focusDish }: { menu: Menu; focusDi
         <Animated.View
           key={pastCover ? "backdrop" : "scrim"}
           entering={FadeIn.duration(200)}
+          exiting={FadeOut.duration(200)}
           style={[pastCover ? styles.backdrop : styles.scrim, { height: pastCover ? insets.top : insets.top + space.xl }]}
         />
       ) : null}
