@@ -1,12 +1,16 @@
 # توصيل أشمون — Ashmoun Delivery
 
-Order-delivery app for Ashmoun (Menoufia) and its villages. Customers order from local shops and pay cash on delivery. Admins run orders, drivers, delivery settings and menus from the same app. Anyone can browse and fill a cart; sign-in is asked at checkout.
+Order-delivery app for the city of Ashmoun (Menoufia). Customers order from local shops and pay cash on delivery. Admins run orders, drivers, delivery settings and menus from the same app.
+
+The customer flow: anyone can browse shops and fill a cart; sign-in (phone and password) is asked at checkout, the address only when ordering, and placing an order opens its tracking page. Customers can add a note to each dish, rate a delivered order and order it again.
 
 Expo SDK 58 (Expo Router, TypeScript), Convex (database, functions, auth), and EAS (builds and updates). The app is Arabic-only and right-to-left.
 
 ## MVP rules
 - **Payment:** cash on delivery only.
-- **Delivery fee:** one fee for the whole delivery area (10 EGP in the seed), plus a switch that pauses all ordering. Admins edit both under Delivery settings.
+- **Delivery area:** one area, one fee (10 EGP in the seed), with no per-address check: staff cancel the rare order from outside it. The area line is `DELIVERY_AREA` in `src/constants.ts`.
+- **Delivery settings:** the fee, the minutes a driver needs (15 in the seed) and a switch that pauses all ordering. Admins edit them under Delivery settings. Tracking shows the expected arrival: the shop's preparation minutes plus the delivery minutes, counted from when the shop confirms.
+- **WhatsApp support:** set `SUPPORT_WHATSAPP` in `src/constants.ts`; while it is empty, the WhatsApp rows stay hidden.
 - **One shop per order:** the cart holds items from a single shop, and the server rejects orders that mix shops.
 - **Order statuses:** تم الإنشاء → مؤكد → مع المندوب → تم التسليم / مرتجع. An order can also be cancelled (ملغي) before it reaches the driver. Customers can cancel only while the order is still تم الإنشاء.
 - **Shop hours:** shops open and close automatically from their weekly hours in Cairo time. Admins can also pause a shop.
