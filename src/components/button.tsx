@@ -50,7 +50,7 @@ const styles = StyleSheet.create({
   primary: { backgroundColor: colors.primary, boxShadow: "0 6px 14px rgba(217, 72, 15, 0.22)" },
   secondary: { backgroundColor: colors.primarySoft },
   danger: { backgroundColor: colors.dangerSoft },
-  compact: { minHeight: 40, borderRadius: radius.sm, paddingHorizontal: space.lg, boxShadow: "none" },
+  compact: { minHeight: 44, borderRadius: radius.sm, paddingHorizontal: space.lg, boxShadow: "none" },
   compactLabel: { fontFamily: fonts.bold },
   inactive: { opacity: 0.5, boxShadow: "none" },
   pressed: { opacity: 0.85, transform: [{ scale: 0.98 }] },
