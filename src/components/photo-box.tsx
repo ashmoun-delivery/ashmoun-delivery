@@ -20,6 +20,7 @@ export function PhotoBox({ imageUrl, emoji, tint, size, emojiSize, style }: Prop
   const glyph = emojiSize ?? (size ? size * 0.5 : 40);
   return (
     <View style={[styles.box, { backgroundColor: tint }, size !== undefined && { width: size, height: size }, style]}>
+      <AppText style={{ fontSize: glyph, lineHeight: glyph * 1.4 }}>{emoji}</AppText>
       {showPhoto ? (
         <Image
           source={imageUrl}
@@ -29,9 +30,7 @@ export function PhotoBox({ imageUrl, emoji, tint, size, emojiSize, style }: Prop
           onError={() => setFailedUrl(imageUrl)}
           style={StyleSheet.absoluteFill}
         />
-      ) : (
-        <AppText style={{ fontSize: glyph, lineHeight: glyph * 1.4 }}>{emoji}</AppText>
-      )}
+      ) : null}
     </View>
   );
 }

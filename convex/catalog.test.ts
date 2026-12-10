@@ -4,18 +4,21 @@ import { api, internal } from "./_generated/api";
 import schema from "./schema";
 import { modules } from "./test.setup";
 
-test("catalog queries require sign-in", async () => {
+test("a signed-out caller reads the catalog but cannot reach admin functions", async () => {
   const t = convexTest(schema, modules);
   await t.mutation(internal.seed.run, {});
-  await expect(t.query(api.catalog.shops, {})).rejects.toThrow("سجل الدخول");
-  await expect(t.query(api.catalog.categories, {})).rejects.toThrow("سجل الدخول");
+  const shops = await t.query(api.catalog.shops, {});
+  expect(shops.length).toBeGreaterThan(0);
+  expect(await t.query(api.catalog.categories, {})).not.toHaveLength(0);
+  expect((await t.query(api.catalog.shop, { shopId: shops[0]._id }))?.sections).not.toHaveLength(0);
+  expect(await t.query(api.catalog.dishes, {})).not.toHaveLength(0);
+  await expect(t.mutation(api.adminCatalog.setShopPaused, { shopId: shops[0]._id, paused: true })).rejects.toThrow("سجل الدخول");
+  await expect(t.mutation(api.adminCatalog.generatePhotoUploadUrl, {})).rejects.toThrow("سجل الدخول");
 });
 
 test("missing or malformed ids return null instead of throwing", async () => {
   const t = convexTest(schema, modules);
-  const userId = await t.run((ctx) => ctx.db.insert("users", { name: "سارة", phone: "01012345678", role: "customer" }));
-  const asUser = t.withIdentity({ subject: `${userId}|session` });
-  expect(await asUser.query(api.catalog.shop, { shopId: "not-an-id" })).toBeNull();
-  expect(await asUser.query(api.catalog.product, { productId: "not-an-id" })).toBeNull();
-  expect(await asUser.query(api.catalog.shops, { categoryId: "not-an-id" })).toEqual([]);
+  expect(await t.query(api.catalog.shop, { shopId: "not-an-id" })).toBeNull();
+  expect(await t.query(api.catalog.product, { productId: "not-an-id" })).toBeNull();
+  expect(await t.query(api.catalog.shops, { categoryId: "not-an-id" })).toEqual([]);
 });
