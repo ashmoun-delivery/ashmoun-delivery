@@ -11,17 +11,20 @@ type Props = {
   onChange: (next: number) => void;
   /** At 1 the minus becomes a trash button that sets 0, for removing a cart line. */
   removable?: boolean;
+  /** White pill with a shadow, for sitting on a photo. */
+  onPhoto?: boolean;
 };
 
-export function Counter({ value, max, onChange, removable = false }: Props) {
+export function Counter({ value, max, onChange, removable = false, onPhoto = false }: Props) {
   const trash = removable && value === 1;
   return (
-    <View style={styles.counter}>
+    <View style={[styles.counter, onPhoto && styles.onPhoto]}>
       <Step
         icon={trash ? "trash-outline" : "remove"}
         label={trash ? "شيل من السلة" : "قلل الكمية"}
         disabled={!removable && value <= 1}
         tone={trash ? "danger" : "plain"}
+        soft={onPhoto}
         onPress={() => onChange(value - 1)}
       />
       <LayoutAnimationConfig skipEntering>
@@ -50,10 +53,11 @@ type StepProps = {
   label: string;
   disabled: boolean;
   tone: "plain" | "filled" | "danger";
+  soft?: boolean;
   onPress: () => void;
 };
 
-function Step({ icon, label, disabled, tone, onPress }: StepProps) {
+function Step({ icon, label, disabled, tone, soft = false, onPress }: StepProps) {
   return (
     <Pressable
       accessibilityRole="button"
@@ -62,7 +66,7 @@ function Step({ icon, label, disabled, tone, onPress }: StepProps) {
       disabled={disabled}
       onPress={onPress}
       style={({ pressed }) => [styles.target, disabled && styles.disabled, pressed && styles.pressed]}>
-      <View style={[styles.circle, styles[tone]]}>
+      <View style={[styles.circle, styles[tone], soft && styles.soft]}>
         <Ionicons
           name={icon}
           size={20}
@@ -81,12 +85,14 @@ const styles = StyleSheet.create({
     borderRadius: radius.pill,
     backgroundColor: colors.primarySoft,
   },
+  onPhoto: { backgroundColor: colors.surface, boxShadow: "0 2px 8px rgba(40, 20, 5, 0.22)" },
   value: { minWidth: 24, textAlign: "center", fontFamily: fonts.bold },
   target: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
   circle: { width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center" },
   plain: { backgroundColor: colors.surface },
   filled: { backgroundColor: colors.primary },
   danger: { backgroundColor: colors.surface },
+  soft: { backgroundColor: colors.primarySoft },
   disabled: { opacity: 0.4 },
   pressed: { transform: [{ scale: 0.92 }] },
 });

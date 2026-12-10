@@ -63,51 +63,61 @@ export function DishCard({ product, shop, now, subtitle, onOpen, highlighted = f
 
   return (
     <View style={[styles.card, highlighted && styles.highlighted, style]}>
-      <Pressable
-        accessibilityRole="link"
-        accessibilityLabel={product.name}
-        disabled={onOpen === undefined && !product.available}
-        onPress={onOpen ?? openSheet}
-        style={({ pressed }) => [styles.top, pressed && styles.pressed]}>
-        <PhotoBox
-          imageUrl={product.imageUrl}
-          style={[styles.photo, !product.available && styles.dimmed]}
-        />
-        <AppText variant="subtitle" numberOfLines={1} tone={product.available ? "ink" : "muted"}>
-          {product.name}
-        </AppText>
-        {(subtitle ?? product.description) ? (
-          <AppText variant="caption" tone="muted" numberOfLines={1}>
-            {subtitle ?? product.description}
+      <View>
+        <Pressable
+          accessibilityRole="link"
+          accessibilityLabel={product.name}
+          disabled={onOpen === undefined && !product.available}
+          onPress={onOpen ?? openSheet}
+          style={({ pressed }) => [styles.top, pressed && styles.pressed]}>
+          <PhotoBox
+            imageUrl={product.imageUrl}
+            style={[styles.photo, !product.available && styles.dimmed]}
+          />
+          <AppText variant="subtitle" numberOfLines={1} tone={product.available ? "ink" : "muted"}>
+            {product.name}
           </AppText>
-        ) : null}
-      </Pressable>
-      <LayoutAnimationConfig skipEntering>
-        <View style={styles.bottom}>
-          <AppText variant="subtitle" tone={product.available ? "primary" : "muted"} style={styles.price}>
-            {hasOptions ? `من ${formatPrice(fromPrice(product))}` : formatPrice(product.price)}
-          </AppText>
-          {!product.available ? (
-            <Pill label="خلص النهارده" tone="muted" />
-          ) : line && !hasOptions && orderable ? (
-            <Animated.View entering={ZoomIn.duration(160)}>
-              <Counter value={line.quantity} max={MAX_QUANTITY} removable onChange={(next) => setQuantity(line.key, next)} />
-            </Animated.View>
-          ) : (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={`ضيف ${product.name}`}
-              accessibilityState={{ disabled: !orderable }}
-              disabled={!orderable}
-              onPress={add}
-              style={({ pressed }) => [styles.addTarget, pressed && styles.addPressed]}>
-              <View style={[styles.add, !orderable && styles.addDisabled]}>
-                <Ionicons name="add" size={22} color={colors.onPrimary} />
+          {(subtitle ?? product.description) ? (
+            <AppText variant="caption" tone="muted" numberOfLines={1}>
+              {subtitle ?? product.description}
+            </AppText>
+          ) : null}
+        </Pressable>
+        <View style={styles.overPhoto}>
+          <LayoutAnimationConfig skipEntering>
+            {!product.available ? (
+              <View style={styles.soldOut}>
+                <Pill label="خلص النهارده" tone="muted" onSurface />
               </View>
-            </Pressable>
-          )}
+            ) : line && !hasOptions && orderable ? (
+              <Animated.View entering={ZoomIn.duration(160)} style={styles.action}>
+                <Counter
+                  value={line.quantity}
+                  max={MAX_QUANTITY}
+                  removable
+                  onPhoto
+                  onChange={(next) => setQuantity(line.key, next)}
+                />
+              </Animated.View>
+            ) : (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`ضيف ${product.name}`}
+                accessibilityState={{ disabled: !orderable }}
+                disabled={!orderable}
+                onPress={add}
+                style={({ pressed }) => [styles.action, styles.addTarget, pressed && styles.addPressed]}>
+                <View style={[styles.add, !orderable && styles.addDisabled]}>
+                  <Ionicons name="add" size={22} color={colors.primary} />
+                </View>
+              </Pressable>
+            )}
+          </LayoutAnimationConfig>
         </View>
-      </LayoutAnimationConfig>
+      </View>
+      <AppText variant="subtitle" tone={product.available ? "primary" : "muted"}>
+        {hasOptions ? `من ${formatPrice(fromPrice(product))}` : formatPrice(product.price)}
+      </AppText>
     </View>
   );
 }
@@ -125,10 +135,19 @@ const styles = StyleSheet.create({
   pressed: { opacity: 0.85 },
   photo: { width: "100%", aspectRatio: 4 / 3, marginBottom: space.xs },
   dimmed: { opacity: 0.45 },
-  bottom: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: space.xs },
-  price: { flexShrink: 1 },
+  overPhoto: { position: "absolute", top: 0, start: 0, end: 0, aspectRatio: 4 / 3, pointerEvents: "box-none" },
+  action: { position: "absolute", bottom: space.xs, end: space.xs },
+  soldOut: { position: "absolute", bottom: space.sm, end: space.sm },
   addTarget: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
   addPressed: { transform: [{ scale: 0.92 }] },
-  add: { width: 38, height: 38, borderRadius: 19, alignItems: "center", justifyContent: "center", backgroundColor: colors.primary },
+  add: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: colors.surface,
+    boxShadow: "0 2px 8px rgba(40, 20, 5, 0.22)",
+  },
   addDisabled: { opacity: 0.35 },
 });
