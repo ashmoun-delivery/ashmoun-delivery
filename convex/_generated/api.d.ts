@@ -25,6 +25,8 @@ import type * as lib_session from "../lib/session.js";
 import type * as lib_sms from "../lib/sms.js";
 import type * as orders from "../orders.js";
 import type * as push from "../push.js";
+import type * as ratings from "../ratings.js";
+import type * as reorder from "../reorder.js";
 import type * as seed from "../seed.js";
 import type * as users from "../users.js";
 import type * as verificationCodes from "../verificationCodes.js";
@@ -53,6 +55,8 @@ declare const fullApi: ApiFromModules<{
   "lib/sms": typeof lib_sms;
   orders: typeof orders;
   push: typeof push;
+  ratings: typeof ratings;
+  reorder: typeof reorder;
   seed: typeof seed;
   users: typeof users;
   verificationCodes: typeof verificationCodes;

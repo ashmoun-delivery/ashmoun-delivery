@@ -16,6 +16,7 @@ import { addressIcon } from "@/lib/address";
 import { cartCount, cartProblem, cartSubtotal, useCart, useCartQuote } from "@/lib/cart";
 import { errorMessage } from "@/lib/errors";
 import { haptics } from "@/lib/haptics";
+import { showToast } from "@/lib/toast";
 import { useNow } from "@/lib/use-now";
 import { card, colors, formatPrice, space } from "@/theme";
 
@@ -111,7 +112,8 @@ function Review({ address, onPlaced }: { address: Doc<"addresses">; onPlaced: ()
       haptics.success();
       clear();
       router.dismissAll();
-      router.push({ pathname: "/order/[id]/success", params: { id: orderId } });
+      router.push({ pathname: "/order/[id]", params: { id: orderId } });
+      showToast({ message: "طلبك وصل للمحل", icon: "🎉" });
     } catch (e) {
       setError(errorMessage(e));
       setPlacing(false);

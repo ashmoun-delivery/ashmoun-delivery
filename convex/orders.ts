@@ -41,6 +41,7 @@ async function priceCart(ctx: QueryCtx, shop: Doc<"shops">, lines: Infer<typeof 
       optionsLabel: priced.optionsLabel,
       unitPrice: priced.unitPrice,
       quantity: line.quantity,
+      selections: line.selections,
     });
   }
   const subtotal = items.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0);
