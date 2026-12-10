@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { cairoTime, isOpenAt, isShopOpen, todayRanges } from "./hours";
+import { cairoTime, isOpenAt, isShopOpen, nextOpening, todayRanges } from "./hours";
 
 // 2026-11-04 is a Wednesday (day 3). Egypt is UTC+2 in late October (DST ended).
 const cairo = (iso: string) => new Date(`${iso}+02:00`).getTime();
@@ -56,4 +56,15 @@ describe("todayRanges", () => {
     const allDay = [{ day: 3, open: 0, close: 0 }];
     expect(todayRanges(allDay, cairo("2026-11-05T01:00:00"))).toEqual([]);
   });
+});
+
+test("nextOpening finds later today, skips a closed day, and wraps past Saturday", () => {
+  const closedThursday = [0, 1, 2, 3, 5, 6].map((day) => ({ day, open: 12 * 60, close: 2 * 60 }));
+  expect(nextOpening(closedThursday, cairo("2026-11-04T09:00:00"))).toEqual({ daysAhead: 0, minute: 12 * 60 });
+  expect(nextOpening(closedThursday, cairo("2026-11-05T03:00:00"))).toEqual({ daysAhead: 1, minute: 12 * 60 });
+  expect(nextOpening([{ day: 0, open: 10 * 60, close: 22 * 60 }], cairo("2026-11-07T23:00:00"))).toEqual({
+    daysAhead: 1,
+    minute: 10 * 60,
+  });
+  expect(nextOpening([], cairo("2026-11-04T09:00:00"))).toBeNull();
 });
