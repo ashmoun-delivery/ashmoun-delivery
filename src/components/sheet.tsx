@@ -8,9 +8,6 @@ import { colors, radius, space } from "@/theme";
 const web = Platform.OS === "web";
 // iOS already pads a fitToContents sheet by the bottom inset, and lifts the sheet above the keyboard when it fits there.
 const ios = Platform.OS === "ios";
-// react-native-screens lifts an Android sheet above the keyboard until its top reaches the status bar, and doesn't
-// lift again after the sheet resizes. So the sheet keeps its height while the keyboard is up, and its footer pads
-// the part the keyboard still covers.
 const android = Platform.OS === "android";
 
 function useKeyboard() {
@@ -50,13 +47,18 @@ export function Sheet({ children, footer }: Props) {
   const insets = useSafeAreaInsets();
   const keyboard = useKeyboard();
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
+  const keyboardHeight = keyboard?.height ?? 0;
   const [panelHeight, setPanelHeight] = useState(0);
   const androidKeyboard = android && panelHeight > 0 ? keyboard : null;
-  const covered = androidKeyboard ? Math.max(0, panelHeight + insets.top - androidKeyboard.screenY) : 0;
+  // react-native-screens lifts an Android sheet by min(room above it, keyboard) minus the nav bar, and doesn't lift it
+  // again after the sheet resizes.
+  const keyboardInset = androidKeyboard ? height - androidKeyboard.screenY : 0;
+  const lift = Math.max(0, Math.min(height - insets.top - panelHeight, keyboardInset) - insets.bottom);
+  const footerInset = androidKeyboard ? keyboardInset - lift : insets.bottom;
 
   useEffect(() => {
-    if (keyboard) requestAnimationFrame(() => scroll.current?.scrollToEnd());
-  }, [keyboard]);
+    if (keyboardHeight > 0) requestAnimationFrame(() => scroll.current?.scrollToEnd());
+  }, [keyboardHeight]);
 
   useEffect(() => {
     if (!web) return;
@@ -102,12 +104,12 @@ export function Sheet({ children, footer }: Props) {
         <ScrollView
           ref={scroll}
           keyboardShouldPersistTaps="handled"
-          style={{ flexGrow: 0, maxHeight: height * 0.7 - (ios && keyboard ? keyboard.height : 0) }}
+          style={{ flexGrow: 0, maxHeight: height * 0.7 - (ios ? keyboardHeight : 0) }}
           contentContainerStyle={styles.content}>
           {children}
         </ScrollView>
       </View>
-      <View style={[styles.footer, footer ? styles.footerLine : null, { paddingBottom: (ios ? 0 : insets.bottom + covered) + space.md }]}>
+      <View style={[styles.footer, footer ? styles.footerLine : null, { paddingBottom: (ios ? 0 : footerInset) + space.md }]}>
         {footer}
       </View>
     </View>
