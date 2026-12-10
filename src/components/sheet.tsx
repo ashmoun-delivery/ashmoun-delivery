@@ -1,26 +1,29 @@
 import { router } from "expo-router";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useEffect, useRef, useState, type ComponentRef, type PropsWithChildren, type ReactNode } from "react";
-import { Keyboard, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
+import { Keyboard, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View, type KeyboardMetrics } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { colors, radius, space } from "@/theme";
 
 const web = Platform.OS === "web";
 // iOS already pads a fitToContents sheet by the bottom inset, and lifts the sheet above the keyboard when it fits there.
 const ios = Platform.OS === "ios";
+// react-native-screens lifts an Android sheet above the keyboard only as far as the screen top allows,
+// recomputing the lift from the sheet's height, so the sheet must fit between the two to sit on the keyboard.
+const android = Platform.OS === "android";
 
-function useKeyboardHeight() {
-  const [height, setHeight] = useState(0);
+function useKeyboard() {
+  const [keyboard, setKeyboard] = useState<KeyboardMetrics | null>(null);
   useEffect(() => {
     if (web) return;
-    const shown = Keyboard.addListener("keyboardDidShow", (e) => setHeight(e.endCoordinates.height));
-    const hidden = Keyboard.addListener("keyboardDidHide", () => setHeight(0));
+    const shown = Keyboard.addListener("keyboardDidShow", (e) => setKeyboard(e.endCoordinates));
+    const hidden = Keyboard.addListener("keyboardDidHide", () => setKeyboard(null));
     return () => {
       shown.remove();
       hidden.remove();
     };
   }, []);
-  return height;
+  return keyboard;
 }
 
 /**
@@ -44,11 +47,11 @@ type Props = PropsWithChildren<{ footer?: ReactNode }>;
 export function Sheet({ children, footer }: Props) {
   const { height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
-  const keyboard = useKeyboardHeight();
+  const keyboard = useKeyboard();
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
 
   useEffect(() => {
-    if (keyboard > 0) requestAnimationFrame(() => scroll.current?.scrollToEnd());
+    if (keyboard) requestAnimationFrame(() => scroll.current?.scrollToEnd());
   }, [keyboard]);
 
   useEffect(() => {
@@ -69,7 +72,7 @@ export function Sheet({ children, footer }: Props) {
 
   const panel = (
     <View
-      style={[styles.panel, web && styles.webPanel]}
+      style={[styles.panel, web && styles.webPanel, android && keyboard && { maxHeight: keyboard.screenY - insets.top }]}
       role={web ? "dialog" : undefined}
       aria-modal={web}
       tabIndex={web ? -1 : undefined}>
@@ -94,12 +97,12 @@ export function Sheet({ children, footer }: Props) {
         <ScrollView
           ref={scroll}
           keyboardShouldPersistTaps="handled"
-          style={{ flexGrow: 0, maxHeight: height * 0.7 - keyboard }}
+          style={{ flexGrow: 0, maxHeight: height * 0.7 - (ios && keyboard ? keyboard.height : 0) }}
           contentContainerStyle={styles.content}>
           {children}
         </ScrollView>
       </View>
-      <View style={[styles.footer, footer ? styles.footerLine : null, { paddingBottom: (ios ? 0 : Math.max(insets.bottom, keyboard)) + space.md }]}>
+      <View style={[styles.footer, footer ? styles.footerLine : null, { paddingBottom: (ios ? 0 : insets.bottom) + space.md }]}>
         {footer}
       </View>
     </View>
