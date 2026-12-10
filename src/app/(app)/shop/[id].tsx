@@ -60,7 +60,7 @@ function ShopMenu({ menu: { shop, sections }, focusDish }: { menu: Menu; focusDi
       <ScrollView
         ref={scroll}
         style={styles.scroll}
-        contentContainerStyle={styles.content}
+        contentContainerStyle={{ paddingBottom: CART_BAR_SPACE + insets.bottom }}
         stickyHeaderIndices={[1]}
         scrollEventThrottle={32}
         onScroll={(event) => {
@@ -208,7 +208,6 @@ function MenuSkeleton() {
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   scroll: { backgroundColor: colors.background },
-  content: { paddingBottom: CART_BAR_SPACE },
   pressed: { opacity: 0.8 },
   cover: { height: 200, borderRadius: 0 },
   // react-native-web turns start/end into physical left/right; a full-width row follows RTL on every platform.
