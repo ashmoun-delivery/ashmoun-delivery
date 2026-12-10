@@ -1,9 +1,11 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
-import { router, Stack, useLocalSearchParams } from "expo-router";
+import { StatusBar } from "expo-status-bar";
+import { router, Stack, useIsFocused, useLocalSearchParams } from "expo-router";
 import { useRef, useState, type ComponentRef } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
+import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { api } from "@/convex/_generated/api";
 import { AppText } from "@/components/app-text";
@@ -18,6 +20,9 @@ import { useNow } from "@/lib/use-now";
 import { card, colors, formatPrice, radius, space } from "@/theme";
 
 type Menu = NonNullable<FunctionReturnType<typeof api.catalog.shop>>;
+
+const COVER_HEIGHT = 200;
+const INFO_OVERLAP = 48;
 
 export default function Shop() {
   const { id, dish } = useLocalSearchParams<{ id: string; dish?: string }>();
@@ -41,6 +46,8 @@ function ShopMenu({ menu: { shop, sections }, focusDish }: { menu: Menu; focusDi
   const now = useNow();
   const etaMinutes = useEtaMinutes(shop.prepMinutes);
   const insets = useSafeAreaInsets();
+  const screenFocused = useIsFocused();
+  const [pastCover, setPastCover] = useState(false);
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const sectionTops = useRef(new Map<string, number>());
   const focusRowTop = useRef<number | null>(null);
@@ -49,6 +56,7 @@ function ShopMenu({ menu: { shop, sections }, focusDish }: { menu: Menu; focusDi
   const [activeSection, setActiveSection] = useState(sections[0]?._id);
   const state = shopState(shop, now);
   const focusSection = sections.find((s) => s.products.some((p) => p._id === focusDish));
+  const statusBarOverlay = pastCover ? "backdrop" : shop.imageUrl ? "scrim" : null;
 
   function scrollToFocusedDish() {
     const sectionTop = focusSection && sectionTops.current.get(focusSection._id);
@@ -58,23 +66,30 @@ function ShopMenu({ menu: { shop, sections }, focusDish }: { menu: Menu; focusDi
   }
 
   return (
-    <View style={[styles.screen, { paddingTop: insets.top, backgroundColor: shop.tint }]}>
+    <View style={styles.screen}>
+      {screenFocused ? <StatusBar style={statusBarOverlay === "scrim" ? "light" : "dark"} animated /> : null}
       <ScrollView
         ref={scroll}
-        style={styles.scroll}
         contentContainerStyle={{ paddingBottom: CART_BAR_SPACE + insets.bottom }}
         stickyHeaderIndices={[1]}
         scrollEventThrottle={32}
         onScroll={(event) => {
           const { contentOffset, layoutMeasurement, contentSize } = event.nativeEvent;
+          setPastCover(contentOffset.y > COVER_HEIGHT - INFO_OVERLAP);
           const atEnd = contentOffset.y + layoutMeasurement.height >= contentSize.height - space.sm;
           const y = contentOffset.y + tabsHeight.current + space.lg;
           const current = atEnd ? sections.at(-1) : sections.filter((s) => (sectionTops.current.get(s._id) ?? Infinity) <= y).at(-1);
           setActiveSection(current?._id ?? sections[0]?._id);
         }}>
         <View>
-          <PhotoBox imageUrl={shop.imageUrl} emoji={shop.emoji} tint={shop.tint} emojiSize={88} style={styles.cover} />
-          <View style={styles.topBar}>
+          <PhotoBox
+            imageUrl={shop.imageUrl}
+            emoji={shop.emoji}
+            tint={shop.tint}
+            emojiSize={88}
+            style={[styles.cover, { height: COVER_HEIGHT + insets.top }]}
+          />
+          <View style={[styles.topBar, { top: insets.top + space.md }]}>
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="رجوع"
@@ -114,30 +129,34 @@ function ShopMenu({ menu: { shop, sections }, focusDish }: { menu: Menu; focusDi
           </View>
         </View>
 
-        <View style={styles.tabsBar} onLayout={(e) => {
+        <View
+          style={[styles.tabsSticky, { marginTop: -insets.top, paddingTop: insets.top }]}
+          onLayout={(e) => {
             tabsHeight.current = e.nativeEvent.layout.height;
             scrollToFocusedDish();
           }}>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tabs}>
-            {sections.map((section) => {
-              const active = section._id === activeSection;
-              return (
-                <Pressable
-                  key={section._id}
-                  accessibilityRole="tab"
-                  accessibilityState={{ selected: active }}
-                  onPress={() => {
-                    const top = sectionTops.current.get(section._id);
-                    if (top !== undefined) scroll.current?.scrollTo({ y: top - tabsHeight.current, animated: true });
-                  }}
-                  style={[styles.tab, active && styles.tabActive]}>
-                  <AppText variant="subtitle" tone={active ? "primary" : "muted"}>
-                    {section.name}
-                  </AppText>
-                </Pressable>
-              );
-            })}
-          </ScrollView>
+          <View style={styles.tabsBar}>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tabs}>
+              {sections.map((section) => {
+                const active = section._id === activeSection;
+                return (
+                  <Pressable
+                    key={section._id}
+                    accessibilityRole="tab"
+                    accessibilityState={{ selected: active }}
+                    onPress={() => {
+                      const top = sectionTops.current.get(section._id);
+                      if (top !== undefined) scroll.current?.scrollTo({ y: top - tabsHeight.current, animated: true });
+                    }}
+                    style={[styles.tab, active && styles.tabActive]}>
+                    <AppText variant="subtitle" tone={active ? "primary" : "muted"}>
+                      {section.name}
+                    </AppText>
+                  </Pressable>
+                );
+              })}
+            </ScrollView>
+          </View>
         </View>
 
         {sections.map((section, sectionIndex) => (
@@ -174,6 +193,17 @@ function ShopMenu({ menu: { shop, sections }, focusDish }: { menu: Menu; focusDi
           </View>
         ))}
       </ScrollView>
+      {insets.top > 0 && statusBarOverlay ? (
+        <Animated.View
+          key={statusBarOverlay}
+          entering={FadeIn.duration(200)}
+          exiting={FadeOut.duration(200)}
+          style={[
+            styles[statusBarOverlay],
+            { height: statusBarOverlay === "backdrop" ? insets.top : insets.top + space.xl },
+          ]}
+        />
+      ) : null}
       <CartBar overSafeArea />
     </View>
   );
@@ -193,9 +223,10 @@ function Stat({ value, label }: { value: string; label: string }) {
 }
 
 function MenuSkeleton() {
+  const insets = useSafeAreaInsets();
   return (
     <View style={styles.skeleton} aria-busy>
-      <Skeleton height={200} radius={0} />
+      <Skeleton height={COVER_HEIGHT + insets.top} radius={0} />
       <View style={styles.skeletonBody}>
         <Skeleton height={130} radius={radius.lg} />
         <View style={styles.row}>
@@ -208,12 +239,11 @@ function MenuSkeleton() {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1 },
-  scroll: { backgroundColor: colors.background },
+  screen: { flex: 1, backgroundColor: colors.background },
   pressed: { opacity: 0.8 },
-  cover: { height: 200, borderRadius: 0 },
+  cover: { borderRadius: 0 },
   // react-native-web turns start/end into physical left/right; a full-width row follows RTL on every platform.
-  topBar: { position: "absolute", top: space.md, left: space.lg, right: space.lg, flexDirection: "row" },
+  topBar: { position: "absolute", left: space.lg, right: space.lg, flexDirection: "row" },
   back: {
     width: 44,
     height: 44,
@@ -222,13 +252,23 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     backgroundColor: colors.surface,
   },
-  info: { marginTop: -48, marginBottom: space.md, marginHorizontal: space.lg, padding: space.lg, gap: space.sm, ...card },
+  info: { marginTop: -INFO_OVERLAP, marginBottom: space.md, marginHorizontal: space.lg, padding: space.lg, gap: space.sm, ...card },
   titleRow: { flexDirection: "row", alignItems: "center", gap: space.sm },
   name: { flex: 1 },
   stats: { flexDirection: "row", alignItems: "center", paddingTop: space.sm },
   stat: { flex: 1, alignItems: "center" },
   divider: { width: 1, alignSelf: "stretch", backgroundColor: colors.border },
   notice: { padding: space.md, borderRadius: radius.md, backgroundColor: colors.warningSoft },
+  scrim: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    pointerEvents: "none",
+    backgroundImage: "linear-gradient(rgba(0, 0, 0, 0.35), rgba(0, 0, 0, 0))",
+  },
+  backdrop: { position: "absolute", top: 0, left: 0, right: 0, pointerEvents: "none", backgroundColor: colors.background },
+  tabsSticky: { pointerEvents: "box-none" },
   tabsBar: {
     backgroundColor: colors.background,
     borderBottomWidth: 1,
