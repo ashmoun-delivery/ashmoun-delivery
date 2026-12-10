@@ -8,8 +8,9 @@ import { colors, radius, space } from "@/theme";
 const web = Platform.OS === "web";
 // iOS already pads a fitToContents sheet by the bottom inset, and lifts the sheet above the keyboard when it fits there.
 const ios = Platform.OS === "ios";
-// react-native-screens lifts an Android sheet above the keyboard only as far as the screen top allows,
-// recomputing the lift from the sheet's height, so the sheet must fit between the two to sit on the keyboard.
+// react-native-screens lifts an Android sheet above the keyboard until its top reaches the status bar, and doesn't
+// lift again after the sheet resizes. So the sheet keeps its height while the keyboard is up, and its footer pads
+// the part the keyboard still covers.
 const android = Platform.OS === "android";
 
 function useKeyboard() {
@@ -49,6 +50,9 @@ export function Sheet({ children, footer }: Props) {
   const insets = useSafeAreaInsets();
   const keyboard = useKeyboard();
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
+  const [panelHeight, setPanelHeight] = useState(0);
+  const androidKeyboard = android && panelHeight > 0 ? keyboard : null;
+  const covered = androidKeyboard ? Math.max(0, panelHeight + insets.top - androidKeyboard.screenY) : 0;
 
   useEffect(() => {
     if (keyboard) requestAnimationFrame(() => scroll.current?.scrollToEnd());
@@ -72,7 +76,8 @@ export function Sheet({ children, footer }: Props) {
 
   const panel = (
     <View
-      style={[styles.panel, web && styles.webPanel, android && keyboard && { maxHeight: keyboard.screenY - insets.top }]}
+      style={[styles.panel, web && styles.webPanel, androidKeyboard && { height: panelHeight }]}
+      onLayout={android && !keyboard ? (e) => setPanelHeight(e.nativeEvent.layout.height) : undefined}
       role={web ? "dialog" : undefined}
       aria-modal={web}
       tabIndex={web ? -1 : undefined}>
@@ -102,7 +107,7 @@ export function Sheet({ children, footer }: Props) {
           {children}
         </ScrollView>
       </View>
-      <View style={[styles.footer, footer ? styles.footerLine : null, { paddingBottom: (ios ? 0 : insets.bottom) + space.md }]}>
+      <View style={[styles.footer, footer ? styles.footerLine : null, { paddingBottom: (ios ? 0 : insets.bottom + covered) + space.md }]}>
         {footer}
       </View>
     </View>
