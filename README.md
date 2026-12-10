@@ -48,6 +48,12 @@ pnpm lint
 pnpm test        # vitest + convex-test
 ```
 
+## CI
+GitHub Actions on Blacksmith runners, in `.github/workflows/ci.yml`:
+- **Every PR and push to `main`:** typecheck (with generated typed routes), lint, tests, and an Android JS bundle.
+- **Push to `main`, once the checks pass:** the Android fingerprint decides what ships. When no downloadable `preview` build has it (the native layer changed), the runner builds the APK with `eas build --local` and adds it to EAS, where testers install it from the build page. When an earlier `preview` build has it, `eas update` publishes to channel `preview`. A newer push cancels a running deploy.
+- The `EXPO_TOKEN` secret belongs to the Expo robot `github-ci-ashmoun-delivery`.
+
 ## EAS
 - **Project:** `@mohamed_safty/ashmoun-delivery`.
 - **Build profiles (`eas.json`):**
@@ -55,6 +61,7 @@ pnpm test        # vitest + convex-test
   - `preview`: internal Android APK and iOS ad-hoc;
   - `production`: store builds.
 - **`EXPO_PUBLIC_CONVEX_URL`:** an EAS environment variable. `development` and `preview` point at the Convex dev deployment; `production` points at the production deployment.
+- **Runtime version:** the fingerprint (`runtimeVersion.policy` in `app.json`), so an update reaches only builds with the same native layer.
 
 ```sh
 pnpm dlx eas-cli build -p android --profile preview   # installable APK
