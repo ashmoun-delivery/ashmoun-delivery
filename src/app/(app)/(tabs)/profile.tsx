@@ -37,7 +37,7 @@ export default function Profile() {
           onPress={() => void Linking.openURL(`https://wa.me/${SUPPORT_WHATSAPP}`)}
         />
       ) : null}
-      <Row icon="ℹ️" title="عن توصيل أشمون" onPress={() => router.push("/about")} />
+      <Row icon="ℹ️" title="عن توصيل بركة السبع" onPress={() => router.push("/about")} />
     </View>
   );
 

@@ -206,7 +206,7 @@ const shops: {
   },
   {
     category: "koshary",
-    name: "كشري التحرير أشمون",
+    name: "كشري التحرير بركة السبع",
     description: "كشري وطواجن ومكرونة",
     emoji: "🥙",
     tint: "#FFF1CC",

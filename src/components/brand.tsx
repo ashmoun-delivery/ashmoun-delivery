@@ -8,8 +8,8 @@ export function Brand() {
       <View style={styles.mark}>
         <AppText style={styles.emoji}>🛵</AppText>
       </View>
-      <AppText variant="display">توصيل أشمون</AppText>
-      <AppText tone="muted">أكلك وطلباتك من محلات أشمون لحد باب البيت، والدفع عند الاستلام.</AppText>
+      <AppText variant="display">توصيل بركة السبع</AppText>
+      <AppText tone="muted">أكلك وطلباتك من محلات بركة السبع لحد باب البيت، والدفع عند الاستلام.</AppText>
     </View>
   );
 }

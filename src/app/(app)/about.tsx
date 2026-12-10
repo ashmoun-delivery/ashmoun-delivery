@@ -8,7 +8,7 @@ import { space } from "@/theme";
 export default function About() {
   return (
     <ScrollView contentContainerStyle={styles.content}>
-      <Stack.Screen options={{ title: "عن توصيل أشمون" }} />
+      <Stack.Screen options={{ title: "عن توصيل بركة السبع" }} />
       <Brand />
       <AppText>{DELIVERY_AREA}، من محلات المدينة لحد باب البيت.</AppText>
       <AppText tone="muted">الدفع كاش للمندوب لما الطلب يوصلك.</AppText>
