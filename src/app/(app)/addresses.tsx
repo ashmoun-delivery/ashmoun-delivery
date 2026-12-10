@@ -35,6 +35,7 @@ export default function Addresses() {
       footer={<Button kind="secondary" label="+ عنوان جديد" onPress={() => router.replace("/address-new")} />}>
       <AppText variant="title">التوصيل إلى فين؟</AppText>
       {addresses === undefined ? <ActivityIndicator color={colors.primary} /> : null}
+      {addresses?.length === 0 ? <AppText tone="muted">لسه مفيش عناوين محفوظة</AppText> : null}
       <View style={styles.list}>
         {addresses?.map((address) => {
           const selected = address._id === selectedId;
