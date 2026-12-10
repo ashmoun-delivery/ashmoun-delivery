@@ -49,7 +49,7 @@ pnpm test        # vitest + convex-test
 ```
 
 ## CI
-GitHub Actions on Blacksmith runners, in `.github/workflows/ci.yml`:
+GitHub Actions in `.github/workflows/ci.yml`, on GitHub-hosted `ubuntu-24.04` runners until Blacksmith verifies the `ashmoun-delivery` org; then the jobs move to `blacksmith-2vcpu-ubuntu-2404` (checks) and `blacksmith-4vcpu-ubuntu-2404` (deploy):
 - **Every PR and push to `main`:** typecheck (with generated typed routes), lint, tests, and an Android JS bundle.
 - **Push to `main`, once the checks pass:** the Android fingerprint decides what ships. When no downloadable `preview` build has it (the native layer changed), the runner builds the APK with `eas build --local` and adds it to EAS, where testers install it from the build page. When an earlier `preview` build has it, `eas update` publishes to channel `preview`. A newer push cancels a running deploy.
 - The `EXPO_TOKEN` secret belongs to the Expo robot `github-ci-ashmoun-delivery`.

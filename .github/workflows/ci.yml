@@ -15,7 +15,7 @@ permissions:
 
 jobs:
   checks:
-    runs-on: blacksmith-2vcpu-ubuntu-2404
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
@@ -32,7 +32,7 @@ jobs:
   deploy:
     needs: checks
     if: github.event_name == 'push'
-    runs-on: blacksmith-4vcpu-ubuntu-2404
+    runs-on: ubuntu-24.04
     timeout-minutes: 60
     concurrency:
       group: eas-deploy-main
