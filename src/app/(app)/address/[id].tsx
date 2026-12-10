@@ -43,7 +43,10 @@ export default function EditAddress() {
         key={address._id}
         address={address}
         submitLabel="حفظ"
-        onSaved={() => router.back()}
+        onSaved={() => {
+          router.back();
+          showToast({ message: "اتعدل العنوان", icon: "✏️" });
+        }}
         onDelete={() => void onDelete(address)}
       />
     </>

@@ -19,14 +19,14 @@ type Point = { lat: number; lng: number };
 type LocationState =
   | { kind: "none" }
   | { kind: "locating" }
-  | { kind: "saved"; point: Point }
+  | { kind: "saved"; point: Point; refreshFailed: boolean }
   | { kind: "set"; point: Point; accuracy: number | null }
   | { kind: "denied" };
 
 type Props = {
   address?: Doc<"addresses">;
   submitLabel: string;
-  onSaved: () => void;
+  onSaved: (label: string) => void;
   onDelete?: () => void;
 };
 
@@ -37,16 +37,19 @@ export function AddressForm({ address, submitLabel, onSaved, onDelete }: Props) 
   const [street, setStreet] = useState(address?.street ?? "");
   const [landmark, setLandmark] = useState(address?.landmark ?? "");
   const [location, setLocation] = useState<LocationState>(
-    address?.location ? { kind: "saved", point: address.location } : { kind: "none" },
+    address?.location ? { kind: "saved", point: address.location, refreshFailed: false } : { kind: "none" },
   );
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
   async function locate() {
+    const failed: LocationState = address?.location
+      ? { kind: "saved", point: address.location, refreshFailed: true }
+      : { kind: "denied" };
     setLocation({ kind: "locating" });
     try {
       const { status } = await Location.requestForegroundPermissionsAsync();
-      if (status !== "granted") return setLocation({ kind: "denied" });
+      if (status !== "granted") return setLocation(failed);
       const { coords } = await Location.getCurrentPositionAsync({});
       setLocation({
         kind: "set",
@@ -54,7 +57,7 @@ export function AddressForm({ address, submitLabel, onSaved, onDelete }: Props) 
         accuracy: coords.accuracy === null ? null : Math.round(coords.accuracy),
       });
     } catch {
-      setLocation({ kind: "denied" });
+      setLocation(failed);
     }
   }
 
@@ -66,7 +69,7 @@ export function AddressForm({ address, submitLabel, onSaved, onDelete }: Props) 
     try {
       if (address) await update({ addressId: address._id, ...fields });
       else await create(fields);
-      onSaved();
+      onSaved(label);
     } catch (e) {
       setError(errorMessage(e));
       setSaving(false);
@@ -138,6 +141,11 @@ function LocationButton({ state, onPress }: { state: LocationState; onPress: () 
           {state.kind === "set" && state.accuracy !== null ? (
             <AppText variant="caption" tone="successInk">
               دقة {state.accuracy} متر
+            </AppText>
+          ) : null}
+          {state.kind === "saved" && state.refreshFailed ? (
+            <AppText variant="caption" tone="successInk">
+              مقدرناش نحدّث المكان، القديم لسه محفوظ
             </AppText>
           ) : null}
         </View>
