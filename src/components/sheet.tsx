@@ -1,19 +1,18 @@
 import { router } from "expo-router";
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { useEffect, useState, type PropsWithChildren, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ComponentRef, type PropsWithChildren, type ReactNode } from "react";
 import { Keyboard, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { colors, radius, space } from "@/theme";
 
 const web = Platform.OS === "web";
-// iOS already pads a fitToContents sheet by the bottom inset, and lifts it above the keyboard.
+// iOS already pads a fitToContents sheet by the bottom inset, and lifts the sheet above the keyboard when it fits there.
 const ios = Platform.OS === "ios";
-const android = Platform.OS === "android";
 
-function useAndroidKeyboardHeight() {
+function useKeyboardHeight() {
   const [height, setHeight] = useState(0);
   useEffect(() => {
-    if (!android) return;
+    if (web) return;
     const shown = Keyboard.addListener("keyboardDidShow", (e) => setHeight(e.endCoordinates.height));
     const hidden = Keyboard.addListener("keyboardDidHide", () => setHeight(0));
     return () => {
@@ -45,7 +44,12 @@ type Props = PropsWithChildren<{ footer?: ReactNode }>;
 export function Sheet({ children, footer }: Props) {
   const { height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
-  const keyboard = useAndroidKeyboardHeight();
+  const keyboard = useKeyboardHeight();
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
+
+  useEffect(() => {
+    if (keyboard > 0) requestAnimationFrame(() => scroll.current?.scrollToEnd());
+  }, [keyboard]);
 
   useEffect(() => {
     if (!web) return;
@@ -87,7 +91,10 @@ export function Sheet({ children, footer }: Props) {
         ) : null}
       </View>
       <View collapsable={false} style={styles.body}>
-        <ScrollView style={{ flexGrow: 0, maxHeight: height * 0.7 - keyboard }} contentContainerStyle={styles.content}>
+        <ScrollView
+          ref={scroll}
+          keyboardShouldPersistTaps="handled"
+          style={{ flexGrow: 0, maxHeight: height * 0.7 - keyboard }} contentContainerStyle={styles.content}>
           {children}
         </ScrollView>
       </View>
