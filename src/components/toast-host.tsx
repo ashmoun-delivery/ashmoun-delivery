@@ -31,42 +31,54 @@ export function ToastHost() {
   const tabBar = segments.includes("(tabs)") ? TAB_BAR_HEIGHT : 0;
   const bottom = insets.bottom + tabBar + clearance;
 
-  if (!toast) return null;
+  // A live region announces only text that changes inside it, so on web it stays mounted.
+  const liveRegion =
+    Platform.OS === "web" ? (
+      <AppText role="status" aria-live="polite" style={styles.visuallyHidden}>
+        {toast?.message ?? ""}
+      </AppText>
+    ) : null;
+
+  if (!toast) return liveRegion;
 
   return (
-    <Overlay key={toast.id}>
-      <View pointerEvents="box-none" style={[styles.layer, { bottom }]}>
-        <Animated.View entering={FadeInDown.duration(180)} accessibilityLiveRegion="polite" aria-live="polite">
-          <Pressable
-            accessibilityHint="اقفل التنبيه"
-            onPress={() => hideToast(toast.id)}
-            style={[styles.toast, toast.tone === "error" && styles.error]}>
-            {toast.icon ? <AppText style={styles.icon}>{toast.icon}</AppText> : null}
-            <AppText variant="caption" tone="onPrimary" style={styles.message}>
-              {toast.message}
-            </AppText>
-            {toast.action ? (
-              <Pressable
-                accessibilityRole="button"
-                hitSlop={8}
-                onPress={() => {
-                  toast.action?.onPress();
-                  hideToast(toast.id);
-                }}
-                style={styles.action}>
-                <AppText variant="caption" style={styles.actionLabel}>
-                  {toast.action.label}
-                </AppText>
-              </Pressable>
-            ) : null}
-          </Pressable>
-        </Animated.View>
-      </View>
-    </Overlay>
+    <>
+      {liveRegion}
+      <Overlay key={toast.id}>
+        <View pointerEvents="box-none" style={[styles.layer, { bottom }]}>
+          <Animated.View entering={FadeInDown.duration(180)}>
+            <Pressable
+              accessibilityHint="اقفل التنبيه"
+              onPress={() => hideToast(toast.id)}
+              style={[styles.toast, toast.tone === "error" && styles.error]}>
+              {toast.icon ? <AppText style={styles.icon}>{toast.icon}</AppText> : null}
+              <AppText variant="caption" tone="onPrimary" style={styles.message}>
+                {toast.message}
+              </AppText>
+              {toast.action ? (
+                <Pressable
+                  accessibilityRole="button"
+                  hitSlop={8}
+                  onPress={() => {
+                    toast.action?.onPress();
+                    hideToast(toast.id);
+                  }}
+                  style={styles.action}>
+                  <AppText variant="caption" style={styles.actionLabel}>
+                    {toast.action.label}
+                  </AppText>
+                </Pressable>
+              ) : null}
+            </Pressable>
+          </Animated.View>
+        </View>
+      </Overlay>
+    </>
   );
 }
 
 const styles = StyleSheet.create({
+  visuallyHidden: { position: "absolute", width: 1, height: 1, overflow: "hidden", opacity: 0 },
   layer: { position: "absolute", left: space.md, right: space.md },
   toast: {
     flexDirection: "row",

@@ -33,15 +33,26 @@ export function Sheet({ children, footer }: Props) {
 
   useEffect(() => {
     if (!web) return;
-    const close = (event: KeyboardEvent) => {
-      if (event.key === "Escape") router.back();
+    const dialog = [...document.querySelectorAll<HTMLElement>('[role="dialog"]')].at(-1);
+    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    dialog?.focus();
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") return router.back();
+      if (event.key === "Tab" && dialog) keepFocusInside(dialog, event);
     };
-    window.addEventListener("keydown", close);
-    return () => window.removeEventListener("keydown", close);
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      if (opener?.isConnected) opener.focus();
+    };
   }, []);
 
   const panel = (
-    <View style={[styles.panel, web && styles.webPanel]} role={web ? "dialog" : undefined} aria-modal={web}>
+    <View
+      style={[styles.panel, web && styles.webPanel]}
+      role={web ? "dialog" : undefined}
+      aria-modal={web}
+      tabIndex={web ? -1 : undefined}>
       {/* react-native-screens stretches a ScrollView it finds on a form sheet's first-subview chain, or
           directly in its safe-area container, to the whole sheet, which puts the footer over the body.
           This first child and the uncollapsed wrapper keep the ScrollView out of both lookups. */}
@@ -82,6 +93,27 @@ export function Sheet({ children, footer }: Props) {
       {panel}
     </View>
   );
+}
+
+const FOCUSABLE = 'button:not([disabled]), input:not([disabled]), textarea:not([disabled]), a[href], [tabindex="0"]';
+
+function keepFocusInside(dialog: HTMLElement, event: KeyboardEvent) {
+  const targets = [...dialog.querySelectorAll<HTMLElement>(FOCUSABLE)];
+  const first = targets[0];
+  const last = targets.at(-1);
+  const current = document.activeElement;
+  if (first === undefined || last === undefined) {
+    event.preventDefault();
+    return;
+  }
+  const outside = !dialog.contains(current);
+  if (event.shiftKey && (current === first || current === dialog || outside)) {
+    event.preventDefault();
+    last.focus();
+  } else if (!event.shiftKey && (current === last || outside)) {
+    event.preventDefault();
+    first.focus();
+  }
 }
 
 const styles = StyleSheet.create({
