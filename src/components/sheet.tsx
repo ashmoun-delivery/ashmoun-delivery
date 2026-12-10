@@ -1,13 +1,28 @@
 import { router } from "expo-router";
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { useEffect, type PropsWithChildren, type ReactNode } from "react";
-import { Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
+import { useEffect, useState, type PropsWithChildren, type ReactNode } from "react";
+import { Keyboard, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { colors, radius, space } from "@/theme";
 
 const web = Platform.OS === "web";
-// iOS already pads a fitToContents sheet by the bottom inset.
+// iOS already pads a fitToContents sheet by the bottom inset, and lifts it above the keyboard.
 const ios = Platform.OS === "ios";
+const android = Platform.OS === "android";
+
+function useAndroidKeyboardHeight() {
+  const [height, setHeight] = useState(0);
+  useEffect(() => {
+    if (!android) return;
+    const shown = Keyboard.addListener("keyboardDidShow", (e) => setHeight(e.endCoordinates.height));
+    const hidden = Keyboard.addListener("keyboardDidHide", () => setHeight(0));
+    return () => {
+      shown.remove();
+      hidden.remove();
+    };
+  }, []);
+  return height;
+}
 
 /**
  * Stack.Screen options for a route that renders <Sheet>. Native platforms use a form sheet
@@ -30,6 +45,7 @@ type Props = PropsWithChildren<{ footer?: ReactNode }>;
 export function Sheet({ children, footer }: Props) {
   const { height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
+  const keyboard = useAndroidKeyboardHeight();
 
   useEffect(() => {
     if (!web) return;
@@ -40,9 +56,9 @@ export function Sheet({ children, footer }: Props) {
       if (event.key === "Escape") return router.back();
       if (event.key === "Tab" && dialog) keepFocusInside(dialog, event);
     };
-    window.addEventListener("keydown", onKey);
+    window.addEventListener("keydown", onKey, true);
     return () => {
-      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("keydown", onKey, true);
       if (opener?.isConnected) opener.focus();
     };
   }, []);
@@ -71,11 +87,11 @@ export function Sheet({ children, footer }: Props) {
         ) : null}
       </View>
       <View collapsable={false} style={styles.body}>
-        <ScrollView style={{ flexGrow: 0, maxHeight: height * 0.7 }} contentContainerStyle={styles.content}>
+        <ScrollView style={{ flexGrow: 0, maxHeight: height * 0.7 - keyboard }} contentContainerStyle={styles.content}>
           {children}
         </ScrollView>
       </View>
-      <View style={[styles.footer, footer ? styles.footerLine : null, { paddingBottom: (ios ? 0 : insets.bottom) + space.md }]}>
+      <View style={[styles.footer, footer ? styles.footerLine : null, { paddingBottom: (ios ? 0 : Math.max(insets.bottom, keyboard)) + space.md }]}>
         {footer}
       </View>
     </View>
