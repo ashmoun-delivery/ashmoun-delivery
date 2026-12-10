@@ -11,6 +11,21 @@ export const setShopPaused = mutation({
   },
 });
 
+const MAX_SHOP_NAME = 60;
+
+export const renameShop = mutation({
+  args: { shopId: v.id("shops"), name: v.string() },
+  handler: async (ctx, { shopId, name }) => {
+    await requireAdmin(ctx);
+    const trimmed = name.trim();
+    if (trimmed === "" || trimmed.length > MAX_SHOP_NAME) {
+      throw new ConvexError(`اسم المحل لازم يكون من حرف لـ ${MAX_SHOP_NAME} حرف`);
+    }
+    if ((await ctx.db.get(shopId)) === null) throw new ConvexError("المحل غير موجود");
+    await ctx.db.patch(shopId, { name: trimmed });
+  },
+});
+
 export const updateProduct = mutation({
   args: { productId: v.id("products"), price: v.optional(v.number()), available: v.optional(v.boolean()) },
   handler: async (ctx, { productId, price, available }) => {
