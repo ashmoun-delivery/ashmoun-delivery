@@ -137,7 +137,7 @@ const styles = StyleSheet.create({
   dimmed: { opacity: 0.45 },
   overPhoto: { position: "absolute", top: 0, start: 0, end: 0, aspectRatio: 4 / 3, pointerEvents: "box-none" },
   action: { position: "absolute", bottom: space.xs, end: space.xs },
-  soldOut: { position: "absolute", bottom: space.sm, end: space.sm },
+  soldOut: { position: "absolute", bottom: space.sm, end: space.sm, pointerEvents: "none" },
   addTarget: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
   addPressed: { transform: [{ scale: 0.92 }] },
   add: {
