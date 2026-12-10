@@ -1,11 +1,12 @@
 import { useMutation, useQuery } from "convex/react";
 import { Stack, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
-import { ActivityIndicator, Linking, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
+import { ActivityIndicator, Linking, Pressable, ScrollView, Share, StyleSheet, useWindowDimensions, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { api } from "@/convex/_generated/api";
-import type { Id } from "@/convex/_generated/dataModel";
+import type { Doc, Id } from "@/convex/_generated/dataModel";
 import { nextStatuses, statusLabels, type OrderStatus } from "@/convex/lib/orderStatus";
+import { normalizePhone } from "@/convex/lib/phone";
 import { ADMIN_MAX_WIDTH, adminPage } from "@/components/admin-grid";
 import { AppText } from "@/components/app-text";
 import { Button } from "@/components/button";
@@ -25,6 +26,24 @@ const actionLabels: Record<OrderStatus, string> = {
   returned: "مرتجع",
   cancelled: "إلغاء الطلب",
 };
+
+function mapLink(point: { lat: number; lng: number } | undefined) {
+  return point ? `https://maps.google.com/?q=${point.lat},${point.lng}` : "";
+}
+
+function addressMessage(order: Doc<"orders">) {
+  const { label, street, landmark, location } = order.address;
+  return [
+    `طلب ${orderCode(order._id)} من ${order.shopName}`,
+    `${order.customerName} · ${order.customerPhone}`,
+    `📍 ${label}: ${street}`,
+    landmark ? `علامة مميزة: ${landmark}` : "",
+    location ? mapLink(location) : "",
+    `المطلوب كاش: ${formatPrice(order.total)}`,
+  ]
+    .filter(Boolean)
+    .join("\n");
+}
 
 export default function AdminOrder() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -98,6 +117,20 @@ export default function AdminOrder() {
 
   const openUrl = (url: string, failure: string) => Linking.openURL(url).catch(() => setError(failure));
 
+  async function sendAddress(current: Doc<"orders">) {
+    const message = addressMessage(current);
+    const driverPhone = current.driver ? normalizePhone(current.driver.phone) : null;
+    if (driverPhone) {
+      return openUrl(`https://wa.me/2${driverPhone}?text=${encodeURIComponent(message)}`, "مقدرناش نفتح واتساب");
+    }
+    try {
+      await Share.share({ message });
+    } catch (e) {
+      if (e instanceof Error && e.name === "AbortError") return;
+      await openUrl(`https://wa.me/?text=${encodeURIComponent(message)}`, "مقدرناش نفتح واتساب");
+    }
+  }
+
   return (
     <SafeAreaView style={styles.screen} edges={["bottom"]}>
       <Stack.Screen options={{ title: orderCode(order._id) }} />
@@ -123,20 +156,19 @@ export default function AdminOrder() {
                 />
               </View>
               <AppText>
-                <AppText variant="subtitle">{order.address.zoneName}</AppText> — {order.address.label} ·{" "}
-                {order.address.street}
+                <AppText variant="subtitle">{order.address.label}</AppText> · {order.address.street}
                 {order.address.landmark ? ` · ${order.address.landmark}` : ""}
               </AppText>
+              <Button
+                kind="secondary"
+                label={order.driver ? `🛵 ابعت العنوان لـ${order.driver.name}` : "🛵 ابعت العنوان للمندوب"}
+                onPress={() => void sendAddress(order)}
+              />
               {order.address.location ? (
                 <Button
                   kind="secondary"
                   label="📍 افتح الموقع على الخريطة"
-                  onPress={() =>
-                    void openUrl(
-                      `https://maps.google.com/?q=${order.address.location?.lat},${order.address.location?.lng}`,
-                      "مقدرناش نفتح الخريطة",
-                    )
-                  }
+                  onPress={() => void openUrl(mapLink(order.address.location), "مقدرناش نفتح الخريطة")}
                 />
               ) : null}
               {order.driver ? (

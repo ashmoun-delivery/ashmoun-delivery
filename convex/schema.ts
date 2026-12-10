@@ -51,23 +51,20 @@ export default defineSchema({
     .index("by_token", ["token"])
     .index("by_user", ["userId"]),
 
-  zones: defineTable({
-    name: v.string(),
-    kind: v.union(v.literal("city"), v.literal("village")),
-    deliveryFee: v.number(),
-    active: v.boolean(),
-    sortOrder: v.number(),
-  }).index("by_sort", ["sortOrder"]),
+  // One row: the single delivery fee and the switch that pauses all ordering.
+  deliverySettings: defineTable({
+    fee: v.number(),
+    paused: v.boolean(),
+  }),
 
   addresses: defineTable({
     userId: v.id("users"),
-    zoneId: v.id("zones"),
     label: v.string(),
     street: v.string(),
     landmark: v.string(),
     location: v.optional(geoPoint),
-    isDefault: v.boolean(),
-  }).index("by_user", ["userId"]),
+    lastUsedAt: v.number(),
+  }).index("by_user", ["userId", "lastUsedAt"]),
 
   categories: defineTable({
     name: v.string(),
@@ -124,7 +121,7 @@ export default defineSchema({
     shopId: v.id("shops"),
     shopName: v.string(),
     address: v.object({
-      zoneName: v.string(),
+      zoneName: v.optional(v.string()),
       label: v.string(),
       street: v.string(),
       landmark: v.string(),

@@ -12,17 +12,6 @@ const everyDay = (open: number, close: number, closedDays: number[] = []): Weekl
 
 const FRIDAY = 5;
 
-const zones = [
-  { name: "أشمون (المدينة)", kind: "city", deliveryFee: 10 },
-  { name: "سمادون", kind: "village", deliveryFee: 15 },
-  { name: "ساقية أبو شعرة", kind: "village", deliveryFee: 15 },
-  { name: "جريس", kind: "village", deliveryFee: 15 },
-  { name: "الفرعونية", kind: "village", deliveryFee: 17 },
-  { name: "شما", kind: "village", deliveryFee: 17 },
-  { name: "طهواي", kind: "village", deliveryFee: 20 },
-  { name: "دروة", kind: "village", deliveryFee: 20 },
-] as const;
-
 const categories = [
   { key: "burger", name: "مطاعم وبرجر", emoji: "🍔", tint: "#FDE7D9" },
   { key: "pizza", name: "بيتزا وفطير", emoji: "🍕", tint: "#FCE3E1" },
@@ -349,11 +338,11 @@ const drivers = [
 export const run = internalMutation({
   args: {},
   handler: async (ctx) => {
-    if ((await ctx.db.query("zones").first()) !== null) return "already seeded";
-
-    for (const [sortOrder, zone] of zones.entries()) {
-      await ctx.db.insert("zones", { ...zone, active: true, sortOrder });
+    if ((await ctx.db.query("deliverySettings").first()) === null) {
+      await ctx.db.insert("deliverySettings", { fee: 10, paused: false });
     }
+    if ((await ctx.db.query("categories").first()) !== null) return "already seeded";
+
     const categoryIds = new Map<CategoryKey, Id<"categories">>();
     for (const [sortOrder, { key, ...category }] of categories.entries()) {
       categoryIds.set(key, await ctx.db.insert("categories", { ...category, sortOrder }));

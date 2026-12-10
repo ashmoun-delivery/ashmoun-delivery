@@ -1,61 +1,75 @@
-import { useMutation, useQuery } from "convex/react";
+import { useMutation } from "convex/react";
 import * as Location from "expo-location";
-import { useState, type ReactNode } from "react";
-import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
+import { useState } from "react";
+import { Pressable, StyleSheet, View } from "react-native";
 import { api } from "@/convex/_generated/api";
-import type { Id } from "@/convex/_generated/dataModel";
+import type { Doc } from "@/convex/_generated/dataModel";
+import { DELIVERY_AREA } from "@/constants";
+import { ADDRESS_LABELS } from "@/lib/address";
 import { errorMessage } from "@/lib/errors";
-import { colors, formatPrice, radius, space } from "@/theme";
+import { colors, radius, space } from "@/theme";
 import { AppText } from "./app-text";
 import { Button } from "./button";
+import { Chip } from "./chip";
 import { FormScreen } from "./form-screen";
 import { TextField } from "./text-field";
 
-const labels = ["البيت", "الشغل", "أخرى"];
+type Point = { lat: number; lng: number };
 
 type LocationState =
   | { kind: "none" }
   | { kind: "locating" }
-  | { kind: "set"; lat: number; lng: number }
+  | { kind: "saved"; point: Point; refreshFailed: boolean }
+  | { kind: "set"; point: Point; accuracy: number | null }
   | { kind: "denied" };
 
-export function AddressForm({ onSaved, footerExtra }: { onSaved?: () => void; footerExtra?: ReactNode }) {
-  const zones = useQuery(api.zones.list);
+type Props = {
+  address?: Doc<"addresses">;
+  submitLabel: string;
+  onSaved: (label: string) => void;
+  onDelete?: () => void;
+};
+
+export function AddressForm({ address, submitLabel, onSaved, onDelete }: Props) {
   const create = useMutation(api.addresses.create);
-  const [zoneId, setZoneId] = useState<Id<"zones"> | null>(null);
-  const [label, setLabel] = useState(labels[0]);
-  const [street, setStreet] = useState("");
-  const [landmark, setLandmark] = useState("");
-  const [location, setLocation] = useState<LocationState>({ kind: "none" });
+  const update = useMutation(api.addresses.update);
+  const [label, setLabel] = useState(address?.label ?? ADDRESS_LABELS[0].label);
+  const [street, setStreet] = useState(address?.street ?? "");
+  const [landmark, setLandmark] = useState(address?.landmark ?? "");
+  const [location, setLocation] = useState<LocationState>(
+    address?.location ? { kind: "saved", point: address.location, refreshFailed: false } : { kind: "none" },
+  );
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
   async function locate() {
+    const failed: LocationState = address?.location
+      ? { kind: "saved", point: address.location, refreshFailed: true }
+      : { kind: "denied" };
     setLocation({ kind: "locating" });
     try {
       const { status } = await Location.requestForegroundPermissionsAsync();
-      if (status !== "granted") return setLocation({ kind: "denied" });
+      if (status !== "granted") return setLocation(failed);
       const { coords } = await Location.getCurrentPositionAsync({});
-      setLocation({ kind: "set", lat: coords.latitude, lng: coords.longitude });
+      setLocation({
+        kind: "set",
+        point: { lat: coords.latitude, lng: coords.longitude },
+        accuracy: coords.accuracy === null ? null : Math.round(coords.accuracy),
+      });
     } catch {
-      setLocation({ kind: "denied" });
+      setLocation(failed);
     }
   }
 
   async function save() {
-    if (!zoneId) return setError("اختار منطقتك");
-    if (street.trim().length < 3) return setError("اكتب العنوان بالتفصيل");
+    if (street.trim().length < 3) return setError("اكتب وصف العنوان");
     setError(null);
     setSaving(true);
+    const fields = { label, street, landmark, location: location.kind === "set" ? location.point : undefined };
     try {
-      await create({
-        zoneId,
-        label,
-        street,
-        landmark,
-        location: location.kind === "set" ? { lat: location.lat, lng: location.lng } : undefined,
-      });
-      onSaved?.();
+      if (address) await update({ addressId: address._id, ...fields });
+      else await create(fields);
+      onSaved(label);
     } catch (e) {
       setError(errorMessage(e));
       setSaving(false);
@@ -67,100 +81,116 @@ export function AddressForm({ onSaved, footerExtra }: { onSaved?: () => void; fo
       footer={
         <>
           {error ? <AppText tone="danger">{error}</AppText> : null}
-          <Button label="حفظ العنوان" loading={saving} onPress={save} />
-          {footerExtra}
+          <Button label={submitLabel} loading={saving} onPress={save} />
+          {onDelete ? (
+            <Pressable accessibilityRole="button" onPress={onDelete} disabled={saving} style={styles.delete}>
+              <AppText variant="caption" tone="dangerInk">
+                مسح العنوان
+              </AppText>
+            </Pressable>
+          ) : null}
         </>
       }>
-      <AppText variant="subtitle">المنطقة</AppText>
-      {zones === undefined ? (
-        <ActivityIndicator color={colors.primary} />
-      ) : zones.length === 0 ? (
-        <AppText tone="danger">التوصيل متوقف حالياً في كل المناطق، جرب تاني بعدين.</AppText>
-      ) : (
-        <View style={styles.zones}>
-          {zones.map((zone) => {
-            const selected = zone._id === zoneId;
-            return (
-              <Pressable
-                key={zone._id}
-                accessibilityRole="radio"
-                accessibilityState={{ selected }}
-                onPress={() => setZoneId(zone._id)}
-                style={[styles.zone, selected && styles.zoneSelected]}>
-                <AppText variant="subtitle">{zone.name}</AppText>
-                <AppText variant="caption" tone={selected ? "primary" : "muted"}>
-                  توصيل {formatPrice(zone.deliveryFee)}
-                </AppText>
-              </Pressable>
-            );
-          })}
+      {address ? null : (
+        <View style={styles.area}>
+          <AppText variant="caption" tone="warningInk">
+            ℹ️ {DELIVERY_AREA}.
+          </AppText>
         </View>
       )}
-
-      <AppText variant="subtitle">تفاصيل العنوان</AppText>
       <View style={styles.chips}>
-        {labels.map((option) => (
-          <Pressable
-            key={option}
-            accessibilityRole="radio"
-            accessibilityState={{ selected: option === label }}
-            onPress={() => setLabel(option)}
-            style={[styles.chip, option === label && styles.chipSelected]}>
-            <AppText variant="caption" tone={option === label ? "onPrimary" : "ink"}>
-              {option}
-            </AppText>
-          </Pressable>
+        {ADDRESS_LABELS.map((option) => (
+          <Chip
+            key={option.label}
+            label={`${option.icon} ${option.label}`}
+            selected={option.label === label}
+            onPress={() => setLabel(option.label)}
+          />
         ))}
       </View>
-      <TextField label="الشارع ورقم البيت والدور" value={street} onChangeText={setStreet} />
-      <TextField label="علامة مميزة (اختياري)" placeholder="جنب مسجد..." value={landmark} onChangeText={setLandmark} />
-
-      <Pressable onPress={locate} style={styles.locate} disabled={location.kind === "locating"}>
-        <AppText variant="subtitle" tone="primary">
-          📍 {location.kind === "set" ? "تم تحديد موقعك" : "حدد موقعي الحالي (اختياري)"}
-        </AppText>
-        <AppText variant="caption" tone="muted">
-          {location.kind === "locating"
-            ? "جاري تحديد الموقع..."
-            : location.kind === "denied"
-              ? "مقدرناش نوصل لموقعك، العنوان المكتوب كفاية"
-              : "بيساعد المندوب يوصلك أسرع"}
-        </AppText>
-      </Pressable>
-
+      <TextField
+        label="وصف العنوان"
+        placeholder="مثلاً: بيت الحاج سيد، آخر شارع المدرسة، الدور التاني"
+        value={street}
+        onChangeText={setStreet}
+        maxLength={300}
+        multiline
+        style={styles.multiline}
+      />
+      <TextField
+        label="علامة مميزة (اختياري)"
+        placeholder="مثلاً: قدام جامع النور"
+        value={landmark}
+        onChangeText={setLandmark}
+        maxLength={150}
+      />
+      <LocationButton state={location} onPress={() => void locate()} />
     </FormScreen>
   );
 }
 
+function LocationButton({ state, onPress }: { state: LocationState; onPress: () => void }) {
+  if (state.kind === "saved" || state.kind === "set") {
+    return (
+      <View style={[styles.locate, styles.locateDone]}>
+        <AppText style={styles.locateIcon}>✅</AppText>
+        <View style={styles.locateText}>
+          <AppText variant="subtitle" tone="successInk">
+            {state.kind === "saved" ? "المكان محفوظ" : "تم تحديد مكانك"}
+          </AppText>
+          {state.kind === "set" && state.accuracy !== null ? (
+            <AppText variant="caption" tone="successInk">
+              دقة {state.accuracy} متر
+            </AppText>
+          ) : null}
+          {state.kind === "saved" && state.refreshFailed ? (
+            <AppText variant="caption" tone="successInk">
+              مقدرناش نحدّث المكان، القديم لسه محفوظ
+            </AppText>
+          ) : null}
+        </View>
+        <Pressable accessibilityRole="button" onPress={onPress} hitSlop={8} style={styles.again}>
+          <AppText variant="caption" tone="successInk">
+            {state.kind === "saved" ? "تحديث" : "إعادة"}
+          </AppText>
+        </Pressable>
+      </View>
+    );
+  }
+  const denied = state.kind === "denied";
+  return (
+    <Pressable
+      accessibilityRole="button"
+      onPress={onPress}
+      disabled={state.kind === "locating"}
+      style={[styles.locate, denied ? styles.locateDenied : styles.locateIdle]}>
+      <AppText style={styles.locateIcon}>📍</AppText>
+      <View style={styles.locateText}>
+        <AppText variant="subtitle" tone={denied ? "ink" : "primaryInk"}>
+          {denied ? "مقدرناش نوصل لمكانك" : "ابعت مكاني للمندوب"}
+        </AppText>
+        <AppText variant="caption" tone="muted">
+          {state.kind === "locating"
+            ? "بنحدد مكانك..."
+            : denied
+              ? "مش مشكلة، وصف العنوان كفاية."
+              : "لو أنت واقف عند العنوان دلوقتي"}
+        </AppText>
+      </View>
+    </Pressable>
+  );
+}
+
 const styles = StyleSheet.create({
-  zones: { flexDirection: "row", flexWrap: "wrap", gap: space.sm },
-  zone: {
-    flexBasis: "47%",
-    flexGrow: 1,
-    padding: space.md,
-    borderRadius: radius.md,
-    borderWidth: 1.5,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
-  },
-  zoneSelected: { borderColor: colors.primary, backgroundColor: colors.primarySoft },
-  chips: { flexDirection: "row", gap: space.sm },
-  chip: {
-    minHeight: 44,
-    justifyContent: "center",
-    paddingHorizontal: space.lg,
-    borderRadius: radius.pill,
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  chipSelected: { backgroundColor: colors.primary, borderColor: colors.primary },
-  locate: {
-    padding: space.lg,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderStyle: "dashed",
-    borderColor: colors.primary,
-    gap: space.xs,
-  },
+  area: { padding: space.md, borderRadius: radius.md, backgroundColor: colors.warningSoft },
+  chips: { flexDirection: "row", flexWrap: "wrap", gap: space.sm },
+  multiline: { minHeight: 80, paddingVertical: space.md, textAlignVertical: "top" },
+  locate: { flexDirection: "row", alignItems: "center", gap: space.md, padding: space.lg, borderRadius: radius.md },
+  locateIdle: { borderWidth: 1.5, borderStyle: "dashed", borderColor: colors.primary, backgroundColor: colors.surface },
+  locateDone: { backgroundColor: colors.successSoft },
+  locateDenied: { backgroundColor: colors.border },
+  locateIcon: { fontSize: 22, lineHeight: 30 },
+  locateText: { flex: 1 },
+  again: { minHeight: 44, justifyContent: "center", paddingHorizontal: space.sm },
+  delete: { minHeight: 44, alignItems: "center", justifyContent: "center" },
 });

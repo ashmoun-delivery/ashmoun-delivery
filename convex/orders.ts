@@ -2,6 +2,7 @@ import { getAuthUserId } from "@convex-dev/auth/server";
 import { ConvexError, v, type Infer } from "convex/values";
 import type { Doc } from "./_generated/dataModel";
 import { mutation, query, type QueryCtx } from "./_generated/server";
+import { readDelivery } from "./lib/delivery";
 import { isShopOpen } from "./lib/hours";
 import { canCustomerCancel } from "./lib/orderStatus";
 import { MAX_QUANTITY, priceLine } from "./lib/pricing";
@@ -50,11 +51,11 @@ async function priceCart(ctx: QueryCtx, shop: Doc<"shops">, lines: Infer<typeof 
 export const quote = query({
   args: { shopId: v.id("shops"), items: cartItems },
   handler: async (ctx, args) => {
-    await requireUser(ctx);
     const shop = await ctx.db.get(args.shopId);
     if (shop === null) return { kind: "invalid" as const, message: "المحل ده مش متاح دلوقتي" };
     try {
       const { items, subtotal } = await priceCart(ctx, shop, args.items);
+      const delivery = await readDelivery(ctx);
       return {
         kind: "ok" as const,
         unitPrices: items.map((i) => i.unitPrice),
@@ -63,6 +64,8 @@ export const quote = query({
         // The client decides open/closed from these so the answer follows the clock.
         hours: shop.hours,
         paused: shop.paused,
+        deliveryFee: delivery.fee,
+        deliveryPaused: delivery.paused,
       };
     } catch (error) {
       if (error instanceof ConvexError && typeof error.data === "string") {
@@ -79,13 +82,14 @@ export const place = mutation({
     addressId: v.id("addresses"),
     note: v.string(),
     items: cartItems,
+    expectedTotal: v.number(),
   },
   handler: async (ctx, args) => {
     const user = await requireUser(ctx);
     const address = await ctx.db.get(args.addressId);
     if (address === null || address.userId !== user._id) throw new ConvexError("العنوان غير موجود");
-    const zone = await ctx.db.get(address.zoneId);
-    if (zone === null || !zone.active) throw new ConvexError("التوصيل متوقف في المنطقة دي حالياً");
+    const delivery = await readDelivery(ctx);
+    if (delivery.paused) throw new ConvexError("التوصيل واقف دلوقتي");
 
     const shop = await ctx.db.get(args.shopId);
     if (shop === null) throw new ConvexError("المحل غير موجود");
@@ -98,13 +102,14 @@ export const place = mutation({
 
     const { items, subtotal } = await priceCart(ctx, shop, args.items);
     if (subtotal < shop.minOrder) throw new ConvexError(`أقل طلب من ${shop.name} هو ${shop.minOrder} ج.م`);
+    const total = subtotal + delivery.fee;
+    if (total !== args.expectedTotal) throw new ConvexError("الإجمالي اتغير، راجعه وأكد تاني");
 
     return await ctx.db.insert("orders", {
       userId: user._id,
       shopId: shop._id,
       shopName: shop.name,
       address: {
-        zoneName: zone.name,
         label: address.label,
         street: address.street,
         landmark: address.landmark,
@@ -115,8 +120,8 @@ export const place = mutation({
       items,
       note,
       subtotal,
-      deliveryFee: zone.deliveryFee,
-      total: subtotal + zone.deliveryFee,
+      deliveryFee: delivery.fee,
+      total,
       payment: "cod",
       status: "created",
       history: [{ status: "created", at: now, by: user._id }],
@@ -127,10 +132,10 @@ export const place = mutation({
 export const get = query({
   args: { orderId: v.string() },
   handler: async (ctx, args) => {
-    const user = await requireUser(ctx);
+    const userId = await getAuthUserId(ctx);
     const orderId = ctx.db.normalizeId("orders", args.orderId);
-    const order = orderId === null ? null : await ctx.db.get(orderId);
-    if (order === null || order.userId !== user._id) return null;
+    const order = userId === null || orderId === null ? null : await ctx.db.get(orderId);
+    if (order === null || order.userId !== userId) return null;
     return order;
   },
 });

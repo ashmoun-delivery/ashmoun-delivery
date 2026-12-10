@@ -10,17 +10,18 @@ async function setup() {
   const ids = await t.run(async (ctx) => {
     const customerId = await ctx.db.insert("users", { name: "سارة", phone: "01012345678", role: "customer" });
     const adminId = await ctx.db.insert("users", { name: "مدير", phone: "01112345678", role: "customer" });
-    const zone = (await ctx.db.query("zones").first())!;
     const addressId = await ctx.db.insert("addresses", {
-      userId: customerId, zoneId: zone._id, label: "البيت", street: "شارع المدرسة", landmark: "", isDefault: true,
+      userId: customerId, label: "البيت", street: "شارع المدرسة", landmark: "", lastUsedAt: 1,
     });
     const shops = await ctx.db.query("shops").collect();
     const products = await ctx.db.query("products").collect();
     const drivers = await ctx.db.query("drivers").collect();
+    const milk = products.find((p) => p.name === "لبن كامل الدسم 1 لتر")!;
     return {
       customerId, adminId, addressId,
       market: shops.find((s) => s.name === "ماركت البركة")!._id,
-      milk: products.find((p) => p.name === "لبن كامل الدسم 1 لتر")!._id,
+      milk: milk._id,
+      milkTotal: milk.price + 10,
       driverId: drivers[0]._id,
     };
   });
@@ -29,6 +30,7 @@ async function setup() {
   const asAdmin = t.withIdentity({ subject: `${ids.adminId}|s` });
   const orderId = await asCustomer.mutation(api.orders.place, {
     shopId: ids.market, addressId: ids.addressId, note: "", items: [{ productId: ids.milk, quantity: 1, selections: [] }],
+    expectedTotal: ids.milkTotal,
   });
   return { t, asCustomer, asAdmin, orderId, ...ids };
 }

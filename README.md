@@ -1,12 +1,12 @@
 # توصيل أشمون — Ashmoun Delivery
 
-Order-delivery app for Ashmoun (Menoufia) and its villages. Customers order from local shops and pay cash on delivery. Admins run orders, drivers, zones and menus from the same app.
+Order-delivery app for Ashmoun (Menoufia) and its villages. Customers order from local shops and pay cash on delivery. Admins run orders, drivers, delivery settings and menus from the same app. Anyone can browse and fill a cart; sign-in is asked at checkout.
 
 Expo SDK 58 (Expo Router, TypeScript), Convex (database, functions, auth), and EAS (builds and updates). The app is Arabic-only and right-to-left.
 
 ## MVP rules
 - **Payment:** cash on delivery only.
-- **Delivery fee:** set per zone. Ashmoun city is 10 EGP and the villages are 15–20 EGP. Admins can edit fees.
+- **Delivery fee:** one fee for the whole delivery area (10 EGP in the seed), plus a switch that pauses all ordering. Admins edit both under Delivery settings.
 - **One shop per order:** the cart holds items from a single shop, and the server rejects orders that mix shops.
 - **Order statuses:** تم الإنشاء → مؤكد → مع المندوب → تم التسليم / مرتجع. An order can also be cancelled (ملغي) before it reaches the driver. Customers can cancel only while the order is still تم الإنشاء.
 - **Shop hours:** shops open and close automatically from their weekly hours in Cairo time. Admins can also pause a shop.
@@ -15,7 +15,7 @@ Expo SDK 58 (Expo Router, TypeScript), Convex (database, functions, auth), and E
 ```sh
 pnpm install
 pnpm exec convex dev        # first run: creates .env.local with EXPO_PUBLIC_CONVEX_URL
-pnpm exec convex run seed:run   # dummy zones, categories, shops, menus, drivers (idempotent)
+pnpm exec convex run seed:run   # delivery settings, categories, shops, menus, drivers (idempotent)
 pnpm start                  # press w for web, or open a dev build
 ```
 

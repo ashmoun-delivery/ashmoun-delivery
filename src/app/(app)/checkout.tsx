@@ -1,49 +1,114 @@
-import { useMutation, useQuery } from "convex/react";
+import { useConvexAuth, useMutation, useQuery } from "convex/react";
 import { Redirect, router, Stack } from "expo-router";
 import { useState } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
 import { api } from "@/convex/_generated/api";
-import type { Id } from "@/convex/_generated/dataModel";
+import type { Doc } from "@/convex/_generated/dataModel";
+import { AddressForm } from "@/components/address-form";
 import { AppText } from "@/components/app-text";
 import { Button } from "@/components/button";
+import { Chip } from "@/components/chip";
 import { FormScreen } from "@/components/form-screen";
 import { PriceSummary } from "@/components/price-summary";
+import { SignInForm } from "@/components/sign-in-form";
 import { TextField } from "@/components/text-field";
-import { cartProblem, useCart, useCartQuote } from "@/lib/cart";
+import { addressIcon } from "@/lib/address";
+import { cartCount, cartProblem, cartSubtotal, useCart, useCartQuote } from "@/lib/cart";
 import { errorMessage } from "@/lib/errors";
 import { haptics } from "@/lib/haptics";
 import { showToast } from "@/lib/toast";
 import { useNow } from "@/lib/use-now";
-import { colors, formatPrice, radius, space } from "@/theme";
+import { card, colors, formatPrice, space } from "@/theme";
+
+const QUICK_NOTES = ["اتصل قبل ما توصل", "سيبه عند الباب", "معايا فكة"];
+const MAX_NOTE = 300;
 
 export default function Checkout() {
+  const { isLoading, isAuthenticated } = useConvexAuth();
+  const { shop, lines } = useCart();
+  const addresses = useQuery(api.addresses.mine, isAuthenticated ? {} : "skip");
+  const [placed, setPlaced] = useState(false);
+
+  if (!placed && (!shop || lines.length === 0)) return <Redirect href="/cart" />;
+  if (isLoading) return <Loading />;
+  if (!isAuthenticated) return <SignInStep />;
+  if (addresses === undefined) return <Loading />;
+  if (addresses.length === 0) {
+    return (
+      <>
+        <Stack.Screen options={{ title: "هنوصلك فين؟" }} />
+        <AddressForm submitLabel="حفظ وكمل للطلب" onSaved={() => {}} />
+      </>
+    );
+  }
+  return <Review address={addresses[0]} onPlaced={() => setPlaced(true)} />;
+}
+
+function itemCount(count: number) {
+  if (count === 1) return "صنف واحد";
+  if (count === 2) return "صنفين";
+  return count <= 10 ? `${count} أصناف` : `${count} صنف`;
+}
+
+function Loading() {
+  return <ActivityIndicator style={styles.loading} color={colors.primary} />;
+}
+
+function SignInStep() {
+  const { shop, lines } = useCart();
+  return (
+    <FormScreen>
+      <Stack.Screen options={{ title: "تسجيل الدخول" }} />
+      <View style={styles.saved}>
+        <AppText style={styles.savedIcon}>🛒</AppText>
+        <View style={styles.flex}>
+          <AppText variant="subtitle">سلتك محفوظة</AppText>
+          <AppText variant="caption" tone="muted">
+            {itemCount(cartCount(lines))} من {shop?.name}
+          </AppText>
+        </View>
+        <AppText variant="subtitle">
+          {formatPrice(cartSubtotal(lines))}
+        </AppText>
+      </View>
+      <View>
+        <AppText variant="title">آخر خطوة قبل الطلب</AppText>
+        <AppText tone="muted">سجل الدخول برقمك عشان المندوب يكلمك ونبعتلك حالة الطلب.</AppText>
+      </View>
+      <SignInForm />
+    </FormScreen>
+  );
+}
+
+function Review({ address, onPlaced }: { address: Doc<"addresses">; onPlaced: () => void }) {
   const { shop, lines, clear } = useCart();
-  const addresses = useQuery(api.addresses.mine);
   const place = useMutation(api.orders.place);
   const quote = useCartQuote();
   const priced = quote?.kind === "ok" ? quote : undefined;
   const problem = cartProblem(quote, useNow());
-  const [chosenId, setChosenId] = useState<Id<"addresses"> | null>(null);
-  const [note, setNote] = useState("");
+  const [quickNotes, setQuickNotes] = useState<string[]>([]);
+  const [otherNote, setOtherNote] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [placing, setPlacing] = useState(false);
-  const [placed, setPlaced] = useState(false);
-  const deliverable = addresses?.filter((a) => a.zoneActive) ?? [];
-  const address =
-    deliverable.find((a) => a._id === chosenId) ?? deliverable.find((a) => a.isDefault) ?? deliverable[0];
+  const total = priced ? priced.subtotal + priced.deliveryFee : undefined;
+
+  function toggleNote(note: string) {
+    setQuickNotes((notes) => (notes.includes(note) ? notes.filter((n) => n !== note) : [...notes, note]));
+  }
 
   async function submit() {
-    if (!shop || !address || placing) return;
+    if (!shop || total === undefined || placing) return;
     setError(null);
     setPlacing(true);
     try {
       const orderId = await place({
         shopId: shop.id,
         addressId: address._id,
-        note,
+        note: [...QUICK_NOTES.filter((n) => quickNotes.includes(n)), otherNote.trim()].filter(Boolean).join("، "),
         items: lines.map((l) => ({ productId: l.productId, quantity: l.quantity, selections: l.selections })),
+        expectedTotal: total,
       });
-      setPlaced(true);
+      onPlaced();
       haptics.success();
       clear();
       router.dismissAll();
@@ -55,89 +120,93 @@ export default function Checkout() {
     }
   }
 
-  // After a successful order the cart empties on the way to tracking.
-  if (!placed && (!shop || lines.length === 0)) return <Redirect href="/cart" />;
-
   return (
     <FormScreen
       footer={
         <>
           {problem ?? error ? <AppText tone="danger">{problem ?? error}</AppText> : null}
           <Button
-            label={priced && address ? `تأكيد الطلب · ${formatPrice(priced.subtotal + address.deliveryFee)}` : "تأكيد الطلب"}
+            label={total === undefined ? "تأكيد الطلب" : `تأكيد الطلب · ${formatPrice(total)}`}
             loading={placing}
-            disabled={!shop || !address || !priced || problem !== null}
+            disabled={total === undefined || problem !== null}
             onPress={submit}
           />
         </>
       }>
       <Stack.Screen options={{ title: "إتمام الطلب" }} />
-      <AppText variant="subtitle">التوصيل إلى</AppText>
-      {addresses?.map((a) => {
-        const selected = a._id === address?._id;
-        return (
-          <Pressable
-            key={a._id}
-            accessibilityRole="radio"
-            accessibilityState={{ selected, disabled: !a.zoneActive }}
-            disabled={!a.zoneActive}
-            onPress={() => setChosenId(a._id)}
-            style={[styles.option, styles.addressOption, selected && styles.optionOn]}>
-            <View style={[styles.radio, selected && styles.radioOn]} />
-            <View style={styles.optionBody}>
-              <AppText variant="subtitle">
-                {a.label} · {a.zoneName}
-              </AppText>
-              <AppText variant="caption" tone="muted">
-                {a.street}
-                {a.landmark ? ` · ${a.landmark}` : ""}
-              </AppText>
-            </View>
-            <AppText variant="caption" tone={a.zoneActive ? "muted" : "danger"}>
-              {a.zoneActive ? `توصيل ${formatPrice(a.deliveryFee)}` : "التوصيل متوقف هنا"}
+      <View style={[styles.card, styles.addressCard]}>
+        <AppText style={styles.cardIcon}>📍</AppText>
+        <View style={styles.flex}>
+          <AppText variant="caption" tone="muted">
+            التوصيل إلى
+          </AppText>
+          <AppText variant="subtitle">
+            {addressIcon(address.label)} {address.label}
+          </AppText>
+          <AppText variant="caption" tone="mutedInk">
+            {address.street}
+          </AppText>
+          {address.landmark ? (
+            <AppText variant="caption" tone="primaryInk">
+              {address.landmark}
             </AppText>
-          </Pressable>
-        );
-      })}
-
-      {addresses !== undefined && deliverable.length === 0 ? (
-        <Button kind="secondary" label="التوصيل متوقف في عناوينك، أضف عنوان تاني" onPress={() => router.push("/address-new")} />
-      ) : null}
-
-      <AppText variant="subtitle">طريقة الدفع</AppText>
-      <View style={styles.option}>
-        <AppText variant="subtitle">💵 كاش عند الاستلام</AppText>
-        <AppText variant="caption" tone="muted">
-          ادفع للمندوب لما الطلب يوصلك.
-        </AppText>
+          ) : null}
+        </View>
+        <Pressable accessibilityRole="button" onPress={() => router.push("/addresses")} hitSlop={8} style={styles.change}>
+          <AppText variant="subtitle" tone="primaryInk">
+            تغيير
+          </AppText>
+        </Pressable>
       </View>
 
-      <TextField
-        label="ملاحظات للمحل أو المندوب (اختياري)"
-        placeholder="مثلاً: من غير بصل"
-        value={note}
-        onChangeText={setNote}
-        maxLength={300}
-        multiline
-      />
+      <View style={[styles.card, styles.payment]}>
+        <AppText style={styles.cardIcon}>💵</AppText>
+        <View>
+          <AppText variant="caption" tone="muted">
+            الدفع
+          </AppText>
+          <AppText variant="subtitle">كاش عند الاستلام</AppText>
+        </View>
+      </View>
 
-      <PriceSummary subtotal={priced?.subtotal} deliveryFee={address?.deliveryFee} />
+      <View style={styles.card}>
+        <AppText variant="subtitle">ملاحظات للمحل أو المندوب</AppText>
+        <View style={styles.chips}>
+          {QUICK_NOTES.map((note) => (
+            <Chip key={note} label={note} selected={quickNotes.includes(note)} onPress={() => toggleNote(note)} />
+          ))}
+        </View>
+        <TextField
+          label="ملاحظة تانية (اختياري)"
+          placeholder="اكتب ملاحظة تانية…"
+          value={otherNote}
+          onChangeText={setOtherNote}
+          maxLength={MAX_NOTE - QUICK_NOTES.join("، ").length - 2}
+        />
+      </View>
+
+      <PriceSummary subtotal={priced?.subtotal} deliveryFee={priced?.deliveryFee} />
     </FormScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  option: {
-    gap: 2,
-    padding: space.md,
-    borderRadius: radius.md,
-    borderWidth: 1.5,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
+  loading: { marginTop: space.xxl },
+  flex: { flex: 1 },
+  saved: {
+    ...card,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: space.md,
+    padding: space.lg,
+    backgroundColor: colors.primarySoft,
+    borderColor: colors.primarySoft,
   },
-  optionOn: { borderColor: colors.primary, backgroundColor: colors.primarySoft },
-  addressOption: { flexDirection: "row", alignItems: "center", gap: space.md },
-  optionBody: { flex: 1, gap: 2 },
-  radio: { width: 20, height: 20, borderRadius: 10, borderWidth: 2, borderColor: colors.faint },
-  radioOn: { borderColor: colors.primary, backgroundColor: colors.primary },
+  savedIcon: { fontSize: 28, lineHeight: 40 },
+  card: { ...card, gap: space.md, padding: space.lg },
+  addressCard: { flexDirection: "row", alignItems: "flex-start", borderColor: colors.primary },
+  payment: { flexDirection: "row", alignItems: "center" },
+  cardIcon: { fontSize: 22, lineHeight: 32 },
+  change: { minHeight: 44, justifyContent: "center" },
+  chips: { flexDirection: "row", flexWrap: "wrap", gap: space.sm },
 });

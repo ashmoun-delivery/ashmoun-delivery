@@ -10,10 +10,9 @@ async function setup() {
   const ids = await t.run(async (ctx) => {
     const adminId = await ctx.db.insert("users", { name: "مدير", phone: "01112345678", role: "admin" });
     const customerId = await ctx.db.insert("users", { name: "سارة", phone: "01012345678", role: "customer" });
-    const zone = (await ctx.db.query("zones").first())!;
     const shop = (await ctx.db.query("shops").first())!;
     const product = (await ctx.db.query("products").first())!;
-    return { adminId, customerId, zoneId: zone._id, shopId: shop._id, productId: product._id };
+    return { adminId, customerId, shopId: shop._id, productId: product._id };
   });
   return {
     t,
@@ -23,25 +22,23 @@ async function setup() {
   };
 }
 
-test("admins edit zone fees, pause shops and change products; inactive zones disappear for customers", async () => {
-  const { t, asAdmin, asCustomer, zoneId, shopId, productId } = await setup();
-  await asAdmin.mutation(api.adminCatalog.updateZone, { zoneId, deliveryFee: 12 });
-  await asAdmin.mutation(api.adminCatalog.updateZone, { zoneId, active: false });
+test("admins set the delivery fee and pause, pause shops and change products", async () => {
+  const { t, asAdmin, asCustomer, shopId, productId } = await setup();
+  await asAdmin.mutation(api.delivery.update, { fee: 12 });
+  await asAdmin.mutation(api.delivery.update, { paused: true });
   await asAdmin.mutation(api.adminCatalog.setShopPaused, { shopId, paused: true });
   await asAdmin.mutation(api.adminCatalog.updateProduct, { productId, price: 99 });
   await asAdmin.mutation(api.adminCatalog.updateProduct, { productId, available: false });
-  const [zone, shop, product] = await t.run(async (ctx) =>
-    Promise.all([ctx.db.get(zoneId), ctx.db.get(shopId), ctx.db.get(productId)]),
-  );
-  expect([zone?.deliveryFee, zone?.active, shop?.paused, product?.price, product?.available]).toEqual([12, false, true, 99, false]);
-  expect((await asCustomer.query(api.zones.list, {})).some((z) => z._id === zoneId)).toBe(false);
+  const [shop, product] = await t.run(async (ctx) => Promise.all([ctx.db.get(shopId), ctx.db.get(productId)]));
+  expect([shop?.paused, product?.price, product?.available]).toEqual([true, 99, false]);
+  expect(await asCustomer.query(api.delivery.get, {})).toEqual({ fee: 12, paused: true });
 });
 
 test("rejects bad values and non-admins", async () => {
-  const { asAdmin, asCustomer, zoneId, productId } = await setup();
-  await expect(asAdmin.mutation(api.adminCatalog.updateZone, { zoneId, deliveryFee: -5 })).rejects.toThrow();
+  const { asAdmin, asCustomer, productId } = await setup();
+  await expect(asAdmin.mutation(api.delivery.update, { fee: -5 })).rejects.toThrow();
   await expect(asAdmin.mutation(api.adminCatalog.updateProduct, { productId, price: 0 })).rejects.toThrow();
-  await expect(asCustomer.mutation(api.adminCatalog.updateZone, { zoneId, deliveryFee: 10 })).rejects.toThrow("غير مسموح");
+  await expect(asCustomer.mutation(api.delivery.update, { fee: 10 })).rejects.toThrow("غير مسموح");
 });
 
 test("a price can't drop below what discount options subtract", async () => {

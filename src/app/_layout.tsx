@@ -12,11 +12,10 @@ import { LocaleProvider, Stack, useSegments } from "expo-router";
 import * as SecureStore from "expo-secure-store";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
-import { useEffect, type PropsWithChildren } from "react";
+import { useEffect, useState, type PropsWithChildren } from "react";
 import { ActivityIndicator, Platform, StyleSheet, useWindowDimensions, View } from "react-native";
 import { api } from "@/convex/_generated/api";
 import { ToastHost } from "@/components/toast-host";
-import { useCart } from "@/lib/cart";
 import { usePushNotifications } from "@/lib/push";
 import { colors, stackScreenOptions } from "@/theme";
 
@@ -91,30 +90,18 @@ function RootStack() {
     if (staleSession) void signOut();
   }, [staleSession, signOut]);
 
-  // The cart is stored per device, so it must not carry over to the next account.
-  useEffect(() => {
-    if (!loading && !isAuthenticated) useCart.getState().clear();
-  }, [loading, isAuthenticated]);
-
   const signedIn = isAuthenticated && me != null;
   usePushNotifications(signedIn);
 
-  if (loading) return <ActivityIndicator style={styles.root} color={colors.primary} />;
-
-  const hasAddress = me?.hasAddress ?? false;
+  const [started, setStarted] = useState(false);
+  if (!started && !loading) setStarted(true);
+  if (!started) return <ActivityIndicator style={styles.root} color={colors.primary} />;
 
   return (
     <LocaleProvider direction="rtl">
       <Stack screenOptions={stackScreenOptions}>
-        <Stack.Protected guard={!signedIn}>
-          <Stack.Screen name="(auth)" options={{ headerShown: false }} />
-        </Stack.Protected>
-        <Stack.Protected guard={signedIn && !hasAddress}>
-          <Stack.Screen name="welcome-address" options={{ title: "عنوان التوصيل" }} />
-        </Stack.Protected>
-        <Stack.Protected guard={signedIn && hasAddress}>
-          <Stack.Screen name="(app)" options={{ headerShown: false }} />
-        </Stack.Protected>
+        <Stack.Screen name="(app)" options={{ headerShown: false }} />
+        <Stack.Screen name="(auth)" options={{ headerShown: false }} />
       </Stack>
     </LocaleProvider>
   );

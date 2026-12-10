@@ -40,7 +40,7 @@ export default function Orders() {
       <View style={styles.empty}>
         <AppText style={styles.emptyEmoji}>🧾</AppText>
         <AppText variant="subtitle">سجّل دخولك عشان تشوف طلباتك</AppText>
-        <Button label="سجّل دخول" onPress={() => router.push("/(auth)")} />
+        <Button label="سجّل دخول" onPress={() => router.push("/sign-in")} />
       </View>
     );
   }
