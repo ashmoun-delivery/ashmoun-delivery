@@ -1,5 +1,5 @@
 import { useRef, useState, type ComponentRef, type PropsWithChildren, type ReactNode } from "react";
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from "react-native";
+import { KeyboardAvoidingView, ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useToastClearance } from "@/lib/toast";
 import { colors, space } from "@/theme";
@@ -17,7 +17,7 @@ export function FormScreen({ children, footer }: Props) {
         {/* KeyboardAvoidingView measures itself inside its parent, so the header above needs this offset. */}
         <KeyboardAvoidingView
           style={styles.safe}
-          behavior={Platform.OS === "ios" ? "padding" : undefined}
+          behavior="padding"
           keyboardVerticalOffset={windowTop}>
           <ScrollView
             style={styles.safe}
