@@ -91,7 +91,7 @@ function Results({ query, onClear, shops, dishes }: ResultsProps) {
   if (shopResults.length === 0 && dishResults.length === 0) {
     return (
       <View style={styles.empty}>
-        <AppText style={styles.emptyEmoji}>🔍</AppText>
+        <Ionicons name="search" size={40} color={colors.muted} />
         <AppText tone="muted">{`مفيش نتايج لـ "${query.trim()}"`}</AppText>
         <Button kind="secondary" label="امسح البحث" onPress={onClear} />
       </View>
@@ -221,5 +221,4 @@ const styles = StyleSheet.create({
   shopBody: { flex: 1, gap: 2 },
   shopMeta: { flexDirection: "row", alignItems: "center", gap: 4, flexWrap: "wrap" },
   empty: { alignItems: "center", gap: space.sm, paddingVertical: space.xl },
-  emptyEmoji: { fontSize: 40, lineHeight: 56 },
 });

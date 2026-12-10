@@ -23,7 +23,7 @@ export function StarRating({ orderId, rating, size = 32 }: { orderId: Id<"orders
     setSending(stars);
     try {
       await rate({ orderId, stars });
-      showToast({ message: "شكراً على تقييمك", icon: "⭐" });
+      showToast({ message: "شكراً على تقييمك", icon: "star" });
     } catch (e) {
       showToast({ message: errorMessage(e), tone: "error" });
     } finally {

@@ -1,3 +1,4 @@
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { useConvexAuth, useQuery } from "convex/react";
 import { router } from "expo-router";
 import { useState } from "react";
@@ -41,7 +42,7 @@ export default function Orders() {
 
   if (!isLoading && !isAuthenticated) {
     return (
-      <SignedOut emoji="🧾" title="طلباتك هتظهر هنا" message="سجل الدخول عشان تتابع طلباتك وتطلب تاني بضغطة." />
+      <SignedOut icon="receipt" title="طلباتك هتظهر هنا" message="سجل الدخول عشان تتابع طلباتك وتطلب تاني بضغطة." />
     );
   }
   if (orders === undefined) return <ActivityIndicator style={styles.loading} color={colors.primary} />;
@@ -82,7 +83,7 @@ export default function Orders() {
       }
       ListEmptyComponent={
         <View style={styles.empty}>
-          <AppText style={styles.emptyEmoji}>{shown === "current" ? "🛵" : "🧾"}</AppText>
+          <Ionicons name={shown === "current" ? "bicycle" : "receipt"} size={48} color={colors.muted} />
           <AppText tone="muted">{shown === "current" ? "مفيش طلبات شغالة دلوقتي" : "مفيش طلبات سابقة لسه"}</AppText>
           <Button kind="secondary" label="اطلب دلوقتي" onPress={() => router.navigate("/")} />
         </View>
@@ -203,7 +204,6 @@ const styles = StyleSheet.create({
   segmentOn: { backgroundColor: colors.surface, boxShadow: "0 2px 6px rgba(60, 30, 10, 0.08)" },
   segmentLabel: { fontFamily: fonts.bold },
   empty: { flex: 1, alignItems: "center", justifyContent: "center", gap: space.sm, padding: space.xl },
-  emptyEmoji: { fontSize: 48, lineHeight: 64 },
   card: { gap: space.md, padding: space.lg, ...card },
   activeCard: { borderColor: colors.primary, borderWidth: 1.5 },
   pressed: { opacity: 0.85 },

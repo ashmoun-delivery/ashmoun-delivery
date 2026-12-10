@@ -49,9 +49,12 @@ export function AddressLine() {
 function DeliveryPausedBanner() {
   return (
     <View style={styles.paused} role="alert">
-      <AppText variant="subtitle" tone="dangerInk">
-        🚫 التوصيل واقف دلوقتي
-      </AppText>
+      <View style={styles.pausedTitle}>
+        <Ionicons name="ban" size={18} color={colors.dangerInk} />
+        <AppText variant="subtitle" tone="dangerInk">
+          التوصيل واقف دلوقتي
+        </AppText>
+      </View>
       <AppText variant="caption" tone="dangerInk">
         تقدر تتفرج على المحلات، والطلب هيرجع أول ما التوصيل يشتغل.
       </AppText>
@@ -66,5 +69,6 @@ const styles = StyleSheet.create({
   line: { flexDirection: "row", alignItems: "center", gap: space.xs },
   text: { flexShrink: 1 },
   fee: { paddingHorizontal: space.md, paddingVertical: space.xs, borderRadius: radius.pill, backgroundColor: colors.primarySoft },
+  pausedTitle: { flexDirection: "row", alignItems: "center", gap: space.xs },
   paused: { gap: 2, padding: space.md, borderRadius: radius.md, backgroundColor: colors.dangerSoft },
 });

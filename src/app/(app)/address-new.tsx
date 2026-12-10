@@ -11,7 +11,7 @@ export default function NewAddress() {
         submitLabel="حفظ"
         onSaved={(label) => {
           router.back();
-          showToast({ message: `اتحفظ العنوان، هنوصل طلبك ${toAddress(label)}`, icon: "📍" });
+          showToast({ message: `اتحفظ العنوان، هنوصل طلبك ${toAddress(label)}`, icon: "location" });
         }}
       />
     </>

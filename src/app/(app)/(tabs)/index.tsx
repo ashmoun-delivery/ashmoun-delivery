@@ -99,7 +99,7 @@ export default function Home() {
         }
         ListEmptyComponent={
           <View style={styles.empty}>
-            <AppText style={styles.emptyEmoji}>🌙</AppText>
+            <Ionicons name="moon" size={40} color={colors.muted} />
             <AppText tone="muted">{openOnly ? "مفيش محلات مفتوحة دلوقتي" : "مفيش محلات لسه"}</AppText>
             {openOnly ? <Button kind="secondary" label="اعرض كل المحلات" onPress={() => setOpenOnly(false)} /> : null}
           </View>
@@ -152,5 +152,4 @@ const styles = StyleSheet.create({
   circle: { borderRadius: 32 },
   chips: { gap: space.sm, paddingHorizontal: space.lg },
   empty: { alignItems: "center", gap: space.sm, paddingVertical: space.xl },
-  emptyEmoji: { fontSize: 40, lineHeight: 56 },
 });

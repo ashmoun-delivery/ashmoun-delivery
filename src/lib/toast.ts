@@ -1,11 +1,12 @@
 import { useFocusEffect } from "expo-router";
 import { useCallback, useId } from "react";
 import { create } from "zustand";
+import type { IconName } from "@/theme";
 
 export type Toast = {
   id: number;
   message: string;
-  icon?: string;
+  icon?: IconName;
   tone: "default" | "error";
   action?: { label: string; onPress: () => void };
 };

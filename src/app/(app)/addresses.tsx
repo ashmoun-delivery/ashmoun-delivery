@@ -24,9 +24,9 @@ export default function Addresses() {
     if (address._id === selectedId) return;
     try {
       await select({ addressId: address._id });
-      showToast({ message: `هنوصل طلبك ${toAddress(address.label)}`, icon: "📍" });
+      showToast({ message: `هنوصل طلبك ${toAddress(address.label)}`, icon: "location" });
     } catch (e) {
-      showToast({ message: errorMessage(e), icon: "⚠️", tone: "error" });
+      showToast({ message: errorMessage(e), icon: "alert-circle", tone: "error" });
     }
   }
 
@@ -50,9 +50,10 @@ export default function Addresses() {
                   {selected ? <View style={styles.radioDot} /> : null}
                 </View>
                 <View style={styles.body}>
-                  <AppText variant="subtitle">
-                    {addressIcon(address.label)} {address.label}
-                  </AppText>
+                  <View style={styles.label}>
+                    <Ionicons name={addressIcon(address.label)} size={16} color={colors.primary} />
+                    <AppText variant="subtitle">{address.label}</AppText>
+                  </View>
                   <AppText variant="caption" tone="muted" numberOfLines={2}>
                     {address.street}
                   </AppText>
@@ -91,6 +92,7 @@ const styles = StyleSheet.create({
   rowOn: { borderColor: colors.primary, backgroundColor: colors.primarySoft },
   pick: { flex: 1, flexDirection: "row", alignItems: "center", gap: space.md, padding: space.md },
   body: { flex: 1, gap: 2 },
+  label: { flexDirection: "row", alignItems: "center", gap: space.xs },
   pressed: { opacity: 0.6 },
   radio: {
     width: 22,

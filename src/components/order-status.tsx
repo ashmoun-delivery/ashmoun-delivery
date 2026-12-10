@@ -1,9 +1,10 @@
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { useQuery } from "convex/react";
 import { StyleSheet, View } from "react-native";
 import { api } from "@/convex/_generated/api";
 import type { Doc, Id } from "@/convex/_generated/dataModel";
 import { statusLabels, type OrderStatus } from "@/convex/lib/orderStatus";
-import { colors, fonts, radius, space } from "@/theme";
+import { colors, fonts, radius, space, type IconName } from "@/theme";
 import { AppText } from "./app-text";
 import { PhotoBox } from "./photo-box";
 import { Pill, type PillTone } from "./pill";
@@ -29,13 +30,13 @@ export function isActive(status: OrderStatus): status is ActiveStatus {
 }
 
 export const statusLook = {
-  created: { emoji: "🧾", title: "مستنيين المحل يأكد طلبك", short: "مستني تأكيد المحل", color: colors.warningInk },
-  confirmed: { emoji: "👨‍🍳", title: "المحل بيجهز طلبك", short: "بيتجهز", color: colors.primaryInk },
-  with_driver: { emoji: "🛵", title: "المندوب في الطريق ليك", short: "في الطريق", color: colors.primaryInk },
-  delivered: { emoji: "✅", title: "وصل، بالهنا والشفا", short: "وصل", color: colors.successInk },
-  returned: { emoji: "↩️", title: "الطلب رجع للمحل", short: "رجع", color: colors.mutedInk },
-  cancelled: { emoji: "✖️", title: "الطلب اتلغى", short: "اتلغى", color: colors.mutedInk },
-} as const satisfies Record<OrderStatus, { emoji: string; title: string; short: string; color: string }>;
+  created: { icon: "receipt", title: "مستنيين المحل يأكد طلبك", short: "مستني تأكيد المحل", color: colors.warningInk },
+  confirmed: { icon: "restaurant", title: "المحل بيجهز طلبك", short: "بيتجهز", color: colors.primaryInk },
+  with_driver: { icon: "bicycle", title: "المندوب في الطريق ليك", short: "في الطريق", color: colors.primaryInk },
+  delivered: { icon: "checkmark-circle", title: "وصل، بالهنا والشفا", short: "وصل", color: colors.successInk },
+  returned: { icon: "arrow-undo", title: "الطلب رجع للمحل", short: "رجع", color: colors.mutedInk },
+  cancelled: { icon: "close-circle", title: "الطلب اتلغى", short: "اتلغى", color: colors.mutedInk },
+} as const satisfies Record<OrderStatus, { icon: IconName; title: string; short: string; color: string }>;
 
 const stepOf = { created: 1, confirmed: 2, with_driver: 3 } as const satisfies Record<ActiveStatus, number>;
 
@@ -44,11 +45,11 @@ export function orderProgress(status: ActiveStatus) {
 }
 
 const steps = [
-  { emoji: "🧾", label: "اتبعت" },
-  { emoji: "👨‍🍳", label: "بيتجهز" },
-  { emoji: "🛵", label: "في الطريق" },
-  { emoji: "🏠", label: "وصل" },
-] as const;
+  { icon: "receipt", label: "اتبعت" },
+  { icon: "restaurant", label: "بيتجهز" },
+  { icon: "bicycle", label: "في الطريق" },
+  { icon: "home", label: "وصل" },
+] as const satisfies readonly { icon: IconName; label: string }[];
 
 export function OrderSteps({ status }: { status: ActiveStatus }) {
   const reached = stepOf[status];
@@ -63,7 +64,7 @@ export function OrderSteps({ status }: { status: ActiveStatus }) {
         return (
           <View key={step.label} style={styles.stepCell}>
             <View style={[styles.stepIcon, done && styles.stepIconDone]}>
-              <AppText style={styles.stepEmoji}>{step.emoji}</AppText>
+              <Ionicons name={step.icon} size={16} color={done ? colors.onPrimary : colors.muted} />
             </View>
             <AppText variant="caption" tone={done ? "ink" : "muted"} style={done && styles.stepLabelDone}>
               {step.label}
@@ -163,7 +164,6 @@ const styles = StyleSheet.create({
     backgroundColor: colors.border,
   },
   stepIconDone: { backgroundColor: colors.primary },
-  stepEmoji: { fontSize: 16, lineHeight: 24 },
   stepLabelDone: { fontFamily: fonts.bold },
   faded: { opacity: 0.5 },
   bar: { height: 6, borderRadius: radius.pill, overflow: "hidden" },

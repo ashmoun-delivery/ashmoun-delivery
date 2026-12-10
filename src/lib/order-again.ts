@@ -31,7 +31,7 @@ export function useOrderAgain() {
       router.push("/cart");
       showToast({
         message: `اتضاف للسلة${leftOutNote(leftOut)}${hadNotes ? " · اكتب ملاحظات الأصناف تاني لو محتاجها" : ""}`,
-        icon: "✅",
+        icon: "cart",
       });
     } catch (e) {
       showToast({ message: errorMessage(e), tone: "error" });

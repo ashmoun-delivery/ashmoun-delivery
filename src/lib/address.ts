@@ -1,11 +1,13 @@
-export const ADDRESS_LABELS = [
-  { label: "البيت", icon: "🏠" },
-  { label: "الشغل", icon: "💼" },
-  { label: "أخرى", icon: "📌" },
-] as const;
+import type { IconName } from "@/theme";
 
-export function addressIcon(label: string) {
-  return ADDRESS_LABELS.find((l) => l.label === label)?.icon ?? "📌";
+export const ADDRESS_LABELS = [
+  { label: "البيت", icon: "home" },
+  { label: "الشغل", icon: "briefcase" },
+  { label: "أخرى", icon: "pin" },
+] as const satisfies readonly { label: string; icon: IconName }[];
+
+export function addressIcon(label: string): IconName {
+  return ADDRESS_LABELS.find((l) => l.label === label)?.icon ?? "pin";
 }
 
 /** "الشغل" → "للشغل"; other labels → "للعنوان ده". */

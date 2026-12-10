@@ -1,3 +1,4 @@
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { useConvexAuth, useMutation, useQuery } from "convex/react";
 import { Redirect, router, Stack } from "expo-router";
 import { useState } from "react";
@@ -62,7 +63,7 @@ function SignInStep() {
     <FormScreen>
       <Stack.Screen options={{ title: "تسجيل الدخول" }} />
       <View style={styles.saved}>
-        <AppText style={styles.savedIcon}>🛒</AppText>
+        <Ionicons name="cart" size={28} color={colors.primary} />
         <View style={styles.flex}>
           <AppText variant="subtitle">سلتك محفوظة</AppText>
           <AppText variant="caption" tone="muted">
@@ -118,7 +119,7 @@ function Review({ address, onPlaced }: { address: Doc<"addresses">; onPlaced: ()
       clear();
       router.dismissAll();
       router.push({ pathname: "/order/[id]", params: { id: orderId } });
-      showToast({ message: "طلبك وصل للمحل", icon: "🎉" });
+      showToast({ message: "طلبك وصل للمحل", icon: "checkmark-circle" });
     } catch (e) {
       setError(errorMessage(e));
       setPlacing(false);
@@ -140,14 +141,15 @@ function Review({ address, onPlaced }: { address: Doc<"addresses">; onPlaced: ()
       }>
       <Stack.Screen options={{ title: "إتمام الطلب" }} />
       <View style={[styles.card, styles.addressCard]}>
-        <AppText style={styles.cardIcon}>📍</AppText>
+        <Ionicons name="location" size={22} color={colors.primary} />
         <View style={styles.flex}>
           <AppText variant="caption" tone="muted">
             التوصيل إلى
           </AppText>
-          <AppText variant="subtitle">
-            {addressIcon(address.label)} {address.label}
-          </AppText>
+          <View style={styles.label}>
+            <Ionicons name={addressIcon(address.label)} size={16} color={colors.primary} />
+            <AppText variant="subtitle">{address.label}</AppText>
+          </View>
           <AppText variant="caption" tone="mutedInk">
             {address.street}
           </AppText>
@@ -165,7 +167,7 @@ function Review({ address, onPlaced }: { address: Doc<"addresses">; onPlaced: ()
       </View>
 
       <View style={[styles.card, styles.payment]}>
-        <AppText style={styles.cardIcon}>🕒</AppText>
+        <Ionicons name="time" size={22} color={colors.primary} />
         <View>
           <AppText variant="caption" tone="muted">
             الوقت المتوقع
@@ -175,7 +177,7 @@ function Review({ address, onPlaced }: { address: Doc<"addresses">; onPlaced: ()
       </View>
 
       <View style={[styles.card, styles.payment]}>
-        <AppText style={styles.cardIcon}>💵</AppText>
+        <Ionicons name="cash" size={22} color={colors.primary} />
         <View>
           <AppText variant="caption" tone="muted">
             الدفع
@@ -231,11 +233,10 @@ const styles = StyleSheet.create({
     backgroundColor: colors.primarySoft,
     borderColor: colors.primarySoft,
   },
-  savedIcon: { fontSize: 28, lineHeight: 40 },
   card: { ...card, gap: space.md, padding: space.lg },
   addressCard: { flexDirection: "row", alignItems: "flex-start", borderColor: colors.primary },
   payment: { flexDirection: "row", alignItems: "center" },
-  cardIcon: { fontSize: 22, lineHeight: 32 },
+  label: { flexDirection: "row", alignItems: "center", gap: space.xs },
   change: { minHeight: 44, justifyContent: "center" },
   pressed: { opacity: 0.6 },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: space.sm },

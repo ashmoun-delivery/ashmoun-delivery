@@ -1,3 +1,4 @@
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { useMutation } from "convex/react";
 import * as Location from "expo-location";
 import { useState } from "react";
@@ -93,8 +94,9 @@ export function AddressForm({ address, submitLabel, onSaved, onDelete }: Props) 
       }>
       {address ? null : (
         <View style={styles.area}>
-          <AppText variant="caption" tone="warningInk">
-            ℹ️ {DELIVERY_AREA}.
+          <Ionicons name="information-circle" size={18} color={colors.warningInk} />
+          <AppText variant="caption" tone="warningInk" style={styles.areaText}>
+            {DELIVERY_AREA}.
           </AppText>
         </View>
       )}
@@ -102,7 +104,7 @@ export function AddressForm({ address, submitLabel, onSaved, onDelete }: Props) 
         {ADDRESS_LABELS.map((option) => (
           <Chip
             key={option.label}
-            label={`${option.icon} ${option.label}`}
+            label={option.label}
             selected={option.label === label}
             onPress={() => setLabel(option.label)}
           />
@@ -133,7 +135,7 @@ function LocationButton({ state, onPress }: { state: LocationState; onPress: () 
   if (state.kind === "saved" || state.kind === "set") {
     return (
       <View style={[styles.locate, styles.locateDone]}>
-        <AppText style={styles.locateIcon}>✅</AppText>
+        <Ionicons name="checkmark-circle" size={24} color={colors.successInk} />
         <View style={styles.locateText}>
           <AppText variant="subtitle" tone="successInk">
             {state.kind === "saved" ? "المكان محفوظ" : "تم تحديد مكانك"}
@@ -164,7 +166,7 @@ function LocationButton({ state, onPress }: { state: LocationState; onPress: () 
       onPress={onPress}
       disabled={state.kind === "locating"}
       style={[styles.locate, denied ? styles.locateDenied : styles.locateIdle]}>
-      <AppText style={styles.locateIcon}>📍</AppText>
+      <Ionicons name="location" size={24} color={denied ? colors.muted : colors.primary} />
       <View style={styles.locateText}>
         <AppText variant="subtitle" tone={denied ? "ink" : "primaryInk"}>
           {denied ? "مقدرناش نوصل لمكانك" : "ابعت مكاني للمندوب"}
@@ -182,14 +184,14 @@ function LocationButton({ state, onPress }: { state: LocationState; onPress: () 
 }
 
 const styles = StyleSheet.create({
-  area: { padding: space.md, borderRadius: radius.md, backgroundColor: colors.warningSoft },
+  area: { flexDirection: "row", alignItems: "center", gap: space.sm, padding: space.md, borderRadius: radius.md, backgroundColor: colors.warningSoft },
+  areaText: { flexShrink: 1 },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: space.sm },
   multiline: { minHeight: 80, paddingVertical: space.md, textAlignVertical: "top" },
   locate: { flexDirection: "row", alignItems: "center", gap: space.md, padding: space.lg, borderRadius: radius.md },
   locateIdle: { borderWidth: 1.5, borderStyle: "dashed", borderColor: colors.primary, backgroundColor: colors.surface },
   locateDone: { backgroundColor: colors.successSoft },
   locateDenied: { backgroundColor: colors.border },
-  locateIcon: { fontSize: 22, lineHeight: 30 },
   locateText: { flex: 1 },
   again: { minHeight: 44, justifyContent: "center", paddingHorizontal: space.sm },
   delete: { minHeight: 44, alignItems: "center", justifyContent: "center" },

@@ -40,7 +40,7 @@ export default function Drivers() {
         {drivers?.map((driver) => (
           <View key={driver._id} style={[styles.card, !driver.active && styles.off]}>
             <View style={styles.body}>
-              <AppText variant="subtitle">🛵 {driver.name}</AppText>
+              <AppText variant="subtitle">{driver.name}</AppText>
               <AppText variant="caption" tone="muted">
                 {driver.phone}
               </AppText>

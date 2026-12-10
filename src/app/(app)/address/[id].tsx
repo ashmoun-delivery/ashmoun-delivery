@@ -21,15 +21,15 @@ export default function EditAddress() {
     try {
       await remove({ addressId: _id });
     } catch (e) {
-      return showToast({ message: errorMessage(e), icon: "⚠️", tone: "error" });
+      return showToast({ message: errorMessage(e), icon: "alert-circle", tone: "error" });
     }
     showToast({
       message: `اتمسح عنوان "${fields.label}"`,
-      icon: "🗑",
+      icon: "trash",
       action: {
         label: "تراجع",
         onPress: () =>
-          void restore(fields).catch((e: unknown) => showToast({ message: errorMessage(e), icon: "⚠️", tone: "error" })),
+          void restore(fields).catch((e: unknown) => showToast({ message: errorMessage(e), icon: "alert-circle", tone: "error" })),
       },
     });
   }
@@ -45,7 +45,7 @@ export default function EditAddress() {
         submitLabel="حفظ"
         onSaved={() => {
           router.back();
-          showToast({ message: "اتعدل العنوان", icon: "✏️" });
+          showToast({ message: "اتعدل العنوان", icon: "pencil" });
         }}
         onDelete={() => void onDelete(address)}
       />

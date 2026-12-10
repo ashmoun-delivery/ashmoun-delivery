@@ -1,16 +1,17 @@
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { router } from "expo-router";
 import { StyleSheet, View } from "react-native";
-import { colors, space } from "@/theme";
+import { colors, space, type IconName } from "@/theme";
 import { AppText } from "./app-text";
 import { Button } from "./button";
 
-type Props = { emoji: string; title: string; message: string };
+type Props = { icon: IconName; title: string; message: string };
 
-export function SignedOut({ emoji, title, message }: Props) {
+export function SignedOut({ icon, title, message }: Props) {
   return (
     <View style={styles.box}>
       <View style={styles.circle}>
-        <AppText style={styles.emoji}>{emoji}</AppText>
+        <Ionicons name={icon} size={38} color={colors.primary} />
       </View>
       <AppText variant="title" style={styles.center}>
         {title}
@@ -34,7 +35,6 @@ const styles = StyleSheet.create({
     marginBottom: space.sm,
     backgroundColor: colors.primarySoft,
   },
-  emoji: { fontSize: 38, lineHeight: 54 },
   center: { textAlign: "center" },
   button: { alignSelf: "stretch", marginTop: space.md },
 });

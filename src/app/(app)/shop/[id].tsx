@@ -17,7 +17,7 @@ import { Skeleton } from "@/components/skeleton";
 import { Unavailable } from "@/components/unavailable";
 import { useEtaMinutes } from "@/lib/eta";
 import { useNow } from "@/lib/use-now";
-import { card, colors, formatPrice, radius, space } from "@/theme";
+import { card, colors, formatPrice, radius, space, type IconName } from "@/theme";
 
 type Menu = NonNullable<FunctionReturnType<typeof api.catalog.shop>>;
 
@@ -108,7 +108,7 @@ function ShopMenu({ menu: { shop, sections }, focusDish }: { menu: Menu; focusDi
               </AppText>
             ) : null}
             <View style={styles.stats}>
-              <Stat value={`⭐ ${shop.rating.toFixed(1)}`} label="التقييم" />
+              <Stat icon="star" value={shop.rating.toFixed(1)} label="التقييم" />
               <View style={styles.divider} />
               <Stat value={etaMinutes === undefined ? "..." : `${etaMinutes} د`} label="التوصيل" />
               <View style={styles.divider} />
@@ -206,12 +206,15 @@ function ShopMenu({ menu: { shop, sections }, focusDish }: { menu: Menu; focusDi
   );
 }
 
-function Stat({ value, label }: { value: string; label: string }) {
+function Stat({ icon, value, label }: { icon?: IconName; value: string; label: string }) {
   return (
     <View style={styles.stat}>
-      <AppText variant="subtitle" numberOfLines={1}>
-        {value}
-      </AppText>
+      <View style={styles.statValue}>
+        {icon ? <Ionicons name={icon} size={16} color={colors.warning} /> : null}
+        <AppText variant="subtitle" numberOfLines={1}>
+          {value}
+        </AppText>
+      </View>
       <AppText variant="caption" tone="muted">
         {label}
       </AppText>
@@ -254,6 +257,7 @@ const styles = StyleSheet.create({
   name: { flex: 1 },
   stats: { flexDirection: "row", alignItems: "center", paddingTop: space.sm },
   stat: { flex: 1, alignItems: "center" },
+  statValue: { flexDirection: "row", alignItems: "center", gap: space.xs },
   divider: { width: 1, alignSelf: "stretch", backgroundColor: colors.border },
   notice: { padding: space.md, borderRadius: radius.md, backgroundColor: colors.warningSoft },
   scrim: {

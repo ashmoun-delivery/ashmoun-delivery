@@ -36,7 +36,7 @@ Sign up in the app, then run:
 ```sh
 pnpm exec convex run admin:promote '{"phone":"01xxxxxxxxx"}'
 ```
-Admins get "🛠️ لوحة التحكم" under حسابي.
+Admins get "لوحة التحكم" under حسابي.
 
 ### Password reset codes
 No SMS provider is connected yet. `convex/lib/sms.ts` writes each reset code to the Convex logs (Dashboard → Logs, search `sms:not-configured`). Swap in a real provider there.

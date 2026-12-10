@@ -1,3 +1,4 @@
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { useConvexAuth, useQuery } from "convex/react";
 import { router } from "expo-router";
 import { Pressable, StyleSheet, View } from "react-native";
@@ -25,7 +26,7 @@ export function LiveOrderBanner() {
       onPress={() => router.push({ pathname: "/order/[id]", params: { id: order._id } })}
       style={({ pressed }) => [styles.banner, pressed && styles.pressed]}>
       <View style={styles.row}>
-        <AppText style={styles.emoji}>{look.emoji}</AppText>
+        <Ionicons name={look.icon} size={24} color={colors.onPrimary} />
         <View style={styles.body}>
           <AppText variant="subtitle" tone="onPrimary">
             طلبك {look.short}
@@ -49,7 +50,6 @@ const styles = StyleSheet.create({
   banner: { gap: space.sm, padding: space.md, borderRadius: radius.lg, backgroundColor: colors.ink },
   pressed: { opacity: 0.9 },
   row: { flexDirection: "row", alignItems: "center", gap: space.md },
-  emoji: { fontSize: 24, lineHeight: 34 },
   body: { flex: 1 },
   sub: { opacity: 0.75 },
   track: { paddingHorizontal: space.md, paddingVertical: 2, borderRadius: radius.pill, backgroundColor: colors.primary },
