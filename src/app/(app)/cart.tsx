@@ -11,10 +11,11 @@ import { Counter } from "@/components/counter";
 import { DishCard } from "@/components/dish-card";
 import { DishNote } from "@/components/dish-note";
 import { PhotoBox } from "@/components/photo-box";
+import { PriceSummary } from "@/components/price-summary";
 import { cartProblem, useCart, useCartQuote } from "@/lib/cart";
 import { useToastClearance } from "@/lib/toast";
 import { useNow } from "@/lib/use-now";
-import { card, colors, fonts, formatPrice, radius, space } from "@/theme";
+import { colors, fonts, formatPrice, radius, space } from "@/theme";
 
 const UPSELL_COUNT = 6;
 
@@ -139,10 +140,7 @@ export default function Cart() {
           </View>
         ) : null}
 
-        <View style={styles.summary}>
-          <AppText tone="muted">المجموع</AppText>
-          <AppText variant="subtitle">{priced ? formatPrice(priced.subtotal) : "..."}</AppText>
-        </View>
+        <PriceSummary subtotal={priced?.subtotal} deliveryFee={priced?.deliveryFee} />
       </ScrollView>
       <View style={styles.footer} onLayout={(e) => setFooterHeight(e.nativeEvent.layout.height)}>
         {problem ? <AppText tone="danger">{problem}</AppText> : null}
@@ -151,7 +149,7 @@ export default function Cart() {
             missing > 0
               ? `ضيف ${formatPrice(missing)} كمان عشان تكمل`
               : priced
-                ? `إتمام الطلب · ${formatPrice(priced.subtotal)}`
+                ? `إتمام الطلب · ${formatPrice(priced.subtotal + priced.deliveryFee)}`
                 : "إتمام الطلب"
           }
           disabled={!priced || missing > 0 || problem !== null}
@@ -200,12 +198,5 @@ const styles = StyleSheet.create({
   bleed: { marginHorizontal: -space.lg },
   upsellRow: { gap: space.md, paddingHorizontal: space.lg },
   upsellCard: { width: 150 },
-  summary: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    padding: space.lg,
-    ...card,
-  },
   footer: { padding: space.lg, gap: space.sm, borderTopWidth: 1, borderTopColor: colors.border },
 });

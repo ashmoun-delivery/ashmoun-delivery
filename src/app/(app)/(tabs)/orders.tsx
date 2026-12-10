@@ -114,7 +114,7 @@ function ActiveCard({ order, status }: { order: Order; status: ActiveStatus }) {
         <AppText variant="subtitle">{formatPrice(order.total)}</AppText>
       </View>
       <ProgressBar value={orderProgress(status)} />
-      <Button label="تتبع الطلب" style={styles.smallButton} onPress={() => openOrder(order)} />
+      <Button label="تتبع الطلب" size="compact" onPress={() => openOrder(order)} />
     </Pressable>
   );
 }
@@ -163,7 +163,8 @@ function PastCard({
           label="اطلب تاني"
           loading={pendingId === order._id}
           disabled={pendingId !== null}
-          style={[styles.smallButton, styles.grow]}
+          size="compact"
+          style={styles.grow}
           onPress={() => void onOrderAgain(order._id)}
         />
         <View style={[styles.grow, styles.rating]}>
@@ -203,7 +204,6 @@ const styles = StyleSheet.create({
   pressed: { opacity: 0.85 },
   row: { flexDirection: "row", alignItems: "center", gap: space.md },
   grow: { flex: 1 },
-  smallButton: { minHeight: 44 },
   rating: { alignItems: "center" },
   rateRow: { alignItems: "center", paddingTop: space.sm, borderTopWidth: 1, borderTopColor: colors.border },
   metaRow: { flexDirection: "row", gap: space.xs },

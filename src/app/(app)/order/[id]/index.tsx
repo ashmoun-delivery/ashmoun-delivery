@@ -15,6 +15,7 @@ import { isActive, OrderSteps, statusLook } from "@/components/order-status";
 import { SignedOut } from "@/components/signed-out";
 import { StarRating } from "@/components/star-rating";
 import { Unavailable } from "@/components/unavailable";
+import { SUPPORT_WHATSAPP } from "@/constants";
 import { confirm } from "@/lib/confirm";
 import { errorMessage } from "@/lib/errors";
 import { arrivalLabel } from "@/lib/eta";
@@ -51,6 +52,10 @@ function heroNote(order: Doc<"orders">) {
       return _exhaustive;
     }
   }
+}
+
+function supportLink(order: Doc<"orders">) {
+  return `https://wa.me/${SUPPORT_WHATSAPP}?text=${encodeURIComponent(`طلب ${orderCode(order._id)} من ${order.shopName}`)}`;
 }
 
 function paymentLine(order: Doc<"orders">) {
@@ -251,6 +256,22 @@ export default function OrderTracking() {
             </View>
           </View>
         </View>
+
+        {SUPPORT_WHATSAPP && (order.status === "confirmed" || order.status === "with_driver") ? (
+          <Pressable
+            accessibilityRole="link"
+            onPress={() => void Linking.openURL(supportLink(order))}
+            style={({ pressed }) => [styles.card, styles.row, pressed && styles.pressed]}>
+            <AppText style={styles.infoEmoji}>💬</AppText>
+            <View style={styles.grow}>
+              <AppText variant="subtitle">محتاج تغير حاجة في الطلب؟</AppText>
+              <AppText variant="caption" tone="muted">
+                كلمنا واتساب وهنساعدك
+              </AppText>
+            </View>
+            <Ionicons name="chevron-back" size={18} color={colors.faint} />
+          </Pressable>
+        ) : null}
 
         {canCustomerCancel(order.status) ? (
           <View style={styles.cancel}>

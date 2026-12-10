@@ -6,11 +6,11 @@ import { api } from "@/convex/_generated/api";
 import { AdminGrid, adminPage } from "@/components/admin-grid";
 import { AppText } from "@/components/app-text";
 import { StatusPill } from "@/components/order-status";
+import { cairoFormat } from "@/lib/cairo-time";
 import { orderCode } from "@/lib/order-code";
 import { card, colors, formatPrice, radius, space } from "@/theme";
 
-const timeFormat = new Intl.DateTimeFormat("ar-EG-u-nu-latn", {
-  timeZone: "Africa/Cairo",
+const timeFormat = cairoFormat({
   day: "numeric",
   month: "short",
   hour: "numeric",
@@ -53,7 +53,7 @@ export default function AdminOrders() {
                 <StatusPill status={order.status} />
               </View>
               <AppText variant="caption" tone="muted">
-                {order.customerName} · {order.address.label} · {timeFormat.format(order._creationTime)}
+                {order.customerName} · {order.address.label} · {timeFormat(order._creationTime)}
               </AppText>
               <AppText variant="subtitle" tone="primary">
                 {formatPrice(order.total)}
