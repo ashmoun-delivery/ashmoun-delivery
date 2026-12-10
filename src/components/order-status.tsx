@@ -55,8 +55,9 @@ export function OrderSteps({ status }: { status: ActiveStatus }) {
   const cell = 100 / steps.length;
   return (
     <View style={styles.steps} accessibilityLabel={`الخطوة ${reached} من ${steps.length}: ${statusLabels[status]}`}>
-      <View style={[styles.track, { start: `${cell / 2}%`, end: `${cell / 2}%` }]} />
-      <View style={[styles.track, styles.trackDone, { start: `${cell / 2}%`, width: `${(reached - 1) * cell}%` }]} />
+      <View style={[styles.track, { left: `${cell / 2}%`, right: `${cell / 2}%` }]}>
+        <View style={[styles.trackDone, { width: `${((reached - 1) / (steps.length - 1)) * 100}%` }]} />
+      </View>
       {steps.map((step, index) => {
         const done = index < reached;
         return (
@@ -153,7 +154,7 @@ const STEP_ICON = 34;
 const styles = StyleSheet.create({
   steps: { flexDirection: "row", alignItems: "flex-start" },
   stepCell: { flex: 1, alignItems: "center", gap: space.xs },
-  track: { position: "absolute", top: STEP_ICON / 2 - 1.5, height: 3, backgroundColor: colors.border },
+  track: { position: "absolute", top: STEP_ICON / 2 - 1.5, height: 3, flexDirection: "row", backgroundColor: colors.border },
   trackDone: { backgroundColor: colors.primary },
   stepIcon: {
     width: STEP_ICON,
