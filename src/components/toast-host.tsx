@@ -35,7 +35,7 @@ export function ToastHost() {
   const liveRegion =
     Platform.OS === "web" ? (
       <AppText role="status" aria-live="polite" style={styles.visuallyHidden}>
-        {toast?.message ?? ""}
+        <AppText key={toast?.id}>{toast?.message ?? ""}</AppText>
       </AppText>
     ) : null;
 
