@@ -18,7 +18,6 @@ export type CartLine = {
   emoji: string;
   optionsLabel: string;
   selections: CartSelection[];
-  /** Missing on lines saved before dish notes existed. */
   note?: string;
   unitPrice: number;
   quantity: number;
@@ -39,7 +38,7 @@ function lineKey(productId: string, selections: CartSelection[], note = "") {
     .map((s) => `${s.groupKey}:${[...s.optionKeys].sort().join(",")}`)
     .sort()
     .join("|");
-  return `${productId}#${normalized}#${note}`;
+  return note ? `${productId}#${normalized}#${note}` : `${productId}#${normalized}`;
 }
 
 export const useCart = create<CartState>()(
