@@ -10,6 +10,7 @@ import { AdminGrid, adminPage } from "@/components/admin-grid";
 import { AppText } from "@/components/app-text";
 import { Button } from "@/components/button";
 import { PhotoBox } from "@/components/photo-box";
+import { TextField } from "@/components/text-field";
 import { ToggleRow } from "@/components/toggle-row";
 import { Unavailable } from "@/components/unavailable";
 import { errorMessage } from "@/lib/errors";
@@ -25,6 +26,7 @@ export default function AdminShopMenu() {
   return (
     <ScrollView contentContainerStyle={[styles.content, adminPage]}>
       <Stack.Screen options={{ title: data.shop.name }} />
+      <ShopName key={data.shop.name} shop={data.shop} />
       {data.sections.map((section) => (
         <View key={section._id} style={styles.section}>
           <AppText variant="subtitle">{section.name}</AppText>
@@ -36,6 +38,42 @@ export default function AdminShopMenu() {
         </View>
       ))}
     </ScrollView>
+  );
+}
+
+function ShopName({ shop }: { shop: Doc<"shops"> }) {
+  const renameShop = useMutation(api.adminCatalog.renameShop);
+  const [name, setName] = useState(shop.name);
+  const [error, setError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const changed = name.trim() !== "" && name.trim() !== shop.name;
+
+  async function save() {
+    setError(null);
+    setSaving(true);
+    try {
+      await renameShop({ shopId: shop._id, name });
+    } catch (e) {
+      setError(errorMessage(e));
+      setSaving(false);
+    }
+  }
+
+  return (
+    <View style={styles.card}>
+      <TextField
+        label="اسم المحل"
+        value={name}
+        onChangeText={setName}
+        maxLength={60}
+        returnKeyType="done"
+        onSubmitEditing={() => {
+          if (changed) void save();
+        }}
+      />
+      {changed ? <Button label="حفظ الاسم" loading={saving} onPress={() => void save()} /> : null}
+      {error ? <AppText tone="danger">{error}</AppText> : null}
+    </View>
   );
 }
 

@@ -28,15 +28,18 @@ test("admins set the delivery fee and pause, pause shops and change products", a
   await asAdmin.mutation(api.delivery.update, { fee: 12 });
   await asAdmin.mutation(api.delivery.update, { paused: true, minutes: 25 });
   await asAdmin.mutation(api.adminCatalog.setShopPaused, { shopId, paused: true });
+  await asAdmin.mutation(api.adminCatalog.renameShop, { shopId, name: "  كشري بركة السبع " });
   await asAdmin.mutation(api.adminCatalog.updateProduct, { productId, price: 99 });
   await asAdmin.mutation(api.adminCatalog.updateProduct, { productId, available: false });
   const [shop, product] = await t.run(async (ctx) => Promise.all([ctx.db.get(shopId), ctx.db.get(productId)]));
-  expect([shop?.paused, product?.price, product?.available]).toEqual([true, 99, false]);
+  expect([shop?.paused, shop?.name, product?.price, product?.available]).toEqual([true, "كشري بركة السبع", 99, false]);
   expect(await asCustomer.query(api.delivery.get, {})).toEqual({ fee: 12, paused: true, minutes: 25 });
 });
 
 test("rejects bad values and non-admins", async () => {
-  const { asAdmin, asCustomer, productId } = await setup();
+  const { asAdmin, asCustomer, shopId, productId } = await setup();
+  await expect(asAdmin.mutation(api.adminCatalog.renameShop, { shopId, name: "   " })).rejects.toThrow();
+  await expect(asCustomer.mutation(api.adminCatalog.renameShop, { shopId, name: "محل" })).rejects.toThrow("غير مسموح");
   await expect(asAdmin.mutation(api.delivery.update, { fee: -5 })).rejects.toThrow();
   await expect(asAdmin.mutation(api.delivery.update, { minutes: 0 })).rejects.toThrow();
   await expect(asAdmin.mutation(api.adminCatalog.updateProduct, { productId, price: 0 })).rejects.toThrow();
