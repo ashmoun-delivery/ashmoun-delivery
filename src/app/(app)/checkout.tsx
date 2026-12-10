@@ -86,7 +86,9 @@ function Review({ address, onPlaced }: { address: Doc<"addresses">; onPlaced: ()
   const place = useMutation(api.orders.place);
   const quote = useCartQuote();
   const priced = quote?.kind === "ok" ? quote : undefined;
-  const problem = cartProblem(quote, useNow());
+  const belowMinimum = priced !== undefined && priced.subtotal < priced.minOrder;
+  const problem =
+    cartProblem(quote, useNow()) ?? (belowMinimum ? `أقل طلب من ${shop?.name} هو ${formatPrice(priced.minOrder)}` : null);
   const [quickNotes, setQuickNotes] = useState<string[]>([]);
   const [otherNote, setOtherNote] = useState("");
   const [error, setError] = useState<string | null>(null);
