@@ -43,9 +43,9 @@ export default function Profile() {
 
   if (!isAuthenticated) {
     return (
-      <ScrollView contentContainerStyle={styles.screen}>
+      <ScrollView>
         <SignedOut emoji="👤" title="أهلاً بيك" message="سجل الدخول عشان تتابع طلباتك وتحفظ عناوينك." />
-        {help}
+        <View style={styles.guestHelp}>{help}</View>
       </ScrollView>
     );
   }
@@ -118,6 +118,7 @@ const styles = StyleSheet.create({
   screen: { padding: space.lg, gap: space.md },
   card: { ...card, padding: space.lg },
   flex: { flex: 1 },
+  guestHelp: { paddingHorizontal: space.lg },
   header: { flexDirection: "row", alignItems: "center", gap: space.md },
   avatar: {
     width: 52,
