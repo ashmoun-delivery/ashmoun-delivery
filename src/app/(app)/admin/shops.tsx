@@ -12,6 +12,7 @@ import { PhotoBox } from "@/components/photo-box";
 import { ToggleRow } from "@/components/toggle-row";
 import { ShopStatusBadge, shopState, todayHoursLabel } from "@/components/shop-status";
 import { errorMessage } from "@/lib/errors";
+import { showToast } from "@/lib/toast";
 import { usePhotoUpload } from "@/lib/upload-photo";
 import { useNow } from "@/lib/use-now";
 import { card, colors, space } from "@/theme";
@@ -25,14 +26,13 @@ export default function AdminShops() {
   const [uploadingId, setUploadingId] = useState<Id<"shops"> | null>(null);
   const now = useNow();
   async function changePhoto(shopId: Id<"shops">) {
-    setError(null);
     setUploadingId(shopId);
     try {
       const storageId = await uploadPhoto();
       const rejected = storageId === null ? null : await setShopPhoto({ shopId, storageId });
-      if (rejected) setError(rejected);
+      if (rejected) showToast({ message: rejected, tone: "error" });
     } catch (e) {
-      setError(errorMessage(e, "الصورة ماترفعتش، جرب تاني"));
+      showToast({ message: errorMessage(e, "الصورة ماترفعتش، جرب تاني"), tone: "error" });
     } finally {
       setUploadingId(null);
     }
