@@ -1,6 +1,6 @@
-# توصيل أشمون — Ashmoun Delivery
+# توصيل بركة السبع — Birket El Sab Delivery
 
-Order-delivery app for the city of Ashmoun (Menoufia). Customers order from local shops and pay cash on delivery. Admins run orders, drivers, delivery settings and menus from the same app.
+Order-delivery app for the city of Birket El Sab (Menoufia). Customers order from local shops and pay cash on delivery. Admins run orders, drivers, delivery settings and menus from the same app.
 
 The customer flow: anyone can browse shops and fill a cart; sign-in (phone and password) is asked at checkout, the address only when ordering, and placing an order opens its tracking page. Customers can add a note to each dish, rate a delivered order and order it again.
 

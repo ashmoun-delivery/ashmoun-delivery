@@ -9,8 +9,8 @@ export function Brand() {
       <View style={styles.mark}>
         <Ionicons name="bicycle" size={38} color={colors.primary} />
       </View>
-      <AppText variant="display">توصيل أشمون</AppText>
-      <AppText tone="muted">أكلك وطلباتك من محلات أشمون لحد باب البيت، والدفع عند الاستلام.</AppText>
+      <AppText variant="display">توصيل بركة السبع</AppText>
+      <AppText tone="muted">أكلك وطلباتك من محلات بركة السبع لحد باب البيت، والدفع عند الاستلام.</AppText>
     </View>
   );
 }

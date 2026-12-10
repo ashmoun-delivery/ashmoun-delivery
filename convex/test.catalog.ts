@@ -158,7 +158,7 @@ const testCatalog: SeedCatalog = {
     },
     {
       category: "koshary",
-      name: "كشري التحرير أشمون",
+      name: "كشري التحرير بركة السبع",
       description: "كشري وطواجن ومكرونة",
       hours: everyDay(h(9), h(1)),
       minOrder: 30,
