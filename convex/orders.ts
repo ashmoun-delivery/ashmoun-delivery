@@ -5,7 +5,7 @@ import { mutation, query, type QueryCtx } from "./_generated/server";
 import { readDelivery } from "./lib/delivery";
 import { isShopOpen } from "./lib/hours";
 import { canCustomerCancel } from "./lib/orderStatus";
-import { MAX_QUANTITY, priceLine } from "./lib/pricing";
+import { MAX_DISH_NOTE, MAX_QUANTITY, priceLine } from "./lib/pricing";
 import { requireUser } from "./lib/session";
 import { cartSelection } from "./schema";
 
@@ -17,6 +17,7 @@ const cartItems = v.array(
     productId: v.id("products"),
     quantity: v.number(),
     selections: v.array(cartSelection),
+    note: v.optional(v.string()),
   }),
 );
 
@@ -35,6 +36,8 @@ async function priceCart(ctx: QueryCtx, shop: Doc<"shops">, lines: Infer<typeof 
     if (!product.available) throw new ConvexError(`${product.name} مش متاح دلوقتي`);
     const priced = priceLine(product, line.selections);
     if (priced.kind === "invalid") throw new ConvexError(`اختيارات ${product.name} اتغيرت، شيله وضيفه تاني`);
+    const note = line.note?.trim() ?? "";
+    if (note.length > MAX_DISH_NOTE) throw new ConvexError(`ملاحظة ${product.name} لازم تكون أقل من ${MAX_DISH_NOTE} حرف`);
     items.push({
       productId: product._id,
       name: product.name,
@@ -42,6 +45,7 @@ async function priceCart(ctx: QueryCtx, shop: Doc<"shops">, lines: Infer<typeof 
       unitPrice: priced.unitPrice,
       quantity: line.quantity,
       selections: line.selections,
+      ...(note ? { note } : {}),
     });
   }
   const subtotal = items.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0);
@@ -66,6 +70,7 @@ export const quote = query({
         paused: shop.paused,
         deliveryFee: delivery.fee,
         deliveryPaused: delivery.paused,
+        etaMinutes: shop.prepMinutes + delivery.minutes,
       };
     } catch (error) {
       if (error instanceof ConvexError && typeof error.data === "string") {
@@ -121,6 +126,7 @@ export const place = mutation({
       note,
       subtotal,
       deliveryFee: delivery.fee,
+      etaMinutes: shop.prepMinutes + delivery.minutes,
       total,
       payment: "cod",
       status: "created",

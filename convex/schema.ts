@@ -51,10 +51,11 @@ export default defineSchema({
     .index("by_token", ["token"])
     .index("by_user", ["userId"]),
 
-  // One row: the single delivery fee and the switch that pauses all ordering.
+  // One row: the single delivery fee, the minutes a driver needs, and the switch that pauses all ordering.
   deliverySettings: defineTable({
     fee: v.number(),
     paused: v.boolean(),
+    minutes: v.optional(v.number()),
   }),
 
   addresses: defineTable({
@@ -137,11 +138,13 @@ export default defineSchema({
         unitPrice: v.number(),
         quantity: v.number(),
         selections: v.optional(v.array(cartSelection)),
+        note: v.optional(v.string()),
       }),
     ),
     note: v.string(),
     subtotal: v.number(),
     deliveryFee: v.number(),
+    etaMinutes: v.optional(v.number()),
     total: v.number(),
     payment: v.literal("cod"),
     status: orderStatus,

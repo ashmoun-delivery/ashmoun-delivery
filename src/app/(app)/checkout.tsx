@@ -8,12 +8,13 @@ import { AddressForm } from "@/components/address-form";
 import { AppText } from "@/components/app-text";
 import { Button } from "@/components/button";
 import { Chip } from "@/components/chip";
+import { DishNote } from "@/components/dish-note";
 import { FormScreen } from "@/components/form-screen";
 import { PriceSummary } from "@/components/price-summary";
 import { SignInForm } from "@/components/sign-in-form";
 import { TextField } from "@/components/text-field";
 import { addressIcon } from "@/lib/address";
-import { cartCount, cartProblem, cartSubtotal, useCart, useCartQuote } from "@/lib/cart";
+import { cartCount, cartProblem, useCart, useCartQuote } from "@/lib/cart";
 import { errorMessage } from "@/lib/errors";
 import { haptics } from "@/lib/haptics";
 import { showToast } from "@/lib/toast";
@@ -56,6 +57,7 @@ function Loading() {
 
 function SignInStep() {
   const { shop, lines } = useCart();
+  const quote = useCartQuote();
   return (
     <FormScreen>
       <Stack.Screen options={{ title: "تسجيل الدخول" }} />
@@ -68,7 +70,7 @@ function SignInStep() {
           </AppText>
         </View>
         <AppText variant="subtitle">
-          {formatPrice(cartSubtotal(lines))}
+          {quote?.kind === "ok" ? formatPrice(quote.subtotal + quote.deliveryFee) : "..."}
         </AppText>
       </View>
       <View>
@@ -85,12 +87,15 @@ function Review({ address, onPlaced }: { address: Doc<"addresses">; onPlaced: ()
   const place = useMutation(api.orders.place);
   const quote = useCartQuote();
   const priced = quote?.kind === "ok" ? quote : undefined;
-  const problem = cartProblem(quote, useNow());
+  const belowMinimum = priced !== undefined && priced.subtotal < priced.minOrder;
+  const problem =
+    cartProblem(quote, useNow()) ?? (belowMinimum ? `أقل طلب من ${shop?.name} هو ${formatPrice(priced.minOrder)}` : null);
   const [quickNotes, setQuickNotes] = useState<string[]>([]);
   const [otherNote, setOtherNote] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [placing, setPlacing] = useState(false);
   const total = priced ? priced.subtotal + priced.deliveryFee : undefined;
+  const notedLines = lines.filter((l) => l.note);
 
   function toggleNote(note: string) {
     setQuickNotes((notes) => (notes.includes(note) ? notes.filter((n) => n !== note) : [...notes, note]));
@@ -105,7 +110,7 @@ function Review({ address, onPlaced }: { address: Doc<"addresses">; onPlaced: ()
         shopId: shop.id,
         addressId: address._id,
         note: [...QUICK_NOTES.filter((n) => quickNotes.includes(n)), otherNote.trim()].filter(Boolean).join("، "),
-        items: lines.map((l) => ({ productId: l.productId, quantity: l.quantity, selections: l.selections })),
+        items: lines.map((l) => ({ productId: l.productId, quantity: l.quantity, selections: l.selections, note: l.note })),
         expectedTotal: total,
       });
       onPlaced();
@@ -152,11 +157,21 @@ function Review({ address, onPlaced }: { address: Doc<"addresses">; onPlaced: ()
             </AppText>
           ) : null}
         </View>
-        <Pressable accessibilityRole="button" onPress={() => router.push("/addresses")} hitSlop={8} style={styles.change}>
+        <Pressable accessibilityRole="button" onPress={() => router.push("/addresses")} hitSlop={8} style={({ pressed }) => [styles.change, pressed && styles.pressed]}>
           <AppText variant="subtitle" tone="primaryInk">
             تغيير
           </AppText>
         </Pressable>
+      </View>
+
+      <View style={[styles.card, styles.payment]}>
+        <AppText style={styles.cardIcon}>🕒</AppText>
+        <View>
+          <AppText variant="caption" tone="muted">
+            الوقت المتوقع
+          </AppText>
+          <AppText variant="subtitle">{priced ? `حوالي ${priced.etaMinutes} دقيقة من تأكيد المحل` : "..."}</AppText>
+        </View>
       </View>
 
       <View style={[styles.card, styles.payment]}>
@@ -185,6 +200,20 @@ function Review({ address, onPlaced }: { address: Doc<"addresses">; onPlaced: ()
         />
       </View>
 
+      {notedLines.length > 0 ? (
+        <View style={styles.card}>
+          <AppText variant="subtitle">ملاحظات الأصناف</AppText>
+          {notedLines.map((line) => (
+            <View key={line.key}>
+              <AppText variant="caption">
+                {line.quantity}× {line.name}
+              </AppText>
+              <DishNote note={line.note} />
+            </View>
+          ))}
+        </View>
+      ) : null}
+
       <PriceSummary subtotal={priced?.subtotal} deliveryFee={priced?.deliveryFee} />
     </FormScreen>
   );
@@ -208,5 +237,6 @@ const styles = StyleSheet.create({
   payment: { flexDirection: "row", alignItems: "center" },
   cardIcon: { fontSize: 22, lineHeight: 32 },
   change: { minHeight: 44, justifyContent: "center" },
+  pressed: { opacity: 0.6 },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: space.sm },
 });

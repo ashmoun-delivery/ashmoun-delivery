@@ -8,8 +8,12 @@ import { AppText } from "@/components/app-text";
 import { Button } from "@/components/button";
 import { isActive, orderProgress, ProgressBar, ShopPhoto, statusLook, type ActiveStatus } from "@/components/order-status";
 import { Pill } from "@/components/pill";
+import { SignedOut } from "@/components/signed-out";
 import { StarRating } from "@/components/star-rating";
+import { expectedArrival } from "@/convex/lib/orderStatus";
+import { arrivalLabel } from "@/lib/eta";
 import { useOrderAgain } from "@/lib/order-again";
+import { useNow } from "@/lib/use-now";
 import { card, colors, fonts, formatPrice, radius, space } from "@/theme";
 import { cairoFormat } from "@/lib/cairo-time";
 
@@ -37,11 +41,7 @@ export default function Orders() {
 
   if (!isLoading && !isAuthenticated) {
     return (
-      <View style={styles.empty}>
-        <AppText style={styles.emptyEmoji}>🧾</AppText>
-        <AppText variant="subtitle">سجّل دخولك عشان تشوف طلباتك</AppText>
-        <Button label="سجّل دخول" onPress={() => router.push("/sign-in")} />
-      </View>
+      <SignedOut emoji="🧾" title="طلباتك هتظهر هنا" message="سجل الدخول عشان تتابع طلباتك وتطلب تاني بضغطة." />
     );
   }
   if (orders === undefined) return <ActivityIndicator style={styles.loading} color={colors.primary} />;
@@ -99,6 +99,8 @@ export default function Orders() {
 }
 
 function ActiveCard({ order, status }: { order: Order; status: ActiveStatus }) {
+  const now = useNow();
+  const arrival = expectedArrival(order);
   return (
     <Pressable
       accessibilityRole="link"
@@ -111,13 +113,13 @@ function ActiveCard({ order, status }: { order: Order; status: ActiveStatus }) {
             {order.shopName}
           </AppText>
           <AppText variant="caption" style={{ color: statusLook[status].color }}>
-            {statusLook[status].short}
+            {arrival === null ? statusLook[status].short : `${statusLook[status].short} · ${arrivalLabel(arrival, now)}`}
           </AppText>
         </View>
         <AppText variant="subtitle">{formatPrice(order.total)}</AppText>
       </View>
       <ProgressBar value={orderProgress(status)} />
-      <Button label="تتبع الطلب" style={styles.smallButton} onPress={() => openOrder(order)} />
+      <Button label="تتبع الطلب" size="compact" onPress={() => openOrder(order)} />
     </Pressable>
   );
 }
@@ -166,7 +168,8 @@ function PastCard({
           label="اطلب تاني"
           loading={pendingId === order._id}
           disabled={pendingId !== null}
-          style={[styles.smallButton, styles.grow]}
+          size="compact"
+          style={styles.grow}
           onPress={() => void onOrderAgain(order._id)}
         />
         <View style={[styles.grow, styles.rating]}>
@@ -206,7 +209,6 @@ const styles = StyleSheet.create({
   pressed: { opacity: 0.85 },
   row: { flexDirection: "row", alignItems: "center", gap: space.md },
   grow: { flex: 1 },
-  smallButton: { minHeight: 44 },
   rating: { alignItems: "center" },
   rateRow: { alignItems: "center", paddingTop: space.sm, borderTopWidth: 1, borderTopColor: colors.border },
   metaRow: { flexDirection: "row", gap: space.xs },

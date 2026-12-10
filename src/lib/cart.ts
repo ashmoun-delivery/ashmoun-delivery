@@ -18,6 +18,7 @@ export type CartLine = {
   emoji: string;
   optionsLabel: string;
   selections: CartSelection[];
+  note?: string;
   unitPrice: number;
   quantity: number;
 };
@@ -32,12 +33,12 @@ type CartState = {
   clear: () => void;
 };
 
-function lineKey(productId: string, selections: CartSelection[]) {
+function lineKey(productId: string, selections: CartSelection[], note = "") {
   const normalized = selections
     .map((s) => `${s.groupKey}:${[...s.optionKeys].sort().join(",")}`)
     .sort()
     .join("|");
-  return `${productId}#${normalized}`;
+  return note ? `${productId}#${normalized}#${note}` : `${productId}#${normalized}`;
 }
 
 export const useCart = create<CartState>()(
@@ -48,7 +49,7 @@ export const useCart = create<CartState>()(
       add: (shop, line) =>
         set((state) => {
           const lines = state.shop?.id === shop.id ? state.lines : [];
-          const key = lineKey(line.productId, line.selections);
+          const key = lineKey(line.productId, line.selections, line.note);
           const existing = lines.find((l) => l.key === key);
           return {
             shop,
@@ -121,5 +122,5 @@ export async function addToCart(shop: CartShop, line: Omit<CartLine, "key">) {
 }
 
 export function usePlainLine(productId: Id<"products">) {
-  return useCart((s) => s.lines.find((l) => l.productId === productId && l.selections.length === 0));
+  return useCart((s) => s.lines.find((l) => l.productId === productId && l.selections.length === 0 && !l.note));
 }

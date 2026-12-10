@@ -6,7 +6,7 @@ export const ADMIN_MAX_WIDTH = 1200;
 
 export const adminPage = { width: "100%", maxWidth: ADMIN_MAX_WIDTH, alignSelf: "center" } as const;
 
-export function useAdminColumns() {
+function useAdminColumns() {
   const { width } = useWindowDimensions();
   return width >= 1100 ? 3 : width >= 720 ? 2 : 1;
 }

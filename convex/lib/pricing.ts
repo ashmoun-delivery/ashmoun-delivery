@@ -5,6 +5,7 @@ type OptionGroup = Infer<typeof optionGroup>;
 type Selection = Infer<typeof cartSelection>;
 
 export const MAX_QUANTITY = 20;
+export const MAX_DISH_NOTE = 100;
 
 export type PricedLine =
   | { kind: "ok"; unitPrice: number; optionsLabel: string }

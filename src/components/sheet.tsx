@@ -1,13 +1,27 @@
 import { router } from "expo-router";
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { useEffect, type PropsWithChildren, type ReactNode } from "react";
-import { Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
+import { useEffect, useRef, useState, type ComponentRef, type PropsWithChildren, type ReactNode } from "react";
+import { Keyboard, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { colors, radius, space } from "@/theme";
 
 const web = Platform.OS === "web";
-// iOS already pads a fitToContents sheet by the bottom inset.
+// iOS already pads a fitToContents sheet by the bottom inset, and lifts the sheet above the keyboard when it fits there.
 const ios = Platform.OS === "ios";
+
+function useKeyboardHeight() {
+  const [height, setHeight] = useState(0);
+  useEffect(() => {
+    if (web) return;
+    const shown = Keyboard.addListener("keyboardDidShow", (e) => setHeight(e.endCoordinates.height));
+    const hidden = Keyboard.addListener("keyboardDidHide", () => setHeight(0));
+    return () => {
+      shown.remove();
+      hidden.remove();
+    };
+  }, []);
+  return height;
+}
 
 /**
  * Stack.Screen options for a route that renders <Sheet>. Native platforms use a form sheet
@@ -30,18 +44,35 @@ type Props = PropsWithChildren<{ footer?: ReactNode }>;
 export function Sheet({ children, footer }: Props) {
   const { height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
+  const keyboard = useKeyboardHeight();
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
+
+  useEffect(() => {
+    if (keyboard > 0) requestAnimationFrame(() => scroll.current?.scrollToEnd());
+  }, [keyboard]);
 
   useEffect(() => {
     if (!web) return;
-    const close = (event: KeyboardEvent) => {
-      if (event.key === "Escape") router.back();
+    const dialog = [...document.querySelectorAll<HTMLElement>('[role="dialog"]')].at(-1);
+    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    dialog?.focus();
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") return router.back();
+      if (event.key === "Tab" && dialog) keepFocusInside(dialog, event);
     };
-    window.addEventListener("keydown", close);
-    return () => window.removeEventListener("keydown", close);
+    window.addEventListener("keydown", onKey, true);
+    return () => {
+      window.removeEventListener("keydown", onKey, true);
+      if (opener?.isConnected) opener.focus();
+    };
   }, []);
 
   const panel = (
-    <View style={[styles.panel, web && styles.webPanel]} role={web ? "dialog" : undefined} aria-modal={web}>
+    <View
+      style={[styles.panel, web && styles.webPanel]}
+      role={web ? "dialog" : undefined}
+      aria-modal={web}
+      tabIndex={web ? -1 : undefined}>
       {/* react-native-screens stretches a ScrollView it finds on a form sheet's first-subview chain, or
           directly in its safe-area container, to the whole sheet, which puts the footer over the body.
           This first child and the uncollapsed wrapper keep the ScrollView out of both lookups. */}
@@ -53,18 +84,22 @@ export function Sheet({ children, footer }: Props) {
               accessibilityRole="button"
               accessibilityLabel="اقفل"
               onPress={() => router.back()}
-              style={styles.close}>
+              style={({ pressed }) => [styles.close, pressed && styles.pressed]}>
               <Ionicons name="close" size={22} color={colors.ink} />
             </Pressable>
           </>
         ) : null}
       </View>
       <View collapsable={false} style={styles.body}>
-        <ScrollView style={{ flexGrow: 0, maxHeight: height * 0.7 }} contentContainerStyle={styles.content}>
+        <ScrollView
+          ref={scroll}
+          keyboardShouldPersistTaps="handled"
+          style={{ flexGrow: 0, maxHeight: height * 0.7 - keyboard }}
+          contentContainerStyle={styles.content}>
           {children}
         </ScrollView>
       </View>
-      <View style={[styles.footer, footer ? styles.footerLine : null, { paddingBottom: (ios ? 0 : insets.bottom) + space.md }]}>
+      <View style={[styles.footer, footer ? styles.footerLine : null, { paddingBottom: (ios ? 0 : Math.max(insets.bottom, keyboard)) + space.md }]}>
         {footer}
       </View>
     </View>
@@ -84,6 +119,27 @@ export function Sheet({ children, footer }: Props) {
   );
 }
 
+const FOCUSABLE = 'button:not([disabled]), input:not([disabled]), textarea:not([disabled]), a[href], [tabindex="0"]';
+
+function keepFocusInside(dialog: HTMLElement, event: KeyboardEvent) {
+  const targets = [...dialog.querySelectorAll<HTMLElement>(FOCUSABLE)];
+  const first = targets[0];
+  const last = targets.at(-1);
+  const current = document.activeElement;
+  if (first === undefined || last === undefined) {
+    event.preventDefault();
+    return;
+  }
+  const outside = !dialog.contains(current);
+  if (event.shiftKey && (current === first || current === dialog || outside)) {
+    event.preventDefault();
+    last.focus();
+  } else if (!event.shiftKey && (current === last || outside)) {
+    event.preventDefault();
+    first.focus();
+  }
+}
+
 const styles = StyleSheet.create({
   panel: { backgroundColor: colors.background },
   webRoot: { flex: 1, justifyContent: "flex-end" },
@@ -92,6 +148,7 @@ const styles = StyleSheet.create({
   webTop: { height: 44, alignItems: "center", justifyContent: "center" },
   grabber: { width: 38, height: 4, borderRadius: 2, backgroundColor: colors.border },
   close: { position: "absolute", start: space.sm, width: 44, height: 44, alignItems: "center", justifyContent: "center" },
+  pressed: { opacity: 0.6 },
   body: { flexShrink: 1 },
   content: { padding: space.xl, paddingTop: space.lg, gap: space.xl },
   footer: { paddingHorizontal: space.xl, paddingTop: space.md, gap: space.sm },

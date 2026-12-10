@@ -20,7 +20,7 @@ export function useOrderAgain() {
     if (pendingId !== null) return;
     setPendingId(orderId);
     try {
-      const { shop, lines, leftOut } = await convex.query(api.reorder.lines, { orderId });
+      const { shop, lines, leftOut, hadNotes } = await convex.query(api.reorder.lines, { orderId });
       const [first, ...rest] = lines;
       if (first === undefined) {
         showToast({ message: `مفيش حاجة من الطلب ده متاحة في ${shop.name} دلوقتي`, tone: "error" });
@@ -29,7 +29,10 @@ export function useOrderAgain() {
       if (!(await addToCart(shop, first))) return;
       for (const line of rest) useCart.getState().add(shop, line);
       router.push("/cart");
-      showToast({ message: `اتضاف للسلة${leftOutNote(leftOut)}`, icon: "✅" });
+      showToast({
+        message: `اتضاف للسلة${leftOutNote(leftOut)}${hadNotes ? " · اكتب ملاحظات الأصناف تاني لو محتاجها" : ""}`,
+        icon: "✅",
+      });
     } catch (e) {
       showToast({ message: errorMessage(e), tone: "error" });
     } finally {

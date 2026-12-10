@@ -13,6 +13,7 @@ import { PhotoBox } from "@/components/photo-box";
 import { ShopStatusPill, shopState } from "@/components/shop-status";
 import { Skeleton } from "@/components/skeleton";
 import { Unavailable } from "@/components/unavailable";
+import { useEtaMinutes } from "@/lib/eta";
 import { useNow } from "@/lib/use-now";
 import { card, colors, formatPrice, radius, space } from "@/theme";
 
@@ -38,6 +39,7 @@ export default function Shop() {
 
 function ShopMenu({ menu: { shop, sections }, focusDish }: { menu: Menu; focusDish?: string }) {
   const now = useNow();
+  const etaMinutes = useEtaMinutes(shop.prepMinutes);
   const insets = useSafeAreaInsets();
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const sectionTops = useRef(new Map<string, number>());
@@ -96,7 +98,7 @@ function ShopMenu({ menu: { shop, sections }, focusDish }: { menu: Menu; focusDi
             <View style={styles.stats}>
               <Stat value={`⭐ ${shop.rating.toFixed(1)}`} label="التقييم" />
               <View style={styles.divider} />
-              <Stat value={`${shop.prepMinutes} د`} label="التحضير" />
+              <Stat value={etaMinutes === undefined ? "..." : `${etaMinutes} د`} label="التوصيل" />
               <View style={styles.divider} />
               <Stat value={shop.minOrder > 0 ? formatPrice(shop.minOrder) : "مفيش"} label="أقل طلب" />
             </View>

@@ -14,6 +14,7 @@ import { SearchBox } from "@/components/search-box";
 import { ShopStatusPill } from "@/components/shop-status";
 import { Skeleton } from "@/components/skeleton";
 import { openFirst, shopMatches } from "@/lib/search";
+import { useEtaMinutes } from "@/lib/eta";
 import { useNow } from "@/lib/use-now";
 import { colors, radius, space } from "@/theme";
 
@@ -137,6 +138,7 @@ function Results({ query, onClear, shops, dishes }: ResultsProps) {
 }
 
 function ShopRow({ shop, now }: { shop: Doc<"shops">; now: number }) {
+  const etaMinutes = useEtaMinutes(shop.prepMinutes);
   return (
     <Pressable
       accessibilityRole="link"
@@ -150,7 +152,7 @@ function ShopRow({ shop, now }: { shop: Doc<"shops">; now: number }) {
         <View style={styles.shopMeta}>
           <Ionicons name="star" size={12} color={colors.warning} />
           <AppText variant="caption" tone="muted">
-            {shop.rating.toFixed(1)} · {shop.prepMinutes} د
+            {etaMinutes === undefined ? shop.rating.toFixed(1) : `${shop.rating.toFixed(1)} · ${etaMinutes} د`}
           </AppText>
           <ShopStatusPill shop={shop} now={now} />
         </View>

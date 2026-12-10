@@ -32,6 +32,6 @@ export const lines = query({
         quantity: item.quantity,
       });
     }
-    return { shop: { id: shop._id, name: shop.name }, lines, leftOut };
+    return { shop: { id: shop._id, name: shop.name }, lines, leftOut, hadNotes: order.items.some((i) => i.note) };
   },
 });

@@ -1,10 +1,14 @@
 import type { QueryCtx } from "../_generated/server";
 
 export const MAX_DELIVERY_FEE = 200;
+export const MAX_DELIVERY_MINUTES = 120;
+const DEFAULT_DELIVERY_MINUTES = 20;
 
-const NOT_SET_UP = { fee: 0, paused: true };
+const NOT_SET_UP = { fee: 0, paused: true, minutes: DEFAULT_DELIVERY_MINUTES };
 
 export async function readDelivery(ctx: QueryCtx) {
   const settings = await ctx.db.query("deliverySettings").first();
-  return settings ? { fee: settings.fee, paused: settings.paused } : NOT_SET_UP;
+  return settings
+    ? { fee: settings.fee, paused: settings.paused, minutes: settings.minutes ?? DEFAULT_DELIVERY_MINUTES }
+    : NOT_SET_UP;
 }

@@ -4,7 +4,7 @@ import { router } from "expo-router";
 import { Linking, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { api } from "@/convex/_generated/api";
 import { AppText } from "@/components/app-text";
-import { Button } from "@/components/button";
+import { SignedOut } from "@/components/signed-out";
 import { SUPPORT_WHATSAPP } from "@/constants";
 import { useCart } from "@/lib/cart";
 import { useSignOut } from "@/lib/push";
@@ -43,16 +43,9 @@ export default function Profile() {
 
   if (!isAuthenticated) {
     return (
-      <ScrollView contentContainerStyle={styles.screen}>
-        <View style={[styles.card, styles.guest]}>
-          <AppText style={styles.guestIcon}>👤</AppText>
-          <AppText variant="title">أهلاً بيك</AppText>
-          <AppText tone="muted" style={styles.center}>
-            سجل الدخول عشان تتابع طلباتك وتحفظ عناوينك.
-          </AppText>
-          <Button label="تسجيل الدخول" onPress={() => router.push("/sign-in")} style={styles.stretch} />
-        </View>
-        {help}
+      <ScrollView>
+        <SignedOut emoji="👤" title="أهلاً بيك" message="سجل الدخول عشان تتابع طلباتك وتحفظ عناوينك." />
+        <View style={styles.guestHelp}>{help}</View>
       </ScrollView>
     );
   }
@@ -125,10 +118,7 @@ const styles = StyleSheet.create({
   screen: { padding: space.lg, gap: space.md },
   card: { ...card, padding: space.lg },
   flex: { flex: 1 },
-  center: { textAlign: "center" },
-  stretch: { alignSelf: "stretch" },
-  guest: { alignItems: "center", gap: space.sm },
-  guestIcon: { fontSize: 40, lineHeight: 56 },
+  guestHelp: { paddingHorizontal: space.lg },
   header: { flexDirection: "row", alignItems: "center", gap: space.md },
   avatar: {
     width: 52,

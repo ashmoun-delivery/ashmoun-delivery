@@ -5,16 +5,19 @@ import { ActivityIndicator, Linking, Pressable, ScrollView, Share, StyleSheet, u
 import { SafeAreaView } from "react-native-safe-area-context";
 import { api } from "@/convex/_generated/api";
 import type { Doc, Id } from "@/convex/_generated/dataModel";
-import { nextStatuses, statusLabels, type OrderStatus } from "@/convex/lib/orderStatus";
+import { expectedArrival, nextStatuses, statusLabels, type OrderStatus } from "@/convex/lib/orderStatus";
 import { normalizePhone } from "@/convex/lib/phone";
 import { ADMIN_MAX_WIDTH, adminPage } from "@/components/admin-grid";
 import { AppText } from "@/components/app-text";
 import { Button } from "@/components/button";
+import { DishNote } from "@/components/dish-note";
 import { OrderTimeline, StatusPill } from "@/components/order-status";
 import { PriceSummary } from "@/components/price-summary";
 import { Unavailable } from "@/components/unavailable";
 import { confirm } from "@/lib/confirm";
 import { errorMessage } from "@/lib/errors";
+import { arrivalLabel } from "@/lib/eta";
+import { useNow } from "@/lib/use-now";
 import { orderCode } from "@/lib/order-code";
 import { card, colors, formatPrice, radius, space } from "@/theme";
 
@@ -54,11 +57,13 @@ export default function AdminOrder() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<OrderStatus | null>(null);
   const wide = useWindowDimensions().width >= 900;
+  const now = useNow();
 
   if (order === undefined) return <ActivityIndicator style={styles.loading} color={colors.primary} />;
   if (order === null) return <Unavailable message="الطلب ده مش موجود" />;
 
   const next = nextStatuses[order.status];
+  const arrival = expectedArrival(order);
   const activeDrivers = drivers?.filter((d) => d.active) ?? [];
   const selectedDriverId = activeDrivers.some((d) => d._id === driverId)
     ? driverId
@@ -143,6 +148,11 @@ export default function AdminOrder() {
                 <AppText variant="title">{order.shopName}</AppText>
                 <StatusPill status={order.status} />
               </View>
+              {arrival === null ? null : (
+                <AppText variant="caption" tone="muted">
+                  وعدنا العميل: {arrivalLabel(arrival, now)}
+                </AppText>
+              )}
               <View style={styles.row}>
                 <AppText variant="subtitle" style={styles.flex}>
                   {order.customerName}
@@ -204,6 +214,7 @@ export default function AdminOrder() {
                         {item.optionsLabel}
                       </AppText>
                     ) : null}
+                    <DishNote note={item.note} />
                   </View>
                   <AppText>{formatPrice(item.unitPrice * item.quantity)}</AppText>
                 </View>

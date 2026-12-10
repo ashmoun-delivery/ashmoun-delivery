@@ -85,6 +85,14 @@ describe("orders.place", () => {
     await expect(asUser.mutation(api.orders.place, { ...args, expectedTotal: 104 })).rejects.toThrow("الإجمالي اتغير");
   });
 
+  test("keeps each dish's note on its own order item", async () => {
+    const { asUser, market, addressId, milk } = await setup();
+    const items = [{ ...line(milk), note: "  من غير سكر " }, line(milk, 2)];
+    const orderId = await place(asUser, { shopId: market, addressId, note: "", items });
+    const order = await asUser.query(api.orders.get, { orderId });
+    expect(order?.items.map((i) => [i.quantity, i.note])).toEqual([[1, "من غير سكر"], [2, undefined]]);
+  });
+
   test("rejects items from another shop", async () => {
     const { asUser, market, addressId, milk, fries } = await setup();
     await expect(

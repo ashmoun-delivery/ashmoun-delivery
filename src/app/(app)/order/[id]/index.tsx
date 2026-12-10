@@ -7,17 +7,22 @@ import { ActivityIndicator, Linking, Pressable, ScrollView, StyleSheet, View } f
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { api } from "@/convex/_generated/api";
 import type { Doc } from "@/convex/_generated/dataModel";
-import { canCustomerCancel } from "@/convex/lib/orderStatus";
+import { canCustomerCancel, expectedArrival } from "@/convex/lib/orderStatus";
 import { AppText } from "@/components/app-text";
 import { Button } from "@/components/button";
+import { DishNote } from "@/components/dish-note";
 import { isActive, OrderSteps, statusLook } from "@/components/order-status";
+import { SignedOut } from "@/components/signed-out";
 import { StarRating } from "@/components/star-rating";
 import { Unavailable } from "@/components/unavailable";
+import { SUPPORT_WHATSAPP } from "@/constants";
 import { confirm } from "@/lib/confirm";
 import { errorMessage } from "@/lib/errors";
+import { arrivalLabel } from "@/lib/eta";
 import { useOrderAgain } from "@/lib/order-again";
 import { orderCode } from "@/lib/order-code";
 import { showToast } from "@/lib/toast";
+import { useNow } from "@/lib/use-now";
 import { card, colors, fonts, formatPrice, radius, space } from "@/theme";
 import { cairoFormat } from "@/lib/cairo-time";
 
@@ -26,7 +31,7 @@ const timeFormat = cairoFormat({
   minute: "2-digit",
 });
 
-function heroNote(order: Doc<"orders">) {
+function heroNote(order: Doc<"orders">, now: number) {
   switch (order.status) {
     case "created":
       return "في العادة بياخد دقيقتين";
@@ -37,7 +42,10 @@ function heroNote(order: Doc<"orders">) {
     case "cancelled":
       return "مفيش أي مبلغ عليك";
     case "confirmed":
-    case "with_driver":
+    case "with_driver": {
+      const arrival = expectedArrival(order);
+      return arrival === null ? order.shopName : `${arrivalLabel(arrival, now)} · ${order.shopName}`;
+    }
     case "returned":
       return order.shopName;
     default: {
@@ -45,6 +53,10 @@ function heroNote(order: Doc<"orders">) {
       return _exhaustive;
     }
   }
+}
+
+function supportLink(order: Doc<"orders">) {
+  return `https://wa.me/${SUPPORT_WHATSAPP}?text=${encodeURIComponent(`طلب ${orderCode(order._id)} من ${order.shopName}`)}`;
 }
 
 function paymentLine(order: Doc<"orders">) {
@@ -75,8 +87,11 @@ export default function OrderTracking() {
   const [cancelling, setCancelling] = useState(false);
   const insets = useSafeAreaInsets();
   const focused = useIsFocused();
+  const now = useNow();
 
-  if (!isLoading && !isAuthenticated) return <Unavailable message="سجّل دخولك عشان تشوف طلبك" />;
+  if (!isLoading && !isAuthenticated) {
+    return <SignedOut emoji="🧾" title="سجل الدخول عشان تشوف طلبك" message="الطلب محفوظ في حسابك، سجل بنفس الرقم." />;
+  }
   if (order === undefined) return <ActivityIndicator style={styles.loading} color={colors.primary} />;
   if (order === null) return <Unavailable message="الطلب ده مش موجود" />;
 
@@ -129,7 +144,7 @@ export default function OrderTracking() {
           {look.title}
         </AppText>
         <AppText tone="onPrimary" style={styles.heroNote}>
-          {heroNote(order)}
+          {heroNote(order, now)}
         </AppText>
       </View>
 
@@ -192,14 +207,17 @@ export default function OrderTracking() {
                   {item.quantity}×
                 </AppText>
               </View>
-              <AppText style={styles.grow}>
-                {item.name}
-                {item.optionsLabel ? (
-                  <AppText variant="caption" tone="muted">
-                    {` · ${item.optionsLabel}`}
-                  </AppText>
-                ) : null}
-              </AppText>
+              <View style={styles.grow}>
+                <AppText>
+                  {item.name}
+                  {item.optionsLabel ? (
+                    <AppText variant="caption" tone="muted">
+                      {` · ${item.optionsLabel}`}
+                    </AppText>
+                  ) : null}
+                </AppText>
+                <DishNote note={item.note} />
+              </View>
               <AppText variant="caption" tone="muted">
                 {formatPrice(item.unitPrice * item.quantity)}
               </AppText>
@@ -240,6 +258,22 @@ export default function OrderTracking() {
             </View>
           </View>
         </View>
+
+        {SUPPORT_WHATSAPP && (order.status === "confirmed" || order.status === "with_driver") ? (
+          <Pressable
+            accessibilityRole="link"
+            onPress={() => void Linking.openURL(supportLink(order))}
+            style={({ pressed }) => [styles.card, styles.row, pressed && styles.pressed]}>
+            <AppText style={styles.infoEmoji}>💬</AppText>
+            <View style={styles.grow}>
+              <AppText variant="subtitle">محتاج تغير حاجة في الطلب؟</AppText>
+              <AppText variant="caption" tone="muted">
+                كلمنا واتساب وهنساعدك
+              </AppText>
+            </View>
+            <Ionicons name="chevron-back" size={18} color={colors.faint} />
+          </Pressable>
+        ) : null}
 
         {canCustomerCancel(order.status) ? (
           <View style={styles.cancel}>
