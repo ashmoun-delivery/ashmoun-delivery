@@ -138,7 +138,7 @@ function ShopMenu({ menu: { shop, sections }, focusDish }: { menu: Menu; focusDi
           </ScrollView>
         </View>
 
-        {sections.map((section) => (
+        {sections.map((section, sectionIndex) => (
           <View
             key={section._id}
             style={styles.section}
@@ -146,7 +146,7 @@ function ShopMenu({ menu: { shop, sections }, focusDish }: { menu: Menu; focusDi
               sectionTops.current.set(section._id, e.nativeEvent.layout.y);
               scrollToFocusedDish();
             }}>
-            <AppText variant="title">{section.name}</AppText>
+            {sectionIndex > 0 ? <AppText variant="title">{section.name}</AppText> : null}
             {pairs(section.products).map((pair) => (
               <View
                 key={pair[0]._id}
@@ -221,7 +221,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     backgroundColor: colors.surface,
   },
-  info: { marginTop: -48, marginHorizontal: space.lg, padding: space.lg, gap: space.sm, ...card },
+  info: { marginTop: -48, marginBottom: space.md, marginHorizontal: space.lg, padding: space.lg, gap: space.sm, ...card },
   titleRow: { flexDirection: "row", alignItems: "center", gap: space.sm },
   name: { flex: 1 },
   stats: { flexDirection: "row", alignItems: "center", paddingTop: space.sm },
@@ -229,7 +229,6 @@ const styles = StyleSheet.create({
   divider: { width: 1, alignSelf: "stretch", backgroundColor: colors.border },
   notice: { padding: space.md, borderRadius: radius.md, backgroundColor: colors.warningSoft },
   tabsBar: {
-    marginTop: space.md,
     backgroundColor: colors.background,
     borderBottomWidth: 1,
     borderBottomColor: colors.border,
@@ -237,7 +236,7 @@ const styles = StyleSheet.create({
   tabs: { paddingHorizontal: space.lg, gap: space.lg },
   tab: { minHeight: 48, justifyContent: "center", borderBottomWidth: 3, borderBottomColor: "transparent" },
   tabActive: { borderBottomColor: colors.primary },
-  section: { paddingHorizontal: space.lg, paddingTop: space.xl, gap: space.lg },
+  section: { paddingHorizontal: space.lg, paddingTop: space.lg, gap: space.lg },
   row: { flexDirection: "row", gap: space.md },
   cell: { flex: 1 },
   skeleton: { flex: 1, backgroundColor: colors.background },
