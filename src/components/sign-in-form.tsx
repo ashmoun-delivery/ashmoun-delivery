@@ -22,7 +22,8 @@ export function SignInForm() {
   return <ActivityIndicator color={colors.primary} />;
 }
 
-type Step = { kind: "phone" } | { kind: "code"; phone: string; sentAt: number };
+type Sent = { phone: string; sentAt: number };
+type Step = { kind: "phone"; sent?: Sent } | ({ kind: "code" } & Sent);
 
 function PhoneCodeForm() {
   const { signIn } = useAuthActions();
@@ -50,6 +51,7 @@ function PhoneCodeForm() {
     if (submitting) return;
     const normalized = normalizePhone(phone);
     if (!normalized) return setError("رقم الموبايل غير صحيح");
+    if (step.kind === "phone" && step.sent?.phone === normalized) return setStep({ kind: "code", ...step.sent });
     void send(normalized);
   }
 
@@ -98,7 +100,7 @@ function PhoneCodeForm() {
             accessibilityRole="button"
             onPress={() => {
               setError(null);
-              setStep({ kind: "phone" });
+              setStep({ kind: "phone", sent: { phone: step.phone, sentAt: step.sentAt } });
             }}
             hitSlop={8}
             style={styles.link}>
@@ -113,7 +115,6 @@ function PhoneCodeForm() {
         autoComplete="one-time-code"
         textContentType="oneTimeCode"
         autoFocus
-        maxLength={CODE_LENGTH}
         value={code}
         onChangeText={(text) => {
           const digits = toLatinDigits(text).replace(/\D/g, "").slice(0, CODE_LENGTH);
