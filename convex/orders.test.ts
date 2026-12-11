@@ -14,10 +14,10 @@ async function setup() {
     const userId = await ctx.db.insert("users", { name: "سارة", phone: "01012345678", role: "customer" });
     const otherId = await ctx.db.insert("users", { name: "علي", phone: "01112345678", role: "customer" });
     const addressId = await ctx.db.insert("addresses", {
-      userId, label: "البيت", street: "شارع المدرسة", landmark: "", lastUsedAt: 1,
+      userId, street: "شارع المدرسة", lastUsedAt: 1,
     });
     const otherAddressId = await ctx.db.insert("addresses", {
-      userId: otherId, label: "البيت", street: "شارع النيل", landmark: "", lastUsedAt: 1,
+      userId: otherId, street: "شارع النيل", lastUsedAt: 1,
     });
     const shops = await ctx.db.query("shops").collect();
     const products = await ctx.db.query("products").collect();
@@ -82,7 +82,7 @@ describe("orders.place", () => {
     const order = await asUser.query(api.orders.get, { orderId });
     expect(order).toMatchObject({
       subtotal: 94, deliveryFee: 10, total: 104, payment: "cod", status: "created", note: "بسرعة",
-      address: { label: "البيت", street: "شارع المدرسة" }, customerPhone: "01012345678",
+      address: { street: "شارع المدرسة" }, customerPhone: "01012345678",
     });
     expect(order?.history).toHaveLength(1);
 

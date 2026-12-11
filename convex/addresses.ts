@@ -7,21 +7,20 @@ import { geoPoint } from "./schema";
 
 const MAX_ADDRESSES = 20;
 const MAX_STREET = 300;
-const MAX_LANDMARK = 150;
 
 const fields = {
-  label: v.string(),
   street: v.string(),
-  landmark: v.string(),
   location: v.optional(geoPoint),
+  /** Sent by app builds from before addresses lost their names; ignored. */
+  label: v.optional(v.string()),
+  landmark: v.optional(v.string()),
 };
 
-function clean({ label, street, landmark, location }: ObjectType<typeof fields>) {
-  const description = street.trim();
-  if (description.length < 3) throw new ConvexError("اكتب وصف العنوان");
-  if (description.length > MAX_STREET) throw new ConvexError("وصف العنوان طويل، اختصره شوية");
-  if (landmark.trim().length > MAX_LANDMARK) throw new ConvexError("العلامة المميزة طويلة، اختصرها شوية");
-  return { label: label.trim().slice(0, 30) || "البيت", street: description, landmark: landmark.trim(), location };
+function clean({ street, location }: ObjectType<typeof fields>) {
+  const text = street.trim();
+  if (text.length < 3) throw new ConvexError("اكتب العنوان");
+  if (text.length > MAX_STREET) throw new ConvexError("العنوان طويل، اختصره شوية");
+  return { street: text, location };
 }
 
 async function ownAddress(ctx: QueryCtx, addressId: Id<"addresses">) {

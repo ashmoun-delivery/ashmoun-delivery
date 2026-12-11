@@ -84,10 +84,11 @@ export default defineSchema({
 
   addresses: defineTable({
     userId: v.id("users"),
-    label: v.string(),
     street: v.string(),
-    landmark: v.string(),
     location: v.optional(geoPoint),
+    // Addresses saved before names were dropped still carry these; nothing reads them.
+    label: v.optional(v.string()),
+    landmark: v.optional(v.string()),
     lastUsedAt: v.number(),
   }).index("by_user", ["userId", "lastUsedAt"]),
 
@@ -170,10 +171,11 @@ export default defineSchema({
     rating: v.optional(v.number()),
     address: v.object({
       zoneName: v.optional(v.string()),
-      label: v.string(),
       street: v.string(),
-      landmark: v.string(),
       location: v.optional(geoPoint),
+      // Orders placed before addresses lost their names still carry these; nothing reads them.
+      label: v.optional(v.string()),
+      landmark: v.optional(v.string()),
     }),
     customerName: v.string(),
     customerPhone: v.string(),
