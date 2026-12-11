@@ -118,7 +118,7 @@ export default function CategoryShops() {
         </View>
 
         <View style={styles.list}>
-          {shops === undefined || dishes === undefined ? (
+          {shops === undefined ? (
             <>
               <Skeleton height={300} radius={radius.lg} />
               <Skeleton height={300} radius={radius.lg} />
