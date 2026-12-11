@@ -13,7 +13,7 @@ import { DishCard } from "@/components/dish-card";
 import { DishNote } from "@/components/dish-note";
 import { PhotoBox } from "@/components/photo-box";
 import { PriceSummary } from "@/components/price-summary";
-import { cartProblem, cartShops, useCart, useCartQuote, type CartShop } from "@/lib/cart";
+import { cartProblem, cartShops, shopUnavailable, useCart, useCartQuote, type CartShop } from "@/lib/cart";
 import { useToastClearance } from "@/lib/toast";
 import { useNow } from "@/lib/use-now";
 import { colors, fonts, formatPrice, space } from "@/theme";
@@ -51,7 +51,7 @@ export default function Cart() {
       <Stack.Screen options={{ title: "السلة" }} />
       <ScrollView contentContainerStyle={styles.content}>
         {cartShops(lines).map((group) => (
-          <ShopLines key={group.shop.id} {...group} priced={priced} />
+          <ShopLines key={group.shop.id} {...group} priced={priced} now={now} />
         ))}
         <Upsell shop={lastShop} now={now} inCartOnOpen={inCartOnOpen} />
         <PriceSummary
@@ -74,21 +74,44 @@ export default function Cart() {
 
 type ShopGroup = ReturnType<typeof cartShops>[number];
 
-function ShopLines({ shop, lines, priced }: ShopGroup & { priced: { unitPrices: number[]; imageUrls: (string | null)[] } | undefined }) {
+type Priced = Extract<ReturnType<typeof useCartQuote>, { kind: "ok" }>;
+
+function ShopLines({ shop, lines, priced, now }: ShopGroup & { priced: Priced | undefined; now: number }) {
   const setQuantity = useCart((s) => s.setQuantity);
   const openShop = () => router.dismissTo({ pathname: "/shop/[id]", params: { id: shop.id } });
+  const quoted = priced?.shops.find((s) => s.id === shop.id);
+  const unavailable = quoted ? shopUnavailable(quoted, now) : null;
 
   return (
-    <View>
+    <View style={styles.group}>
       <View style={styles.shopRow}>
-        <AppText variant="subtitle" tone="muted" numberOfLines={1} style={styles.shopName}>
-          {shop.name}
-        </AppText>
-        <Pressable accessibilityRole="link" onPress={openShop} hitSlop={8} style={({ pressed }) => [styles.link, pressed && styles.pressed]}>
-          <AppText variant="caption" tone="primaryInk" style={styles.bold}>
-            + ضيف أصناف
+        <View style={styles.shopName}>
+          <AppText variant="subtitle" numberOfLines={1}>
+            {shop.name}
           </AppText>
-        </Pressable>
+          {unavailable ? (
+            <AppText variant="caption" tone="danger">
+              {unavailable}
+            </AppText>
+          ) : null}
+        </View>
+        {unavailable ? (
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => lines.forEach(({ line }) => setQuantity(line.key, 0))}
+            hitSlop={8}
+            style={({ pressed }) => [styles.link, pressed && styles.pressed]}>
+            <AppText variant="caption" tone="danger" style={styles.bold}>
+              شيل المحل
+            </AppText>
+          </Pressable>
+        ) : (
+          <Pressable accessibilityRole="link" onPress={openShop} hitSlop={8} style={({ pressed }) => [styles.link, pressed && styles.pressed]}>
+            <AppText variant="caption" tone="primaryInk" style={styles.bold}>
+              + ضيف أصناف
+            </AppText>
+          </Pressable>
+        )}
       </View>
       {lines.map(({ line, quoteIndex }, index) => (
         <View key={line.key} style={[styles.line, index > 0 && styles.lineDivider]}>
@@ -124,7 +147,9 @@ function Upsell({ shop, now, inCartOnOpen }: { shop: CartShop; now: number; inCa
 
   return (
     <View style={styles.upsell}>
-      <AppText variant="title">ضيف مع طلبك</AppText>
+      <AppText variant="title" numberOfLines={1}>
+        ضيف من {shop.name}
+      </AppText>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.bleed} contentContainerStyle={styles.upsellRow}>
         {upsell.map((product) => (
           <DishCard key={product._id} product={product} shop={menu.shop} now={now} subtitle="" style={styles.upsellCard} />
@@ -148,6 +173,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.primarySoft,
   },
   emptyButton: { alignSelf: "stretch", marginTop: space.md },
+  group: { paddingBottom: space.sm, borderBottomWidth: 1, borderBottomColor: colors.border },
   shopRow: { flexDirection: "row", alignItems: "center", gap: space.sm },
   shopName: { flex: 1 },
   link: { minHeight: 44, justifyContent: "center" },

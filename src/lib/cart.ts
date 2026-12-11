@@ -133,14 +133,22 @@ export function cartCount(lines: CartLine[]) {
 }
 
 // Why the cart can't be ordered right now, or null when it can.
+type QuotedShop = Extract<ReturnType<typeof useCartQuote>, { kind: "ok" }>["shops"][number];
+
+export function shopUnavailable(shop: QuotedShop, now: number) {
+  if (shop.paused) return "واقف استقبال طلبات مؤقتاً";
+  if (!isOpenAt(shop.hours, now)) return "مقفول دلوقتي";
+  return null;
+}
+
 export function cartProblem(quote: ReturnType<typeof useCartQuote>, now: number) {
   if (quote === undefined) return null;
   if (quote.kind === "invalid") return quote.message;
   if (quote.deliveryPaused) return "التوصيل واقف دلوقتي، جرب كمان شوية";
-  const paused = quote.shops.find((s) => s.paused);
-  if (paused) return `${paused.name} واقف استقبال طلبات مؤقتاً، شيل أصنافه أو جرب كمان شوية`;
-  const closed = quote.shops.find((s) => !isOpenAt(s.hours, now));
-  if (closed) return `${closed.name} مقفول دلوقتي، شيل أصنافه أو اطلب لما يفتح`;
+  for (const shop of quote.shops) {
+    const reason = shopUnavailable(shop, now);
+    if (reason) return `${shop.name} ${reason}، شيل أصنافه أو ${shop.paused ? "جرب كمان شوية" : "اطلب لما يفتح"}`;
+  }
   return null;
 }
 
