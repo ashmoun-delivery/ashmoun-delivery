@@ -2,11 +2,10 @@ import { ConvexError, v, type Infer } from "convex/values";
 import type { Doc, Id } from "./_generated/dataModel";
 import { mutation, query, type QueryCtx } from "./_generated/server";
 import { checkPhoto } from "./adminCatalog";
+import { MAX_SECTION_ENTRIES, MAX_SECTION_TITLE } from "./lib/home";
 import { requireAdmin } from "./lib/session";
 import { bannerLink } from "./schema";
 
-const MAX_TITLE = 40;
-export const MAX_SECTION_ENTRIES = 30;
 
 const step = v.union(v.literal(-1), v.literal(1));
 
@@ -25,7 +24,7 @@ function nextSortOrder(rows: Ordered[]) {
 
 function cleanTitle(title: string) {
   const trimmed = title.trim();
-  if (trimmed === "" || trimmed.length > MAX_TITLE) throw new ConvexError(`العنوان لازم يكون من حرف لـ ${MAX_TITLE} حرف`);
+  if (trimmed === "" || trimmed.length > MAX_SECTION_TITLE) throw new ConvexError(`العنوان لازم يكون من حرف لـ ${MAX_SECTION_TITLE} حرف`);
   return trimmed;
 }
 

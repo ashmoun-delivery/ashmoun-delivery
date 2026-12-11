@@ -10,14 +10,14 @@ function storageIdFrom(json: unknown) {
   throw new Error("upload response has no storageId");
 }
 
-/** Opens the photo library and uploads the picked photo; resolves to null when the admin cancels. */
-export function usePhotoUpload() {
+/** Opens the photo library, cropped to `aspect`, and uploads the picked photo; resolves to null when the admin cancels. */
+export function usePhotoUpload({ aspect = [4, 3] }: { aspect?: [number, number] } = {}) {
   const generateUploadUrl = useMutation(api.adminCatalog.generatePhotoUploadUrl);
   return async () => {
     const picked = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ["images"],
       allowsEditing: true,
-      aspect: [4, 3],
+      aspect,
       quality: 0.7,
     });
     if (picked.canceled) return null;
