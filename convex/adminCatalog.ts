@@ -65,7 +65,7 @@ export const generatePhotoUploadUrl = mutation({
 
 type PhotoCheck = { kind: "ok"; url: string } | { kind: "rejected"; message: string };
 
-async function checkPhoto(ctx: MutationCtx, storageId: Id<"_storage">): Promise<PhotoCheck> {
+export async function checkPhoto(ctx: MutationCtx, storageId: Id<"_storage">): Promise<PhotoCheck> {
   const file = await ctx.db.system.get(storageId);
   const url = await ctx.storage.getUrl(storageId);
   if (file === null || url === null) return { kind: "rejected", message: "الصورة مش موجودة، جرب ترفعها تاني" };

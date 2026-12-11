@@ -15,6 +15,7 @@ import type * as auth from "../auth.js";
 import type * as catalog from "../catalog.js";
 import type * as crons from "../crons.js";
 import type * as delivery from "../delivery.js";
+import type * as home from "../home.js";
 import type * as http from "../http.js";
 import type * as lib_delivery from "../lib/delivery.js";
 import type * as lib_hours from "../lib/hours.js";
@@ -45,6 +46,7 @@ declare const fullApi: ApiFromModules<{
   catalog: typeof catalog;
   crons: typeof crons;
   delivery: typeof delivery;
+  home: typeof home;
   http: typeof http;
   "lib/delivery": typeof lib_delivery;
   "lib/hours": typeof lib_hours;
