@@ -38,12 +38,12 @@ export function SignInForm({ checkout }: { checkout: boolean }) {
 }
 
 type Sent = { phone: string; sentAt: number };
-type Step = { kind: "phone"; sent?: Sent } | ({ kind: "code"; resent: boolean } & Sent);
+type Step = { kind: "phone"; sent?: Sent; fromCode: boolean } | ({ kind: "code"; resent: boolean } & Sent);
 
 let lastSent: Sent | undefined;
 
-function liveSent() {
-  return lastSent && Date.now() - lastSent.sentAt < CODE_MAX_AGE_MS ? lastSent : undefined;
+function live(sent: Sent | undefined) {
+  return sent && Date.now() - sent.sentAt < CODE_MAX_AGE_MS ? sent : undefined;
 }
 
 function parsePhone(input: string) {
@@ -57,8 +57,8 @@ function spaced(phone: string) {
 
 function PhoneCodeForm({ checkout }: { checkout: boolean }) {
   const { signIn } = useAuthActions();
-  const [step, setStep] = useState<Step>(() => ({ kind: "phone", sent: liveSent() }));
-  const [phone, setPhone] = useState(() => liveSent()?.phone ?? "");
+  const [step, setStep] = useState<Step>(() => ({ kind: "phone", sent: live(lastSent), fromCode: false }));
+  const [phone, setPhone] = useState(() => live(lastSent)?.phone.slice(1) ?? "");
   const [phoneFocused, setPhoneFocused] = useState(false);
   const [code, setCode] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -83,7 +83,8 @@ function PhoneCodeForm({ checkout }: { checkout: boolean }) {
     if (submitting) return;
     const normalized = parsePhone(phone);
     if (!normalized) return setError("رقم الموبايل غير صحيح");
-    if (step.kind === "phone" && step.sent?.phone === normalized) return setStep({ kind: "code", ...step.sent, resent: false });
+    const sent = step.kind === "phone" ? live(step.sent) : undefined;
+    if (sent?.phone === normalized) return setStep({ kind: "code", ...sent, resent: false });
     void send(normalized);
   }
 
@@ -103,7 +104,7 @@ function PhoneCodeForm({ checkout }: { checkout: boolean }) {
 
   if (step.kind === "phone") {
     return (
-      <StepView step={1} back={step.sent !== undefined}>
+      <StepView step={1} back={step.fromCode}>
         <View>
           <AppText variant="title">ادخل برقم موبايلك</AppText>
           <AppText tone="muted">
@@ -153,7 +154,7 @@ function PhoneCodeForm({ checkout }: { checkout: boolean }) {
             accessibilityLabel="تعديل الرقم"
             onPress={() => {
               setError(null);
-              setStep({ kind: "phone", sent: { phone: step.phone, sentAt: step.sentAt } });
+              setStep({ kind: "phone", sent: { phone: step.phone, sentAt: step.sentAt }, fromCode: true });
             }}
             hitSlop={12}
             style={({ pressed }) => [styles.edit, pressed && styles.pressed]}>
