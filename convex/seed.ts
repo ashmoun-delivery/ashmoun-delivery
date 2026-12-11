@@ -1,9 +1,9 @@
 import { type Infer, v } from "convex/values";
 import { internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
-import { internalAction, internalMutation, internalQuery, type MutationCtx } from "./_generated/server";
+import { internalAction, internalMutation, internalQuery, type MutationCtx, type QueryCtx } from "./_generated/server";
 import type { WeeklyHours } from "./lib/hours";
-import type { optionGroup } from "./schema";
+import type { bannerLink, optionGroup, sectionContent } from "./schema";
 
 type OptionGroup = Infer<typeof optionGroup>;
 
@@ -30,6 +30,11 @@ export type SeedCatalog = {
     menu: { section: string; products: SeedProduct[] }[];
   }[];
   drivers: { name: string; phone: string }[];
+};
+
+export type SeedHome = {
+  banners: { image: string; link: { kind: "none" } | { kind: "shop"; shop: string } | { kind: "section"; section: string } }[];
+  sections: { title: string; kind: "products" | "shops"; entries: string[] }[];
 };
 
 export const h = (hour: number) => hour * 60;
@@ -236,6 +241,47 @@ const catalog: SeedCatalog = {
   ],
 };
 
+const home: SeedHome = {
+  banners: [
+    { image: "banner-special-offers", link: { kind: "section", section: "عروض خاصة" } },
+    { image: "banner-abu-ali-grill", link: { kind: "shop", shop: "مطعم أبو علي" } },
+    { image: "banner-breakfast", link: { kind: "section", section: "فطار البيت" } },
+    { image: "banner-pharmacy-24h", link: { kind: "shop", shop: "صيدلية الشفاء" } },
+  ],
+  sections: [
+    {
+      title: "عروض خاصة",
+      kind: "products",
+      entries: [
+        "وجبة شاورما عربي",
+        "فتة شاورما فراخ",
+        "سندوتش كفتة بالعيش البلدي",
+        "طاجن بامية باللحمة",
+        "ميكس كباب وكفتة (ربع كيلو)",
+        "سندوتش شاورما فراخ",
+        "نص فرخة مشوية على الفحم",
+      ],
+    },
+    {
+      title: "أشهر المحلات",
+      kind: "shops",
+      entries: ["مطعم أبو علي", "مطعم الشام الأصيل", "سوبر ماركت النور", "صيدلية الشفاء", "بقالة الأمانة"],
+    },
+    {
+      title: "فطار البيت",
+      kind: "products",
+      entries: [
+        "فول مدمس (كيس)",
+        "بيض بلدي (طبق 30)",
+        "جبنة قريش (نص كيلو)",
+        "لبن جهينة كامل الدسم 1 لتر",
+        "شاي العروسة 250 جم",
+        "عسل أسود (1 كيلو)",
+      ],
+    },
+  ],
+};
+
 type Images = Map<string, Id<"_storage">>;
 
 async function photo(ctx: MutationCtx, images: Images, image: string | undefined) {
@@ -278,6 +324,47 @@ export async function insertCatalog(ctx: MutationCtx, { categories, shops, drive
   }
 }
 
+function idsByName<T>(ids: Map<string, T>, names: string[]) {
+  return names.flatMap((name) => {
+    const id = ids.get(name);
+    return id === undefined ? [] : [id];
+  });
+}
+
+async function insertHome(ctx: MutationCtx, { banners, sections }: SeedHome, images: Images) {
+  const shops = new Map((await ctx.db.query("shops").collect()).map((s) => [s.name, s._id]));
+  const products = new Map((await ctx.db.query("products").collect()).map((p) => [p.name, p._id]));
+  const sectionIds = new Map<string, Id<"homeSections">>();
+  for (const [sortOrder, { title, kind, entries }] of sections.entries()) {
+    const content: Infer<typeof sectionContent> =
+      kind === "products" ? { kind, ids: idsByName(products, entries) } : { kind, ids: idsByName(shops, entries) };
+    sectionIds.set(title, await ctx.db.insert("homeSections", { title, content, sortOrder, visible: true }));
+  }
+  const resolveLink = (link: SeedHome["banners"][number]["link"]): Infer<typeof bannerLink> => {
+    switch (link.kind) {
+      case "none":
+        return link;
+      case "shop": {
+        const shopId = shops.get(link.shop);
+        return shopId === undefined ? { kind: "none" } : { kind: "shop", shopId };
+      }
+      case "section": {
+        const sectionId = sectionIds.get(link.section);
+        return sectionId === undefined ? { kind: "none" } : { kind: "section", sectionId };
+      }
+      default: {
+        const _exhaustive: never = link;
+        return _exhaustive;
+      }
+    }
+  };
+  for (const [sortOrder, { image, link }] of banners.entries()) {
+    const banner = await photo(ctx, images, image);
+    if (banner.imageId === undefined) continue;
+    await ctx.db.insert("homeBanners", { ...banner, link: resolveLink(link), sortOrder, visible: true });
+  }
+}
+
 function imageNames({ categories, shops }: SeedCatalog) {
   return [
     ...categories.map((c) => c.image),
@@ -285,21 +372,41 @@ function imageNames({ categories, shops }: SeedCatalog) {
   ].filter((image) => image !== undefined);
 }
 
-export const hasCatalog = internalQuery({
+async function hasCatalog(ctx: QueryCtx) {
+  return (await ctx.db.query("categories").first()) !== null;
+}
+
+async function hasHome(ctx: QueryCtx) {
+  return (await ctx.db.query("homeBanners").first()) !== null || (await ctx.db.query("homeSections").first()) !== null;
+}
+
+export const missing = internalQuery({
   args: {},
-  handler: async (ctx) => (await ctx.db.query("categories").first()) !== null,
+  handler: async (ctx) => ({ catalog: !(await hasCatalog(ctx)), home: !(await hasHome(ctx)) }),
 });
 
-export const replaceCatalog = internalMutation({
-  args: { images: v.array(v.object({ name: v.string(), storageId: v.id("_storage") })) },
-  handler: async (ctx, { images }) => {
-    for (const table of ["products", "menuSections", "shops", "categories"] as const) {
-      for (const doc of await ctx.db.query(table).collect()) {
-        if ("imageId" in doc && doc.imageId !== undefined) await ctx.storage.delete(doc.imageId);
-        await ctx.db.delete(doc._id);
+export const replaceSeed = internalMutation({
+  args: {
+    replace: v.boolean(),
+    images: v.array(v.object({ name: v.string(), storageId: v.id("_storage") })),
+  },
+  handler: async (ctx, { replace, images }) => {
+    const withCatalog = replace || !(await hasCatalog(ctx));
+    const withHome = replace || !(await hasHome(ctx));
+    if (replace) {
+      for (const table of ["homeBanners", "homeSections", "products", "menuSections", "shops", "categories"] as const) {
+        for (const doc of await ctx.db.query(table).collect()) {
+          if ("imageId" in doc && doc.imageId !== undefined) await ctx.storage.delete(doc.imageId);
+          await ctx.db.delete(doc._id);
+        }
       }
     }
-    await insertCatalog(ctx, catalog, new Map(images.map((i) => [i.name, i.storageId])));
+    const imageIds = new Map(images.map((i) => [i.name, i.storageId]));
+    if (withCatalog) await insertCatalog(ctx, catalog, imageIds);
+    if (withHome) await insertHome(ctx, home, imageIds);
+    const used = new Set([...(withCatalog ? imageNames(catalog) : []), ...(withHome ? home.banners.map((b) => b.image) : [])]);
+    for (const { name, storageId } of images) if (!used.has(name)) await ctx.storage.delete(storageId);
+    return withCatalog ? "seeded" : withHome ? "seeded home" : "already seeded";
   },
 });
 
@@ -307,15 +414,16 @@ export const replaceCatalog = internalMutation({
 export const run = internalAction({
   args: { ref: v.optional(v.string()), replace: v.optional(v.boolean()) },
   handler: async (ctx, { ref = "main", replace = false }): Promise<string> => {
-    if (!replace && (await ctx.runQuery(internal.seed.hasCatalog, {}))) return "already seeded";
+    const missing = replace ? { catalog: true, home: true } : await ctx.runQuery(internal.seed.missing, {});
+    if (!missing.catalog && !missing.home) return "already seeded";
+    const names = [...(missing.catalog ? imageNames(catalog) : []), ...(missing.home ? home.banners.map((b) => b.image) : [])];
     const images = await Promise.all(
-      [...new Set(imageNames(catalog))].map(async (name) => {
+      [...new Set(names)].map(async (name) => {
         const response = await fetch(`https://raw.githubusercontent.com/me-safty/ashmoun-delivery/${ref}/seed/images/${name}.jpg`);
         if (!response.ok) throw new Error(`${name}.jpg: HTTP ${response.status}`);
         return { name, storageId: await ctx.storage.store(await response.blob()) };
       }),
     );
-    await ctx.runMutation(internal.seed.replaceCatalog, { images });
-    return "seeded";
+    return await ctx.runMutation(internal.seed.replaceSeed, { replace, images });
   },
 });
