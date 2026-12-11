@@ -26,3 +26,7 @@ export type Order = ReturnType<typeof normalizeOrder>;
 export function shopNames(shops: { name: string }[]) {
   return shops.map((s) => s.name).join(" + ");
 }
+
+export function itemsByShop(order: Pick<Order, "shops" | "items">) {
+  return order.shops.map((shop) => ({ shop, items: order.items.filter((i) => i.shopId === shop.shopId) }));
+}

@@ -4,6 +4,7 @@ import { router } from "expo-router";
 import { useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { api } from "@/convex/_generated/api";
+import { shopNames } from "@/convex/lib/orders";
 import { AdminGrid, adminPage } from "@/components/admin-grid";
 import { AppText } from "@/components/app-text";
 import { StatusPill } from "@/components/order-status";
@@ -50,7 +51,7 @@ export default function AdminOrders() {
               style={styles.card}>
               <View style={styles.row}>
                 <AppText variant="subtitle">
-                  {orderCode(order._id)} · {order.shopName}
+                  {orderCode(order._id)} · {shopNames(order.shops)}
                 </AppText>
                 <StatusPill status={order.status} />
               </View>

@@ -6,7 +6,8 @@ import { useState } from "react";
 import { ActivityIndicator, Linking, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { api } from "@/convex/_generated/api";
-import type { Doc } from "@/convex/_generated/dataModel";
+import { extraShopsCharge } from "@/convex/lib/delivery";
+import { itemsByShop, shopNames, type Order } from "@/convex/lib/orders";
 import { canCustomerCancel, expectedArrival } from "@/convex/lib/orderStatus";
 import { AppText } from "@/components/app-text";
 import { Button } from "@/components/button";
@@ -31,23 +32,24 @@ const timeFormat = cairoFormat({
   minute: "2-digit",
 });
 
-function heroNote(order: Doc<"orders">, now: number) {
+function heroNote(order: Order, now: number) {
+  const names = shopNames(order.shops);
   switch (order.status) {
     case "created":
       return "في العادة بياخد دقيقتين";
     case "delivered": {
       const at = order.history.findLast((h) => h.status === "delivered")?.at;
-      return at === undefined ? order.shopName : `${timeFormat(at)} · ${order.shopName}`;
+      return at === undefined ? names : `${timeFormat(at)} · ${names}`;
     }
     case "cancelled":
       return "مفيش أي مبلغ عليك";
     case "confirmed":
     case "with_driver": {
       const arrival = expectedArrival(order);
-      return arrival === null ? order.shopName : `${arrivalLabel(arrival, now)} · ${order.shopName}`;
+      return arrival === null ? names : `${arrivalLabel(arrival, now)} · ${names}`;
     }
     case "returned":
-      return order.shopName;
+      return names;
     default: {
       const _exhaustive: never = order.status;
       return _exhaustive;
@@ -55,11 +57,11 @@ function heroNote(order: Doc<"orders">, now: number) {
   }
 }
 
-function supportLink(order: Doc<"orders">) {
-  return `https://wa.me/${SUPPORT_WHATSAPP}?text=${encodeURIComponent(`طلب ${orderCode(order._id)} من ${order.shopName}`)}`;
+function supportLink(order: Order) {
+  return `https://wa.me/${SUPPORT_WHATSAPP}?text=${encodeURIComponent(`طلب ${orderCode(order._id)} من ${shopNames(order.shops)}`)}`;
 }
 
-function paymentLine(order: Doc<"orders">) {
+function paymentLine(order: Order) {
   switch (order.status) {
     case "created":
     case "confirmed":
@@ -99,12 +101,13 @@ export default function OrderTracking() {
   const driver = order.status === "with_driver" ? order.driver : undefined;
   const reordering = pendingId === order._id;
   const payment = paymentLine(order);
+  const rated = order.shops.every((s) => s.rating !== undefined);
 
   async function onCancel() {
     if (!order) return;
     const sure = await confirm({
       title: "تلغي الطلب؟",
-      message: `هنلغي طلبك من ${order.shopName}.`,
+      message: `هنلغي طلبك من ${shopNames(order.shops)}.`,
       confirmLabel: "إلغاء الطلب",
     });
     if (!sure) return;
@@ -154,8 +157,17 @@ export default function OrderTracking() {
         {order.status === "delivered" ? (
           <>
             <View style={[styles.card, styles.center]}>
-              <AppText variant="subtitle">{order.rating === undefined ? "إيه رأيك في الطلب؟" : "تقييمك للطلب"}</AppText>
-              <StarRating orderId={order._id} rating={order.rating} />
+              <AppText variant="subtitle">{rated ? "تقييمك للطلب" : "إيه رأيك في الطلب؟"}</AppText>
+              {order.shops.map((shop) => (
+                <View key={shop.shopId} style={styles.center}>
+                  {order.shops.length > 1 ? (
+                    <AppText variant="caption" tone="muted">
+                      {shop.name}
+                    </AppText>
+                  ) : null}
+                  <StarRating orderId={order._id} shopId={shop.shopId} rating={shop.rating} />
+                </View>
+              ))}
             </View>
             <Button label="اطلب نفس الطلب تاني" loading={reordering} onPress={() => void orderAgain(order._id)} />
           </>
@@ -164,7 +176,7 @@ export default function OrderTracking() {
         {order.status === "cancelled" || order.status === "returned" ? (
           <Button
             kind="secondary"
-            label={`اطلب من ${order.shopName} تاني`}
+            label={order.shops.length === 1 ? `اطلب من ${order.shops[0].name} تاني` : "اطلب نفس الطلب تاني"}
             loading={reordering}
             onPress={() => void orderAgain(order._id)}
           />
@@ -192,34 +204,51 @@ export default function OrderTracking() {
         ) : null}
 
         <View style={styles.card}>
-          <View style={styles.row}>
-            <AppText variant="subtitle" style={styles.grow}>
-              {order.shopName}
-            </AppText>
-            <AppText variant="subtitle" tone="primary">
-              {formatPrice(order.total)}
-            </AppText>
-          </View>
-          {order.items.map((item, index) => (
-            <View key={`${item.productId}-${index}`} style={styles.itemRow}>
-              <View style={styles.qty}>
-                <AppText variant="caption" style={styles.qtyLabel}>
-                  {item.quantity}×
+          {itemsByShop(order).map(({ shop, items }, shopIndex) => (
+            <View key={shop.shopId} style={styles.shopItems}>
+              <View style={styles.row}>
+                <AppText variant="subtitle" style={styles.grow}>
+                  {shop.name}
                 </AppText>
+                {shopIndex === 0 ? (
+                  <AppText variant="subtitle" tone="primary">
+                    {formatPrice(order.total)}
+                  </AppText>
+                ) : null}
               </View>
-              <View style={styles.grow}>
-                <AppText>
-                  {item.name}
-                  {item.optionsLabel ? (
-                    <AppText variant="caption" tone="muted">
-                      {` · ${item.optionsLabel}`}
+              {items.map((item, index) => (
+                <View key={`${item.productId}-${index}`} style={styles.itemRow}>
+                  <View style={styles.qty}>
+                    <AppText variant="caption" style={styles.qtyLabel}>
+                      {item.quantity}×
                     </AppText>
-                  ) : null}
+                  </View>
+                  <View style={styles.grow}>
+                    <AppText>
+                      {item.name}
+                      {item.optionsLabel ? (
+                        <AppText variant="caption" tone="muted">
+                          {` · ${item.optionsLabel}`}
+                        </AppText>
+                      ) : null}
+                    </AppText>
+                    <DishNote note={item.note} />
+                  </View>
+                  <AppText variant="caption" tone="muted">
+                    {formatPrice(item.unitPrice * item.quantity)}
+                  </AppText>
+                </View>
+              ))}
+            </View>
+          ))}
+          {order.removedShops.map((shop) => (
+            <View key={shop.shopId} style={styles.row}>
+              <Ionicons name="remove-circle" size={18} color={colors.muted} />
+              <AppText variant="caption" tone="muted" style={styles.grow}>
+                <AppText variant="caption" tone="muted" style={styles.struck}>
+                  {shop.name}
                 </AppText>
-                <DishNote note={item.note} />
-              </View>
-              <AppText variant="caption" tone="muted">
-                {formatPrice(item.unitPrice * item.quantity)}
+                {" · المحل مقدرش يجهز طلبك، شلناه من الطلب والحساب"}
               </AppText>
             </View>
           ))}
@@ -229,7 +258,13 @@ export default function OrderTracking() {
             </AppText>
           ) : null}
           <AppText variant="caption" tone="muted">
-            {`الأصناف ${formatPrice(order.subtotal)} · التوصيل ${formatPrice(order.deliveryFee)}`}
+            {[
+              `الأصناف ${formatPrice(order.subtotal)}`,
+              `التوصيل ${formatPrice(order.deliveryFee)}`,
+              ...(order.shops.length > 1
+                ? [`المحلات الزيادة ${formatPrice(extraShopsCharge(order.extraShopFee, order.shops.length))}`]
+                : []),
+            ].join(" · ")}
           </AppText>
         </View>
 
@@ -314,6 +349,8 @@ const styles = StyleSheet.create({
   centerText: { textAlign: "center" },
   row: { flexDirection: "row", alignItems: "center", gap: space.md },
   grow: { flex: 1 },
+  shopItems: { gap: space.sm },
+  struck: { textDecorationLine: "line-through" },
   itemRow: { flexDirection: "row", alignItems: "flex-start", gap: space.sm },
   qty: {
     minWidth: 32,
