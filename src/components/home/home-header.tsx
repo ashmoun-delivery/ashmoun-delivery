@@ -3,13 +3,15 @@ import { useConvexAuth, useQuery } from "convex/react";
 import { router, useIsFocused } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { Pressable, StyleSheet, View } from "react-native";
+import { useEffect, useState } from "react";
+import Animated, { css, useReducedMotion } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Path } from "react-native-svg";
 import { api } from "@/convex/_generated/api";
 import { AppText } from "@/components/app-text";
 import { DELIVERY_AREA } from "@/constants";
 import { addressName } from "@/lib/address";
-import { colors, radius, space } from "@/theme";
+import { colors, fonts, radius, space } from "@/theme";
 
 export function HomeHeader() {
   const insets = useSafeAreaInsets();
@@ -44,10 +46,42 @@ export function HomeHeader() {
           onPress={() => router.navigate({ pathname: "/search", params: { focus: String(Date.now()) } })}
           style={({ pressed }) => [styles.search, pressed && styles.pressed]}>
           <Ionicons name="search" size={20} color={colors.muted} />
-          <AppText tone="muted">دور على أكلة أو محل</AppText>
+          <SearchHint running={focused} />
         </Pressable>
       </View>
       <Wave />
+    </View>
+  );
+}
+
+const WORDS = ["أكلة", "قهوة", "بيتزا", "حلويات", "صيدلية", "عيش"] as const;
+
+function SearchHint({ running }: { running: boolean }) {
+  const reduceMotion = useReducedMotion();
+  const [typed, setTyped] = useState({ word: 0, length: 0, deleting: false });
+
+  useEffect(() => {
+    if (!running || reduceMotion) return;
+    const word = WORDS[typed.word];
+    const full = !typed.deleting && typed.length === word.length;
+    const empty = typed.deleting && typed.length === 0;
+    const next = full
+      ? { ...typed, deleting: true }
+      : empty
+        ? { word: (typed.word + 1) % WORDS.length, length: 0, deleting: false }
+        : { ...typed, length: typed.length + (typed.deleting ? -1 : 1) };
+    const delay = full ? 1400 : empty ? 250 : typed.deleting ? 55 : 110;
+    const timer = setTimeout(() => setTyped(next), delay);
+    return () => clearTimeout(timer);
+  }, [running, reduceMotion, typed]);
+
+  if (reduceMotion) return <AppText tone="muted">دور على أكلة أو محل</AppText>;
+  return (
+    <View style={styles.hint} importantForAccessibility="no-hide-descendants" aria-hidden>
+      <AppText tone="muted">
+        دور على <AppText style={styles.word}>{WORDS[typed.word].slice(0, typed.length)}</AppText>
+      </AppText>
+      <Animated.View style={caret.blink} />
     </View>
   );
 }
@@ -74,5 +108,20 @@ const styles = StyleSheet.create({
     borderRadius: radius.pill,
     backgroundColor: colors.surface,
   },
+  hint: { flexDirection: "row", alignItems: "center", gap: 1 },
+  word: { fontFamily: fonts.semibold },
   wave: { marginTop: -1 },
+});
+
+const caret = css.create({
+  blink: {
+    width: 2,
+    height: 18,
+    borderRadius: 1,
+    backgroundColor: colors.primary,
+    animationName: { "0%": { opacity: 1 }, "50%": { opacity: 1 }, "51%": { opacity: 0 }, "100%": { opacity: 0 } },
+    animationDuration: "1s",
+    animationIterationCount: "infinite",
+    animationTimingFunction: "linear",
+  },
 });
