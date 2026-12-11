@@ -2,7 +2,7 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { useQuery } from "convex/react";
 import { StatusBar } from "expo-status-bar";
 import { router, Stack, useIsFocused, useLocalSearchParams } from "expo-router";
-import { useState } from "react";
+import { useRef, useState, type ComponentRef } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { api } from "@/convex/_generated/api";
@@ -59,6 +59,7 @@ export default function CategoryShops() {
   const [openOnly, setOpenOnly] = useState(false);
   const [showClosed, setShowClosed] = useState(false);
   const [pastHero, setPastHero] = useState(false);
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
 
   if (category === null) return <Unavailable message="القسم ده مش موجود" />;
 
@@ -86,6 +87,7 @@ export default function CategoryShops() {
       <Stack.Screen options={{ headerShown: false }} />
       {screenFocused ? <StatusBar style={pastHero ? "dark" : "light"} animated /> : null}
       <ScrollView
+        ref={scroll}
         stickyHeaderIndices={[1]}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
@@ -114,7 +116,14 @@ export default function CategoryShops() {
             ) : null}
           </View>
           <View style={[styles.searchRow, pastHero && styles.solid]}>
-            <SearchBox value={query} onChangeText={setQuery} placeholder={`دور في ${category?.name ?? "القسم"}`} />
+            <SearchBox
+              value={query}
+              onChangeText={(text) => {
+                setQuery(text);
+                if (pastHero) scroll.current?.scrollTo({ y: PINS_AT, animated: false });
+              }}
+              placeholder={`دور في ${category?.name ?? "القسم"}`}
+            />
           </View>
           <ScrollView
             horizontal
