@@ -13,8 +13,17 @@ import { DELIVERY_CITY } from "@/constants";
 import { addressName } from "@/lib/address";
 import { colors, fonts, radius, space } from "@/theme";
 
-export function HomeHeader() {
+export function HomeStatusBar() {
   const insets = useSafeAreaInsets();
+  const focused = useIsFocused();
+  return (
+    <View style={[styles.statusBar, { height: insets.top }]}>
+      {focused ? <StatusBar style="light" /> : null}
+    </View>
+  );
+}
+
+export function HomeHeader() {
   const focused = useIsFocused();
   const { isAuthenticated } = useConvexAuth();
   const addresses = useQuery(api.addresses.mine, isAuthenticated ? {} : "skip");
@@ -24,8 +33,8 @@ export function HomeHeader() {
 
   return (
     <View>
-      {focused ? <StatusBar style="light" /> : null}
-      <View style={[styles.header, { paddingTop: insets.top + space.sm }]}>
+      <View style={styles.overscroll} />
+      <View style={styles.header}>
         <Pressable
           accessibilityRole={isAuthenticated ? "button" : "text"}
           accessibilityHint={isAuthenticated ? "يفتح عناوينك" : undefined}
@@ -112,7 +121,9 @@ function Wave() {
 }
 
 const styles = StyleSheet.create({
-  header: { backgroundColor: colors.primary, paddingHorizontal: space.lg, paddingBottom: space.md, gap: space.sm },
+  statusBar: { backgroundColor: colors.primary },
+  overscroll: { position: "absolute", left: 0, right: 0, bottom: "100%", height: 1000, backgroundColor: colors.primary },
+  header: { backgroundColor: colors.primary, paddingHorizontal: space.lg, paddingTop: space.sm, paddingBottom: space.md, gap: space.sm },
   address: { minHeight: 44, justifyContent: "center", alignSelf: "flex-start", maxWidth: "100%" },
   label: { fontSize: 12, lineHeight: 16, opacity: 0.82 },
   placeRow: { flexDirection: "row", alignItems: "center", gap: space.xs },
