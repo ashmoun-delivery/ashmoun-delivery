@@ -240,7 +240,7 @@ export default function AdminOrder() {
                   </AppText>
                   {canRemoveShop ? (
                     <Button
-                      kind="secondary"
+                      kind="danger"
                       size="compact"
                       label="شيل المحل ده"
                       loading={removingId === shop.shopId}
