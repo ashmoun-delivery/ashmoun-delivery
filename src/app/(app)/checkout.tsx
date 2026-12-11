@@ -20,7 +20,7 @@ import { errorMessage } from "@/lib/errors";
 import { haptics } from "@/lib/haptics";
 import { showToast } from "@/lib/toast";
 import { useNow } from "@/lib/use-now";
-import { card, colors, formatPrice, space } from "@/theme";
+import { card, colors, formatPrice, itemCount, space } from "@/theme";
 
 const QUICK_NOTES = ["اتصل قبل ما توصل", "سيبه عند الباب", "معايا فكة"];
 const MAX_NOTE = 300;
@@ -45,12 +45,6 @@ export default function Checkout() {
     );
   }
   return <Review address={addresses[0]} onPlaced={() => setPlaced(true)} />;
-}
-
-function itemCount(count: number) {
-  if (count === 1) return "صنف واحد";
-  if (count === 2) return "صنفين";
-  return count <= 10 ? `${count} أصناف` : `${count} صنف`;
 }
 
 function Loading() {
