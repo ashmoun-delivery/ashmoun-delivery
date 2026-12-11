@@ -22,17 +22,14 @@ jobs:
       - uses: ./.github/actions/setup
       - uses: actions/cache@v6
         with:
-          path: |
-            /tmp/metro-*
-            /tmp/eslint-cache
-          key: bundler-${{ runner.os }}-${{ github.sha }}
-          restore-keys: bundler-${{ runner.os }}-
+          path: /tmp/metro-*
+          key: metro-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ github.sha }}
+          restore-keys: metro-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-
       # Typed routes come from `expo start`; without them tsc types every href as a plain string.
       - name: Generate typed routes
         run: pnpm exec expo customize tsconfig.json
       - run: pnpm typecheck
-      # Checkout gives every file a new mtime, so ESLint's default cache strategy would miss every file.
-      - run: pnpm lint --cache --cache-strategy content --cache-location /tmp/eslint-cache
+      - run: pnpm lint
       - run: pnpm test
       - name: Bundle Android
         run: pnpm exec expo export --platform android --output-dir dist
@@ -57,11 +54,9 @@ jobs:
           expo-token: ${{ secrets.EXPO_TOKEN }}
       - uses: actions/cache/restore@v6
         with:
-          path: |
-            /tmp/metro-*
-            /tmp/eslint-cache
-          key: bundler-${{ runner.os }}-${{ github.sha }}
-          restore-keys: bundler-${{ runner.os }}-
+          path: /tmp/metro-*
+          key: metro-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ github.sha }}
+          restore-keys: metro-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-
       - name: Find a ${{ env.PROFILE }} build with this fingerprint
         id: find
         run: .github/scripts/eas-find-build.sh "$PROFILE"
