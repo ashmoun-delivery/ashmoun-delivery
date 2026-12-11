@@ -1,34 +1,67 @@
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { useAuthActions } from "@convex-dev/auth/react";
 import { useConvexAuth, useMutation, useQuery } from "convex/react";
-import { type ReactNode, useState } from "react";
-import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
+import { useState, type PropsWithChildren } from "react";
+import { ActivityIndicator, Platform, Pressable, StyleSheet, TextInput, View } from "react-native";
+import Animated, { css, Easing, FadeIn, FadeInLeft, FadeInRight, LayoutAnimationConfig, useReducedMotion } from "react-native-reanimated";
 import { api } from "@/convex/_generated/api";
 import { normalizePhone, toLatinDigits } from "@/convex/lib/phone";
+import { cartCount, useCart, useCartQuote } from "@/lib/cart";
 import { errorMessage } from "@/lib/errors";
 import { useNow } from "@/lib/use-now";
-import { colors, fonts, space } from "@/theme";
+import { colors, fonts, formatPrice, radius, space } from "@/theme";
 import { AppText } from "./app-text";
 import { Button } from "./button";
-import { TextField } from "./text-field";
+import { Sheet } from "./sheet";
+import { TextField, webNoOutline } from "./text-field";
 
 const CODE_LENGTH = 6;
 const RESEND_AFTER_S = 60;
+const STEP_COUNT = 3;
+const CODE_MAX_AGE_MS = 10 * 60_000;
+const easeOut = Easing.bezier(0.23, 1, 0.32, 1);
 
-export function SignInForm({ intro }: { intro?: ReactNode }) {
+export function SignInForm({ checkout }: { checkout: boolean }) {
   const { isAuthenticated } = useConvexAuth();
   const me = useQuery(api.users.me, isAuthenticated ? {} : "skip");
-  if (!isAuthenticated) return <PhoneCodeForm intro={intro} />;
-  if (me?.name === "") return <NameForm />;
-  return <ActivityIndicator color={colors.primary} />;
+  return (
+    <Sheet>
+      <LayoutAnimationConfig skipEntering>
+        {!isAuthenticated ? (
+          <PhoneCodeForm checkout={checkout} />
+        ) : me?.name === "" ? (
+          <NameForm checkout={checkout} />
+        ) : (
+          <ActivityIndicator color={colors.primary} />
+        )}
+      </LayoutAnimationConfig>
+    </Sheet>
+  );
 }
 
 type Sent = { phone: string; sentAt: number };
-type Step = { kind: "phone"; sent?: Sent } | ({ kind: "code"; resent: boolean } & Sent);
+type Step = { kind: "phone"; sent?: Sent; fromCode: boolean } | ({ kind: "code"; resent: boolean } & Sent);
 
-function PhoneCodeForm({ intro }: { intro?: ReactNode }) {
+let lastSent: Sent | undefined;
+
+function live(sent: Sent | undefined) {
+  return sent && Date.now() - sent.sentAt < CODE_MAX_AGE_MS ? sent : undefined;
+}
+
+function parsePhone(input: string) {
+  return normalizePhone(input) ?? normalizePhone(`0${input}`);
+}
+
+// Isolated left-to-right, or the RTL line would reverse the digit groups.
+function spaced(phone: string) {
+  return `⁦${phone.slice(0, 3)} ${phone.slice(3, 7)} ${phone.slice(7)}⁩`;
+}
+
+function PhoneCodeForm({ checkout }: { checkout: boolean }) {
   const { signIn } = useAuthActions();
-  const [step, setStep] = useState<Step>({ kind: "phone" });
-  const [phone, setPhone] = useState("");
+  const [step, setStep] = useState<Step>(() => ({ kind: "phone", sent: live(lastSent), fromCode: false }));
+  const [phone, setPhone] = useState(() => live(lastSent)?.phone.slice(1) ?? "");
+  const [phoneFocused, setPhoneFocused] = useState(false);
   const [code, setCode] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -38,8 +71,9 @@ function PhoneCodeForm({ intro }: { intro?: ReactNode }) {
     setSubmitting(true);
     try {
       await signIn("phone", { phone: normalized });
+      lastSent = { phone: normalized, sentAt: Date.now() };
       setCode("");
-      setStep({ kind: "code", phone: normalized, sentAt: Date.now(), resent: step.kind === "code" });
+      setStep({ kind: "code", ...lastSent, resent: step.kind === "code" });
     } catch (e) {
       setError(errorMessage(e));
     } finally {
@@ -49,19 +83,20 @@ function PhoneCodeForm({ intro }: { intro?: ReactNode }) {
 
   function requestCode() {
     if (submitting) return;
-    const normalized = normalizePhone(phone);
+    const normalized = parsePhone(phone);
     if (!normalized) return setError("رقم الموبايل غير صحيح");
-    if (step.kind === "phone" && step.sent?.phone === normalized) return setStep({ kind: "code", ...step.sent, resent: false });
+    const sent = step.kind === "phone" ? live(step.sent) : undefined;
+    if (sent?.phone === normalized) return setStep({ kind: "code", ...sent, resent: false });
     void send(normalized);
   }
 
   async function verify(sentTo: string, value: string) {
-    if (submitting) return;
-    if (value.length !== CODE_LENGTH) return setError("اكتب الكود اللي وصلك (6 أرقام)");
+    if (submitting || value.length !== CODE_LENGTH) return;
     setError(null);
     setSubmitting(true);
     try {
       await signIn("phone", { phone: sentTo, code: value });
+      lastSent = undefined;
     } catch (e) {
       setError(errorMessage(e, "الكود غلط أو انتهى، جرب تاني أو اطلب كود جديد"));
       setCode("");
@@ -70,70 +105,175 @@ function PhoneCodeForm({ intro }: { intro?: ReactNode }) {
   }
 
   if (step.kind === "phone") {
+    const reuse = live(step.sent)?.phone === parsePhone(phone);
     return (
-      <View style={styles.form}>
-        {intro}
-        <TextField
-          label="رقم الموبايل"
-          placeholder="01xxxxxxxxx"
-          keyboardType="phone-pad"
-          autoComplete="tel"
-          textContentType="telephoneNumber"
-          value={phone}
-          onChangeText={setPhone}
-          onSubmitEditing={requestCode}
-        />
-        <AppText variant="caption" tone="muted">
-          هنبعتلك كود من 6 أرقام في رسالة. مفيش كلمة مرور.
-        </AppText>
-        {error ? <AppText tone="danger">{error}</AppText> : null}
-        <Button label="ابعتلي الكود" loading={submitting} onPress={requestCode} />
-      </View>
+      <StepView step={1} back={step.fromCode}>
+        <View>
+          <AppText variant="title">ادخل برقم موبايلك</AppText>
+          <AppText tone="muted">
+            {checkout ? "هنبعتلك كود في رسالة ونكمل طلبك على طول." : "هنبعتلك كود من 6 أرقام في رسالة. مفيش كلمة مرور."}
+          </AppText>
+        </View>
+        {checkout ? <SavedCart /> : null}
+        <View style={[styles.phoneField, phoneFocused && styles.focused, error !== null && styles.invalid]}>
+          <View style={styles.countryCode}>
+            <AppText variant="subtitle" style={styles.ltr}>
+              +20
+            </AppText>
+          </View>
+          <TextInput
+            accessibilityLabel="رقم الموبايل"
+            placeholder="10 xxxx xxxx"
+            placeholderTextColor={colors.placeholder}
+            cursorColor={colors.primary}
+            keyboardType="phone-pad"
+            autoComplete="tel"
+            textContentType="telephoneNumber"
+            autoFocus
+            value={phone}
+            onChangeText={(text) => {
+              setError(null);
+              setPhone(text);
+            }}
+            onFocus={() => setPhoneFocused(true)}
+            onBlur={() => setPhoneFocused(false)}
+            onSubmitEditing={requestCode}
+            style={[styles.phoneInput, webNoOutline]}
+          />
+        </View>
+        {error ? <ErrorLine message={error} /> : null}
+        <Button label={reuse ? "كمل بالكود اللي وصلك" : "ابعتلي الكود"} loading={submitting} onPress={requestCode} />
+      </StepView>
     );
   }
 
   return (
-    <View style={styles.form}>
+    <StepView step={2}>
       <View>
         <AppText variant="title">اكتب الكود</AppText>
         <View style={styles.sentTo}>
-          <AppText tone="muted">بعتناه على {step.phone}</AppText>
+          <AppText tone="muted">بعتناه على {spaced(step.phone)}</AppText>
           <Pressable
             accessibilityRole="button"
+            accessibilityLabel="تعديل الرقم"
             onPress={() => {
               setError(null);
-              setStep({ kind: "phone", sent: { phone: step.phone, sentAt: step.sentAt } });
+              setStep({ kind: "phone", sent: { phone: step.phone, sentAt: step.sentAt }, fromCode: true });
             }}
-            hitSlop={8}
-            style={styles.link}>
-            <AppText tone="primaryInk">غير الرقم</AppText>
+            hitSlop={12}
+            style={({ pressed }) => [styles.edit, pressed && styles.pressed]}>
+            <AppText variant="caption" tone="primaryInk" style={styles.bold}>
+              تعديل
+            </AppText>
           </Pressable>
         </View>
       </View>
-      <TextField
-        label="الكود"
-        placeholder="------"
-        keyboardType="number-pad"
-        autoComplete="one-time-code"
-        textContentType="oneTimeCode"
-        autoFocus
+      {checkout ? <SavedCart /> : null}
+      <CodeBoxes
         value={code}
+        invalid={error !== null}
         onChangeText={(text) => {
           const digits = toLatinDigits(text).replace(/\D/g, "").slice(0, CODE_LENGTH);
           setError(null);
           setCode(digits);
           if (digits.length === CODE_LENGTH) void verify(step.phone, digits);
         }}
-        style={styles.code}
       />
-      {error ? <AppText tone="danger">{error}</AppText> : null}
-      <Button label="دخول" loading={submitting} onPress={() => void verify(step.phone, code)} />
-      {step.resent ? (
+      {submitting ? <ActivityIndicator color={colors.primary} /> : null}
+      {error ? <ErrorLine message={error} /> : null}
+      {step.resent && !error ? (
         <AppText variant="caption" tone="muted" style={styles.center}>
           بعتنا كود جديد
         </AppText>
       ) : null}
       <Resend sentAt={step.sentAt} disabled={submitting} onPress={() => void send(step.phone)} />
+    </StepView>
+  );
+}
+
+function StepView({ step, back = false, children }: PropsWithChildren<{ step: number; back?: boolean }>) {
+  const reduceMotion = useReducedMotion();
+  const slide = back ? FadeInRight : FadeInLeft;
+  return (
+    <View style={styles.form}>
+      <View accessible accessibilityLabel={`خطوة ${step} من ${STEP_COUNT}`} style={styles.dots}>
+        {Array.from({ length: STEP_COUNT }, (_, i) => (
+          <View key={i} style={[styles.dot, i + 1 < step && styles.dotDone, i + 1 === step && styles.dotCurrent]} />
+        ))}
+      </View>
+      <Animated.View
+        key={step}
+        entering={reduceMotion ? FadeIn.duration(200) : slide.duration(240).easing(easeOut)}
+        style={styles.form}>
+        {children}
+      </Animated.View>
+    </View>
+  );
+}
+
+function SavedCart() {
+  const { shop, lines } = useCart();
+  const quote = useCartQuote();
+  const count = cartCount(lines);
+  return (
+    <View style={styles.saved}>
+      <Ionicons name="cart" size={24} color={colors.primary} />
+      <View style={styles.flex}>
+        <AppText variant="subtitle">سلتك محفوظة</AppText>
+        <AppText variant="caption" tone="mutedInk" numberOfLines={1}>
+          {count === 1 ? "صنف واحد" : count === 2 ? "صنفين" : count <= 10 ? `${count} أصناف` : `${count} صنف`} من {shop?.name}
+        </AppText>
+      </View>
+      <AppText variant="subtitle" tone="primaryInk">
+        {quote?.kind === "ok" ? formatPrice(quote.subtotal + quote.deliveryFee) : "..."}
+      </AppText>
+    </View>
+  );
+}
+
+function CodeBoxes({ value, invalid, onChangeText }: { value: string; invalid: boolean; onChangeText: (text: string) => void }) {
+  const [focused, setFocused] = useState(false);
+  const reduceMotion = useReducedMotion();
+  const active = Math.min(value.length, CODE_LENGTH - 1);
+  return (
+    <View style={styles.boxes}>
+      {Array.from({ length: CODE_LENGTH }, (_, i) => {
+        const current = focused && i === active;
+        return (
+          <View key={i} style={[styles.box, current && styles.boxCurrent, invalid && styles.invalid]}>
+            {value[i] ? (
+              <AppText style={styles.digit}>{value[i]}</AppText>
+            ) : current ? (
+              <Animated.View style={[boxMotion.caret, !reduceMotion && boxMotion.blink]} />
+            ) : null}
+          </View>
+        );
+      })}
+      <TextInput
+        accessibilityLabel="الكود"
+        keyboardType="number-pad"
+        textContentType="oneTimeCode"
+        autoComplete={Platform.select({ android: "sms-otp", default: "one-time-code" })}
+        autoFocus
+        caretHidden
+        value={value}
+        selection={{ start: value.length, end: value.length }}
+        onChangeText={onChangeText}
+        onFocus={() => setFocused(true)}
+        onBlur={() => setFocused(false)}
+        style={[StyleSheet.absoluteFill, styles.hiddenInput, webNoOutline]}
+      />
+    </View>
+  );
+}
+
+function ErrorLine({ message }: { message: string }) {
+  return (
+    <View style={styles.error} accessibilityLiveRegion="polite">
+      <Ionicons name="alert-circle" size={18} color={colors.danger} />
+      <AppText variant="caption" tone="dangerInk" style={styles.flex}>
+        {message}
+      </AppText>
     </View>
   );
 }
@@ -148,16 +288,10 @@ function Resend({ sentAt, disabled, onPress }: { sentAt: number; disabled: boole
       </AppText>
     );
   }
-  return (
-    <Pressable accessibilityRole="button" onPress={onPress} disabled={disabled} style={[styles.link, styles.center]}>
-      <AppText variant="caption" tone="primaryInk">
-        ابعت الكود تاني
-      </AppText>
-    </Pressable>
-  );
+  return <Button kind="secondary" label="ابعت الكود تاني" disabled={disabled} onPress={onPress} />;
 }
 
-function NameForm() {
+function NameForm({ checkout }: { checkout: boolean }) {
   const saveName = useMutation(api.users.setName);
   const [name, setName] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -177,31 +311,114 @@ function NameForm() {
   }
 
   return (
-    <View style={styles.form}>
+    <StepView step={3}>
       <View>
         <AppText variant="title">اسمك إيه؟</AppText>
         <AppText tone="muted">مرة واحدة بس، عشان المندوب يعرف يسأل عليك.</AppText>
       </View>
+      {checkout ? <SavedCart /> : null}
       <TextField
         label="الاسم"
+        placeholder="اكتب اسمك"
         autoComplete="name"
         textContentType="name"
         autoFocus
         maxLength={50}
         value={name}
-        onChangeText={setName}
+        onChangeText={(text) => {
+          setError(null);
+          setName(text);
+        }}
         onSubmitEditing={submit}
       />
-      {error ? <AppText tone="danger">{error}</AppText> : null}
-      <Button label="كمل" loading={submitting} onPress={submit} />
-    </View>
+      {error ? <ErrorLine message={error} /> : null}
+      <Button label={checkout ? "كمل للعنوان" : "كمل"} loading={submitting} onPress={submit} />
+    </StepView>
   );
 }
 
+const BOX_SIZE = 50;
+
 const styles = StyleSheet.create({
-  form: { gap: space.md },
-  sentTo: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: space.sm },
-  link: { minHeight: 44, justifyContent: "center", paddingVertical: space.sm },
+  form: { gap: space.lg },
+  flex: { flex: 1 },
+  bold: { fontFamily: fonts.bold },
   center: { alignSelf: "center", textAlign: "center" },
-  code: { textAlign: "center", writingDirection: "ltr", letterSpacing: 12, fontSize: 26, fontFamily: fonts.bold },
+  ltr: { writingDirection: "ltr" },
+  pressed: { opacity: 0.6 },
+  dots: { flexDirection: "row", gap: space.xs },
+  dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.border },
+  dotDone: { backgroundColor: colors.primary, opacity: 0.45 },
+  dotCurrent: { width: 20, backgroundColor: colors.primary },
+  saved: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: space.md,
+    padding: space.md,
+    borderRadius: radius.md,
+    backgroundColor: colors.primarySoft,
+  },
+  phoneField: {
+    direction: "ltr",
+    flexDirection: "row",
+    alignItems: "stretch",
+    minHeight: 54,
+    borderRadius: radius.md,
+    borderWidth: 1.5,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+    overflow: "hidden",
+  },
+  countryCode: {
+    justifyContent: "center",
+    paddingHorizontal: space.lg,
+    borderRightWidth: 1,
+    borderRightColor: colors.border,
+    backgroundColor: colors.background,
+  },
+  phoneInput: {
+    flex: 1,
+    paddingHorizontal: space.lg,
+    fontFamily: fonts.semibold,
+    fontSize: 18,
+    color: colors.ink,
+    textAlign: "left",
+    writingDirection: "ltr",
+  },
+  focused: { borderColor: colors.primary },
+  invalid: { borderColor: colors.danger },
+  sentTo: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: space.sm },
+  edit: {
+    minHeight: 28,
+    justifyContent: "center",
+    paddingHorizontal: space.md,
+    borderRadius: radius.pill,
+    backgroundColor: colors.primarySoft,
+  },
+  boxes: { direction: "ltr", flexDirection: "row", justifyContent: "space-between", gap: space.sm },
+  box: {
+    flex: 1,
+    maxWidth: BOX_SIZE,
+    height: BOX_SIZE + 6,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: radius.md,
+    borderWidth: 1.5,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+  },
+  boxCurrent: { borderColor: colors.primary, boxShadow: `0 0 0 3px ${colors.primarySoft}` },
+  digit: { fontFamily: fonts.bold, fontSize: 24, lineHeight: 34, writingDirection: "ltr" },
+  hiddenInput: { opacity: 0, color: "transparent" },
+  error: { flexDirection: "row", alignItems: "center", gap: space.xs },
+});
+
+const boxMotion = css.create({
+  caret: { width: 2, height: 24, borderRadius: 1, backgroundColor: colors.primary },
+  blink: {
+    animationName: { "0%": { opacity: 1 }, "50%": { opacity: 1 }, "51%": { opacity: 0 }, "100%": { opacity: 0 } },
+    animationDuration: "1s",
+    animationIterationCount: "infinite",
+    animationTimingFunction: "linear",
+  },
 });
