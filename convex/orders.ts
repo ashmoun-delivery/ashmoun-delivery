@@ -28,6 +28,7 @@ async function priceCart(ctx: QueryCtx, lines: Infer<typeof cartItems>) {
   if (lines.length > MAX_LINES) throw new ConvexError("الطلب كبير، قسمه على أكتر من طلب");
   const shops = new Map<Id<"shops">, Doc<"shops">>();
   const items = [];
+  const imageUrls = [];
   for (const line of lines) {
     if (!Number.isInteger(line.quantity) || line.quantity < 1 || line.quantity > MAX_QUANTITY) {
       throw new ConvexError("كمية غير صحيحة");
@@ -42,6 +43,7 @@ async function priceCart(ctx: QueryCtx, lines: Infer<typeof cartItems>) {
     if (priced.kind === "invalid") throw new ConvexError(`اختيارات ${product.name} اتغيرت، شيله وضيفه تاني`);
     const note = line.note?.trim() ?? "";
     if (note.length > MAX_DISH_NOTE) throw new ConvexError(`ملاحظة ${product.name} لازم تكون أقل من ${MAX_DISH_NOTE} حرف`);
+    imageUrls.push(product.imageUrl ?? null);
     items.push({
       productId: product._id,
       shopId: shop._id,
@@ -54,19 +56,20 @@ async function priceCart(ctx: QueryCtx, lines: Infer<typeof cartItems>) {
     });
   }
   const subtotal = items.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0);
-  return { items, subtotal, shops: [...shops.values()] };
+  return { items, subtotal, shops: [...shops.values()], imageUrls };
 }
 
 export const quote = query({
   args: { items: cartItems },
   handler: async (ctx, args) => {
     try {
-      const { items, subtotal, shops } = await priceCart(ctx, args.items);
+      const { items, subtotal, shops, imageUrls } = await priceCart(ctx, args.items);
       const delivery = await readDelivery(ctx);
       const extraShopsFee = extraShopsCharge(delivery.extraShopFee, shops.length);
       return {
         kind: "ok" as const,
         unitPrices: items.map((i) => i.unitPrice),
+        imageUrls,
         subtotal,
         deliveryFee: delivery.fee,
         extraShopsFee,

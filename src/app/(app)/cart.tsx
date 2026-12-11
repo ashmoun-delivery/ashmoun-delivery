@@ -51,7 +51,7 @@ export default function Cart() {
       <Stack.Screen options={{ title: "السلة" }} />
       <ScrollView contentContainerStyle={styles.content}>
         {cartShops(lines).map((group) => (
-          <ShopLines key={group.shop.id} {...group} unitPrices={priced?.unitPrices} />
+          <ShopLines key={group.shop.id} {...group} priced={priced} />
         ))}
         <Upsell shop={lastShop} now={now} inCartOnOpen={inCartOnOpen} />
         <PriceSummary
@@ -74,10 +74,8 @@ export default function Cart() {
 
 type ShopGroup = ReturnType<typeof cartShops>[number];
 
-function ShopLines({ shop, lines, unitPrices }: ShopGroup & { unitPrices: number[] | undefined }) {
+function ShopLines({ shop, lines, priced }: ShopGroup & { priced: { unitPrices: number[]; imageUrls: (string | null)[] } | undefined }) {
   const setQuantity = useCart((s) => s.setQuantity);
-  const menu = useQuery(api.catalog.shop, { shopId: shop.id });
-  const photos = new Map(menu?.sections.flatMap((s) => s.products).map((p) => [p._id, p.imageUrl]));
   const openShop = () => router.dismissTo({ pathname: "/shop/[id]", params: { id: shop.id } });
 
   return (
@@ -94,7 +92,7 @@ function ShopLines({ shop, lines, unitPrices }: ShopGroup & { unitPrices: number
       </View>
       {lines.map(({ line, quoteIndex }, index) => (
         <View key={line.key} style={[styles.line, index > 0 && styles.lineDivider]}>
-          <PhotoBox imageUrl={photos.get(line.productId)} size={64} />
+          <PhotoBox imageUrl={priced?.imageUrls[quoteIndex] ?? undefined} size={64} />
           <View style={styles.lineBody}>
             <AppText variant="subtitle" numberOfLines={2}>
               {line.name}
@@ -106,7 +104,7 @@ function ShopLines({ shop, lines, unitPrices }: ShopGroup & { unitPrices: number
             ) : null}
             <DishNote note={line.note} />
             <AppText variant="caption" tone="primaryInk" style={styles.bold}>
-              {formatPrice((unitPrices?.[quoteIndex] ?? line.unitPrice) * line.quantity)}
+              {formatPrice((priced?.unitPrices[quoteIndex] ?? line.unitPrice) * line.quantity)}
             </AppText>
           </View>
           <Counter value={line.quantity} max={MAX_QUANTITY} removable onChange={(next) => setQuantity(line.key, next)} />
