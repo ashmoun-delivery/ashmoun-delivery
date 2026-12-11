@@ -52,6 +52,12 @@ function parsePhone(input: string) {
   return normalizePhone(input) ?? normalizePhone(`0${input}`);
 }
 
+function phoneDigits(input: string) {
+  const digits = toLatinDigits(input).replace(/\D/g, "");
+  const max = digits.startsWith("0") ? 11 : 10;
+  return digits.length > max ? (normalizePhone(input)?.slice(1) ?? digits.slice(0, max)) : digits;
+}
+
 // Isolated left-to-right, or the RTL line would reverse the digit groups.
 function spaced(phone: string) {
   return `⁦${phone.slice(0, 3)} ${phone.slice(3, 7)} ${phone.slice(7)}⁩`;
@@ -133,7 +139,7 @@ function PhoneCodeForm({ checkout }: { checkout: boolean }) {
             value={phone}
             onChangeText={(text) => {
               setError(null);
-              setPhone(text);
+              setPhone(phoneDigits(text));
             }}
             onFocus={() => setPhoneFocused(true)}
             onBlur={() => setPhoneFocused(false)}
