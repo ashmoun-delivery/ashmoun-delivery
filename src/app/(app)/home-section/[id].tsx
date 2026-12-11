@@ -17,7 +17,7 @@ function Entries({ section, now }: { section: HomeSection; now: number }) {
       return pairs(section.items).map((pair) => (
         <View key={pair[0].product._id} style={styles.row}>
           {pair.map(({ product, shop }) => (
-            <DishCard key={product._id} product={product} shop={shop} now={now} subtitle={shop.name} style={styles.cell} />
+            <DishCard key={product._id} product={product} shop={shop} now={now} subtitle={shop.name} showClosed style={styles.cell} />
           ))}
           {pair.length === 1 ? <View style={styles.cell} /> : null}
         </View>

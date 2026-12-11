@@ -18,6 +18,7 @@ type Props = {
   now: number;
   /** Second line under the name; the dish description when left out. */
   subtitle?: string;
+  showClosed?: boolean;
   /** Tapping the photo or name. Opens the dish sheet when left out. */
   onOpen?: () => void;
   highlighted?: boolean;
@@ -39,7 +40,7 @@ export function pairs<T>(items: T[]) {
   return rows;
 }
 
-export function DishCard({ product, shop, now, subtitle, onOpen, highlighted = false, style }: Props) {
+export function DishCard({ product, shop, now, subtitle, showClosed = false, onOpen, highlighted = false, style }: Props) {
   const line = usePlainLine(product._id);
   const setQuantity = useCart((s) => s.setQuantity);
   const hasOptions = product.optionGroups.length > 0;
@@ -89,6 +90,10 @@ export function DishCard({ product, shop, now, subtitle, onOpen, highlighted = f
             {!product.available ? (
               <View style={styles.soldOut}>
                 <Pill label="خلص النهارده" tone="muted" onSurface />
+              </View>
+            ) : showClosed && !orderable ? (
+              <View style={styles.soldOut}>
+                <Pill label="مقفول دلوقتي" tone="muted" onSurface />
               </View>
             ) : line && !hasOptions && orderable ? (
               <Animated.View entering={ZoomIn.duration(160)}>
