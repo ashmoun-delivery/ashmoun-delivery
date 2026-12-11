@@ -63,8 +63,10 @@ function ShopMenu({ menu: { shop, sections }, focusDish }: { menu: Menu; focusDi
     const section = sections.find((s) => s.products.some((p) => p._id === focusDish));
     const sectionTop = section && sectionTops.current.get(section._id);
     const rowTop = dishRowTops.current.get(focusDish);
-    if (sectionTop === undefined || rowTop === undefined || tabsHeight.current === 0) return;
-    scroll.current?.scrollTo({ y: sectionTop + rowTop - tabsHeight.current - space.md, animated: false });
+    if (!section || sectionTop === undefined || rowTop === undefined || tabsHeight.current === 0) return;
+    const inFirstRow = section.products.findIndex((p) => p._id === focusDish) < 2;
+    const y = inFirstRow ? sectionTop : sectionTop + rowTop - space.md;
+    scroll.current?.scrollTo({ y: y - tabsHeight.current, animated: false });
     setHighlightedDish(focusDish);
     router.setParams({ dish: undefined });
   }
