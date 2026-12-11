@@ -67,7 +67,7 @@ export default function AdminHome() {
   const productsById = new Map<string, (typeof products)[number]>(products.map((p) => [p._id, p]));
 
   return (
-    <ScrollView contentContainerStyle={[styles.content, adminPage, styles.narrow]}>
+    <ScrollView keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" contentContainerStyle={[styles.content, adminPage, styles.narrow]}>
       <View>
         <AppText variant="title">البانرات</AppText>
         <AppText variant="caption" tone="muted">
