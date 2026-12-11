@@ -69,7 +69,7 @@ function SignInStep() {
 
   return (
     <FormScreen footer={<Button label={isAuthenticated ? "اكتب اسمك وكمل" : "ادخل وكمل الطلب"} onPress={openSignIn} />}>
-      <Stack.Screen options={{ title: "تأكيد الطلب" }} />
+      <Stack.Screen options={{ title: "إتمام الطلب" }} />
       <View style={styles.card}>
         <View style={styles.label}>
           <Ionicons name="storefront" size={20} color={colors.primary} />
@@ -86,15 +86,19 @@ function SignInStep() {
         ))}
       </View>
       <PriceSummary subtotal={priced?.subtotal} deliveryFee={priced?.deliveryFee} />
-      <View style={[styles.card, styles.payment]}>
+      <Pressable
+        accessibilityRole="button"
+        onPress={openSignIn}
+        style={({ pressed }) => [styles.card, styles.payment, pressed && styles.pressed]}>
         <Ionicons name="location" size={22} color={colors.primary} />
-        <View>
+        <View style={styles.flex}>
           <AppText variant="subtitle">التوصيل لفين؟</AppText>
           <AppText variant="caption" tone="muted">
             اختار العنوان بعد الدخول
           </AppText>
         </View>
-      </View>
+        <Ionicons name="chevron-back" size={18} color={colors.faint} />
+      </Pressable>
       <View style={[styles.card, styles.payment]}>
         <Ionicons name="cash" size={22} color={colors.primary} />
         <View>
