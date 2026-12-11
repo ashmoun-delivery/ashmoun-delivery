@@ -12,7 +12,7 @@ async function setup() {
     const customerId = await ctx.db.insert("users", { name: "سارة", phone: "01012345678", role: "customer" });
     const adminId = await ctx.db.insert("users", { name: "مدير", phone: "01112345678", role: "customer" });
     const addressId = await ctx.db.insert("addresses", {
-      userId: customerId, label: "البيت", street: "شارع المدرسة", landmark: "", lastUsedAt: 1,
+      userId: customerId, street: "شارع المدرسة", lastUsedAt: 1,
     });
     const shops = await ctx.db.query("shops").collect();
     const products = await ctx.db.query("products").collect();

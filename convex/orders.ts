@@ -126,12 +126,7 @@ export const place = mutation({
       userId: user._id,
       shops: shops.map((shop) => ({ shopId: shop._id, name: shop.name })),
       removedShops: [],
-      address: {
-        label: address.label,
-        street: address.street,
-        landmark: address.landmark,
-        location: address.location,
-      },
+      address: { street: address.street, location: address.location },
       customerName: user.name,
       customerPhone: user.phone ?? "",
       items,

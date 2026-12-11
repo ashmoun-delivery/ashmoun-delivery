@@ -20,7 +20,7 @@ test("order again uses today's prices and options and leaves out a sold-out dish
     ];
     const orderId = await ctx.db.insert("orders", {
       userId, shopId: shop._id, shopName: shop.name, customerName: "سارة", customerPhone: "01012345678",
-      address: { label: "البيت", street: "شارع النيل", landmark: "" },
+      address: { street: "شارع النيل" },
       items: [
         { productId: burger._id, name: burger.name, optionsLabel: "دبل، جبنة شيدر", unitPrice: 140, quantity: 2, selections },
         { productId: rings._id, name: rings.name, optionsLabel: "", unitPrice: 30, quantity: 1, selections: [] },

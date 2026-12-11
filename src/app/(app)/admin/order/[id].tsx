@@ -40,12 +40,11 @@ function mapLink(point: { lat: number; lng: number } | undefined) {
 }
 
 function addressMessage(order: Order) {
-  const { label, street, landmark, location } = order.address;
+  const { street, location } = order.address;
   return [
     `طلب ${orderCode(order._id)} من ${shopNames(order.shops)}`,
     `${order.customerName} · ${order.customerPhone}`,
-    `📍 ${label}: ${street}`,
-    landmark ? `علامة مميزة: ${landmark}` : "",
+    `📍 ${street}`,
     location ? mapLink(location) : "",
     `المطلوب كاش: ${formatPrice(order.total)}`,
   ]
@@ -195,10 +194,7 @@ export default function AdminOrder() {
                   }
                 />
               </View>
-              <AppText>
-                <AppText variant="subtitle">{order.address.label}</AppText> · {order.address.street}
-                {order.address.landmark ? ` · ${order.address.landmark}` : ""}
-              </AppText>
+              <AppText variant="subtitle">{order.address.street}</AppText>
               <Button
                 kind="secondary"
                 label={order.driver ? `ابعت العنوان لـ${order.driver.name}` : "ابعت العنوان للمندوب"}

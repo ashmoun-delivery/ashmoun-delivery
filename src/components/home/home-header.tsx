@@ -10,7 +10,6 @@ import Svg, { Path } from "react-native-svg";
 import { api } from "@/convex/_generated/api";
 import { AppText } from "@/components/app-text";
 import { DELIVERY_CITY } from "@/constants";
-import { addressName } from "@/lib/address";
 import { colors, fonts, radius, space } from "@/theme";
 
 export function HomeStatusBar() {
@@ -29,7 +28,7 @@ export function HomeHeader() {
   const addresses = useQuery(api.addresses.mine, isAuthenticated ? {} : "skip");
   const address = addresses?.[0];
 
-  const [label, place] = address ? ["التوصيل إلى", addressName(address)] : ["بنوصل داخل", DELIVERY_CITY];
+  const [label, place] = address ? ["التوصيل إلى", address.street] : ["بنوصل داخل", DELIVERY_CITY];
 
   return (
     <View>

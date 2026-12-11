@@ -1,12 +1,11 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useConvexAuth, useMutation, useQuery } from "convex/react";
-import { Redirect, router, Stack } from "expo-router";
+import { Redirect, router, Stack, useIsFocused } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
 import { api } from "@/convex/_generated/api";
 import type { Doc } from "@/convex/_generated/dataModel";
 import { shopNames } from "@/convex/lib/orders";
-import { AddressForm } from "@/components/address-form";
 import { AppText } from "@/components/app-text";
 import { Button } from "@/components/button";
 import { Chip } from "@/components/chip";
@@ -14,7 +13,6 @@ import { DishNote } from "@/components/dish-note";
 import { FormScreen } from "@/components/form-screen";
 import { PriceSummary } from "@/components/price-summary";
 import { TextField } from "@/components/text-field";
-import { addressIcon } from "@/lib/address";
 import { cartProblem, cartShops, useCart, useCartQuote } from "@/lib/cart";
 import { errorMessage } from "@/lib/errors";
 import { haptics } from "@/lib/haptics";
@@ -34,6 +32,9 @@ export default function Checkout() {
   const hasCart = lines.length > 0;
   const needsSignIn = hasCart && !isLoading && (!isAuthenticated || (me !== undefined && !me?.name));
   const signInOpened = useRef(false);
+  const focused = useIsFocused();
+  const needsAddress = hasCart && isAuthenticated && Boolean(me?.name) && addresses?.length === 0;
+  const addressOpened = useRef(false);
 
   useEffect(() => {
     if (!needsSignIn || signInOpened.current) return;
@@ -41,18 +42,17 @@ export default function Checkout() {
     openSignIn();
   }, [needsSignIn]);
 
+  useEffect(() => {
+    if (addresses?.length) addressOpened.current = true;
+    if (!focused || !needsAddress || addressOpened.current) return;
+    addressOpened.current = true;
+    openAddress();
+  }, [focused, needsAddress, addresses?.length]);
+
   if (!placed && !hasCart) return <Redirect href="/cart" />;
   if (isLoading || (isAuthenticated && me === undefined)) return <Loading />;
   if (!isAuthenticated || !me?.name) return <SignInStep />;
   if (addresses === undefined) return <Loading />;
-  if (addresses.length === 0) {
-    return (
-      <>
-        <Stack.Screen options={{ title: "هنوصلك فين؟" }} />
-        <AddressForm submitLabel="حفظ وكمل للطلب" onSaved={() => {}} />
-      </>
-    );
-  }
   return <Review address={addresses[0]} onPlaced={() => setPlaced(true)} />;
 }
 
@@ -61,6 +61,7 @@ function Loading() {
 }
 
 const openSignIn = () => router.push({ pathname: "/sign-in", params: { from: "checkout" } });
+const openAddress = () => router.push({ pathname: "/address-new", params: { from: "checkout" } });
 
 function SignInStep() {
   const { isAuthenticated } = useConvexAuth();
@@ -117,7 +118,7 @@ function SignInStep() {
   );
 }
 
-function Review({ address, onPlaced }: { address: Doc<"addresses">; onPlaced: () => void }) {
+function Review({ address, onPlaced }: { address: Doc<"addresses"> | undefined; onPlaced: () => void }) {
   const { lines, clear } = useCart();
   const place = useMutation(api.orders.place);
   const quote = useCartQuote();
@@ -135,7 +136,7 @@ function Review({ address, onPlaced }: { address: Doc<"addresses">; onPlaced: ()
   }
 
   async function submit() {
-    if (total === undefined || placing) return;
+    if (address === undefined || total === undefined || placing) return;
     setError(null);
     setPlacing(true);
     try {
@@ -162,40 +163,46 @@ function Review({ address, onPlaced }: { address: Doc<"addresses">; onPlaced: ()
       footer={
         <>
           {problem ?? error ? <AppText tone="danger">{problem ?? error}</AppText> : null}
-          <Button
-            label={total === undefined ? "تأكيد الطلب" : `تأكيد الطلب · ${formatPrice(total)}`}
-            loading={placing}
-            disabled={total === undefined || problem !== null}
-            onPress={submit}
-          />
+          {address ? (
+            <Button
+              label={total === undefined ? "تأكيد الطلب" : `تأكيد الطلب · ${formatPrice(total)}`}
+              loading={placing}
+              disabled={total === undefined || problem !== null}
+              onPress={submit}
+            />
+          ) : (
+            <Button label="ضيف العنوان وكمل" onPress={openAddress} />
+          )}
         </>
       }>
       <Stack.Screen options={{ title: "إتمام الطلب" }} />
-      <View style={[styles.card, styles.addressCard]}>
-        <Ionicons name="location" size={22} color={colors.primary} />
-        <View style={styles.flex}>
-          <AppText variant="caption" tone="muted">
-            التوصيل إلى
-          </AppText>
-          <View style={styles.label}>
-            <Ionicons name={addressIcon(address.label)} size={16} color={colors.primary} />
-            <AppText variant="subtitle">{address.label}</AppText>
-          </View>
-          <AppText variant="caption" tone="mutedInk">
-            {address.street}
-          </AppText>
-          {address.landmark ? (
-            <AppText variant="caption" tone="primaryInk">
-              {address.landmark}
+      {address ? (
+        <View style={[styles.card, styles.addressCard]}>
+          <Ionicons name="location" size={22} color={colors.primary} />
+          <View style={styles.flex}>
+            <AppText variant="caption" tone="muted">
+              التوصيل إلى
             </AppText>
-          ) : null}
+            <AppText variant="subtitle">{address.street}</AppText>
+          </View>
+          <Pressable accessibilityRole="button" onPress={() => router.push("/addresses")} hitSlop={8} style={({ pressed }) => [styles.change, pressed && styles.pressed]}>
+            <AppText variant="subtitle" tone="primaryInk">
+              تغيير
+            </AppText>
+          </Pressable>
         </View>
-        <Pressable accessibilityRole="button" onPress={() => router.push("/addresses")} hitSlop={8} style={({ pressed }) => [styles.change, pressed && styles.pressed]}>
-          <AppText variant="subtitle" tone="primaryInk">
-            تغيير
+      ) : (
+        <Pressable
+          accessibilityRole="button"
+          onPress={openAddress}
+          style={({ pressed }) => [styles.card, styles.payment, styles.emptyAddress, pressed && styles.pressed]}>
+          <Ionicons name="location" size={22} color={colors.primary} />
+          <AppText variant="subtitle" tone="primaryInk" style={styles.flex}>
+            ضيف عنوان التوصيل
           </AppText>
+          <Ionicons name="add" size={22} color={colors.primaryInk} />
         </Pressable>
-      </View>
+      )}
 
       <View style={[styles.card, styles.payment]}>
         <Ionicons name="time" size={22} color={colors.primary} />
@@ -261,6 +268,7 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   card: { ...card, gap: space.md, padding: space.lg },
   addressCard: { flexDirection: "row", alignItems: "flex-start", borderColor: colors.primary },
+  emptyAddress: { borderWidth: 1.5, borderStyle: "dashed", borderColor: colors.primary, backgroundColor: colors.primarySoft },
   payment: { flexDirection: "row", alignItems: "center" },
   label: { flexDirection: "row", alignItems: "center", gap: space.xs },
   line: { flexDirection: "row", alignItems: "center", gap: space.md },

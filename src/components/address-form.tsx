@@ -2,20 +2,17 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { useMutation } from "convex/react";
 import * as Location from "expo-location";
 import { useState } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import { Keyboard, Pressable, StyleSheet, View } from "react-native";
 import { api } from "@/convex/_generated/api";
 import type { Doc } from "@/convex/_generated/dataModel";
 import { DELIVERY_AREA } from "@/constants";
-import { ADDRESS_LABELS } from "@/lib/address";
 import { errorMessage } from "@/lib/errors";
 import { colors, radius, space } from "@/theme";
 import { AppText } from "./app-text";
 import { Button } from "./button";
-import { Chip } from "./chip";
-import { FormScreen } from "./form-screen";
+import { canPickOnMap, PinPicker, PinPreview, type Point } from "./pin-map";
+import { Sheet } from "./sheet";
 import { TextField } from "./text-field";
-
-type Point = { lat: number; lng: number };
 
 type LocationState =
   | { kind: "none" }
@@ -25,23 +22,28 @@ type LocationState =
   | { kind: "denied" };
 
 type Props = {
+  title: string;
   address?: Doc<"addresses">;
   submitLabel: string;
-  onSaved: (label: string) => void;
+  onSaved: () => void;
   onDelete?: () => void;
 };
 
-export function AddressForm({ address, submitLabel, onSaved, onDelete }: Props) {
+export function AddressForm({ title, address, submitLabel, onSaved, onDelete }: Props) {
   const create = useMutation(api.addresses.create);
   const update = useMutation(api.addresses.update);
-  const [label, setLabel] = useState(address?.label ?? ADDRESS_LABELS[0].label);
   const [street, setStreet] = useState(address?.street ?? "");
-  const [landmark, setLandmark] = useState(address?.landmark ?? "");
   const [location, setLocation] = useState<LocationState>(
     address?.location ? { kind: "saved", point: address.location, refreshFailed: false } : { kind: "none" },
   );
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [picking, setPicking] = useState(false);
+  const pick = () => {
+    Keyboard.dismiss();
+    setPicking(true);
+  };
+  const point = location.kind === "saved" || location.kind === "set" ? location.point : undefined;
 
   async function locate() {
     const failed: LocationState = address?.location
@@ -63,14 +65,14 @@ export function AddressForm({ address, submitLabel, onSaved, onDelete }: Props) 
   }
 
   async function save() {
-    if (street.trim().length < 3) return setError("اكتب وصف العنوان");
+    if (street.trim().length < 3) return setError("اكتب العنوان");
     setError(null);
     setSaving(true);
-    const fields = { label, street, landmark, location: location.kind === "set" ? location.point : undefined };
+    const fields = { street, location: location.kind === "set" ? location.point : undefined };
     try {
       if (address) await update({ addressId: address._id, ...fields });
       else await create(fields);
-      onSaved(label);
+      onSaved();
     } catch (e) {
       setError(errorMessage(e));
       setSaving(false);
@@ -78,7 +80,7 @@ export function AddressForm({ address, submitLabel, onSaved, onDelete }: Props) 
   }
 
   return (
-    <FormScreen
+    <Sheet
       footer={
         <>
           {error ? <AppText tone="danger">{error}</AppText> : null}
@@ -92,42 +94,60 @@ export function AddressForm({ address, submitLabel, onSaved, onDelete }: Props) 
           ) : null}
         </>
       }>
-      {address ? null : (
-        <View style={styles.area}>
-          <Ionicons name="information-circle" size={18} color={colors.warningInk} />
-          <AppText variant="caption" tone="warningInk" style={styles.areaText}>
-            {DELIVERY_AREA}.
-          </AppText>
-        </View>
-      )}
-      <View style={styles.chips}>
-        {ADDRESS_LABELS.map((option) => (
-          <Chip
-            key={option.label}
-            label={option.label}
-            selected={option.label === label}
-            onPress={() => setLabel(option.label)}
-          />
-        ))}
+      <View>
+        <AppText variant="title">{title}</AppText>
+        <AppText tone="muted">{DELIVERY_AREA}</AppText>
       </View>
       <TextField
-        label="وصف العنوان"
-        placeholder="مثلاً: بيت الحاج سيد، آخر شارع المدرسة، الدور التاني"
+        label="العنوان"
+        placeholder="مثلاً: آخر شارع المدرسة، قدام جامع النور، الدور التاني"
         value={street}
-        onChangeText={setStreet}
+        onChangeText={(text) => {
+          setStreet(text);
+          setError(null);
+        }}
         maxLength={300}
         multiline
         style={styles.multiline}
       />
-      <TextField
-        label="علامة مميزة (اختياري)"
-        placeholder="مثلاً: قدام جامع النور"
-        value={landmark}
-        onChangeText={setLandmark}
-        maxLength={150}
-      />
-      <LocationButton state={location} onPress={() => void locate()} />
-    </FormScreen>
+      {!canPickOnMap ? (
+        <LocationButton state={location} onPress={() => void locate()} />
+      ) : point ? (
+        <PinPreview point={point} onPress={pick} />
+      ) : (
+        <MapButton onPress={pick} />
+      )}
+      {picking ? (
+        <PinPicker
+          initial={point}
+          onClose={() => setPicking(false)}
+          onConfirm={(picked) => {
+            setLocation({ kind: "set", point: picked, accuracy: null });
+            setPicking(false);
+          }}
+        />
+      ) : null}
+    </Sheet>
+  );
+}
+
+function MapButton({ onPress }: { onPress: () => void }) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      onPress={onPress}
+      style={({ pressed }) => [styles.locate, styles.locateIdle, pressed && styles.pressed]}>
+      <Ionicons name="map" size={24} color={colors.primary} />
+      <View style={styles.locateText}>
+        <AppText variant="subtitle" tone="primaryInk">
+          حدد مكانك على الخريطة
+        </AppText>
+        <AppText variant="caption" tone="muted">
+          عشان المندوب يوصلك أسرع
+        </AppText>
+      </View>
+      <Ionicons name="chevron-back" size={18} color={colors.primary} />
+    </Pressable>
   );
 }
 
@@ -184,9 +204,6 @@ function LocationButton({ state, onPress }: { state: LocationState; onPress: () 
 }
 
 const styles = StyleSheet.create({
-  area: { flexDirection: "row", alignItems: "center", gap: space.sm, padding: space.md, borderRadius: radius.md, backgroundColor: colors.warningSoft },
-  areaText: { flexShrink: 1 },
-  chips: { flexDirection: "row", flexWrap: "wrap", gap: space.sm },
   multiline: { minHeight: 80, paddingVertical: space.md, textAlignVertical: "top" },
   locate: { flexDirection: "row", alignItems: "center", gap: space.md, padding: space.lg, borderRadius: radius.md },
   locateIdle: { borderWidth: 1.5, borderStyle: "dashed", borderColor: colors.primary, backgroundColor: colors.surface },
@@ -194,5 +211,6 @@ const styles = StyleSheet.create({
   locateDenied: { backgroundColor: colors.border },
   locateText: { flex: 1 },
   again: { minHeight: 44, justifyContent: "center", paddingHorizontal: space.sm },
+  pressed: { opacity: 0.6 },
   delete: { minHeight: 44, alignItems: "center", justifyContent: "center" },
 });

@@ -68,7 +68,8 @@
         {
           "color": "#D9480F"
         }
-      ]
+      ],
+      "expo-maps"
     ],
     "experiments": {
       "typedRoutes": true,

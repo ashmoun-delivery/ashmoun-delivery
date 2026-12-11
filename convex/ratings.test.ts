@@ -22,7 +22,7 @@ test("only the owner rates a shop in a delivered order, once, and the shop score
     t.run((ctx) =>
       ctx.db.insert("orders", {
         userId, shopId, shopName, customerName: "سارة", customerPhone: "01012345678",
-        address: { label: "البيت", street: "شارع النيل", landmark: "" },
+        address: { street: "شارع النيل" },
         items: [], note: "", subtotal: 50, deliveryFee: 10, total: 60, payment: "cod",
         status, history: [{ status, at: 0, by: userId }],
       }),
