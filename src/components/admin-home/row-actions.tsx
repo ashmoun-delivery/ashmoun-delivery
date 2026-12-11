@@ -4,7 +4,6 @@ import { errorMessage } from "@/lib/errors";
 import { showToast } from "@/lib/toast";
 import { colors, type IconName } from "@/theme";
 
-/** Runs an admin write in the background and shows its error as a toast. */
 export function save(write: Promise<unknown>) {
   void write.catch((e: unknown) => showToast({ message: errorMessage(e, "ماتحفظش، جرب تاني"), tone: "error" }));
 }
