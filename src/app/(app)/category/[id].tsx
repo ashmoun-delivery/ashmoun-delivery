@@ -151,7 +151,12 @@ export default function CategoryShops() {
                   <Button kind="secondary" label="اعرض كل المحلات" onPress={() => setOpenOnly(false)} />
                 </View>
               ) : null}
-              {closedResults.length > 0 ? (
+              {openResults.length === 0 && closedResults.length > 0 ? (
+                <AppText tone="muted" style={styles.note}>
+                  كل المحلات مقفولة دلوقتي
+                </AppText>
+              ) : null}
+              {openResults.length > 0 && closedResults.length > 0 ? (
                 <Pressable
                   accessibilityRole="button"
                   accessibilityState={{ expanded: showClosed || searching, disabled: searching }}
@@ -164,7 +169,7 @@ export default function CategoryShops() {
                   <Ionicons name={showClosed || searching ? "chevron-up" : "chevron-down"} size={20} color={colors.mutedInk} />
                 </Pressable>
               ) : null}
-              {showClosed || searching
+              {showClosed || searching || openResults.length === 0
                 ? closedResults.map((r) => <ShopCard key={r.shop._id} shop={r.shop} now={now} dishes={r.dishes} />)
                 : null}
             </>
