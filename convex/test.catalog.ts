@@ -44,7 +44,6 @@ const testCatalog: SeedCatalog = {
       name: "برجر الميدان",
       description: "برجر لحم بلدي مشوي على الفحم",
       hours: everyDay(h(12), h(2)),
-      minOrder: 50,
       prepMinutes: 25,
       rating: 4.7,
       menu: [
@@ -96,7 +95,6 @@ const testCatalog: SeedCatalog = {
       name: "بيتزا وفطير السلطان",
       description: "بيتزا إيطالي وفطير مشلتت على الفرن البلدي",
       hours: everyDay(h(10), h(24)),
-      minOrder: 60,
       prepMinutes: 30,
       rating: 4.5,
       menu: [
@@ -126,7 +124,6 @@ const testCatalog: SeedCatalog = {
       name: "مشويات أبو علي",
       description: "كفتة وطرب وفراخ مشوية",
       hours: everyDay(h(13), h(23), [FRIDAY]),
-      minOrder: 100,
       prepMinutes: 40,
       rating: 4.8,
       menu: [
@@ -161,7 +158,6 @@ const testCatalog: SeedCatalog = {
       name: "كشري التحرير بركة السبع",
       description: "كشري وطواجن ومكرونة",
       hours: everyDay(h(9), h(1)),
-      minOrder: 30,
       prepMinutes: 15,
       rating: 4.6,
       menu: [
@@ -192,7 +188,6 @@ const testCatalog: SeedCatalog = {
       description: "تورت وجاتوه وحلويات شرقي",
       hours: everyDay(h(10), h(23)),
       paused: true,
-      minOrder: 50,
       prepMinutes: 20,
       rating: 4.4,
       menu: [
@@ -210,7 +205,6 @@ const testCatalog: SeedCatalog = {
       name: "عصير ركن الفاكهة",
       description: "عصائر فريش وسموزي",
       hours: everyDay(h(8), h(2)),
-      minOrder: 25,
       prepMinutes: 10,
       rating: 4.3,
       menu: [
@@ -229,7 +223,6 @@ const testCatalog: SeedCatalog = {
       name: "ماركت البركة",
       description: "بقالة وخضار ومنظفات",
       hours: everyDay(0, 0),
-      minOrder: 40,
       prepMinutes: 20,
       rating: 4.2,
       menu: [
@@ -254,7 +247,6 @@ const testCatalog: SeedCatalog = {
       name: "صيدلية الشفاء",
       description: "أدوية ومستلزمات طبية",
       hours: everyDay(h(9), h(3)),
-      minOrder: 0,
       prepMinutes: 15,
       rating: 4.9,
       menu: [
