@@ -6,7 +6,7 @@ import schema from "./schema";
 import { seedTestCatalog } from "./test.catalog";
 import { modules } from "./test.setup";
 
-test("only the owner rates a delivered order, once, and the shop score averages real ratings", async () => {
+test("only the owner rates a shop in a delivered order, once, and the shop score averages real ratings", async () => {
   const t = convexTest(schema, modules);
   await t.run(seedTestCatalog);
   const { userId, otherId, shopId, shopName } = await t.run(async (ctx) => {
@@ -32,15 +32,15 @@ test("only the owner rates a delivered order, once, and the shop score averages 
   const shopScore = () => t.run(async (ctx) => (await ctx.db.get(shopId))!);
 
   const onTheWay = await insert("with_driver");
-  await expect(asUser.mutation(api.ratings.rate, { orderId: onTheWay, stars: 5 })).rejects.toThrow("بعد ما يوصلك");
+  await expect(asUser.mutation(api.ratings.rate, { orderId: onTheWay, shopId, stars: 5 })).rejects.toThrow("بعد ما يوصلك");
 
   const first = await insert("delivered");
-  await expect(asOther.mutation(api.ratings.rate, { orderId: first, stars: 1 })).rejects.toThrow("غير موجود");
-  await asUser.mutation(api.ratings.rate, { orderId: first, stars: 4 });
+  await expect(asOther.mutation(api.ratings.rate, { orderId: first, shopId, stars: 1 })).rejects.toThrow("غير موجود");
+  await asUser.mutation(api.ratings.rate, { orderId: first, shopId, stars: 4 });
   expect(await shopScore()).toMatchObject({ rating: 4, ratingCount: 1 });
-  await expect(asUser.mutation(api.ratings.rate, { orderId: first, stars: 5 })).rejects.toThrow("قبل كده");
+  await expect(asUser.mutation(api.ratings.rate, { orderId: first, shopId, stars: 5 })).rejects.toThrow("قبل كده");
 
   const second = await insert("delivered");
-  await asUser.mutation(api.ratings.rate, { orderId: second, stars: 5 });
+  await asUser.mutation(api.ratings.rate, { orderId: second, shopId, stars: 5 });
   expect(await shopScore()).toMatchObject({ rating: 4.5, ratingCount: 2 });
 });

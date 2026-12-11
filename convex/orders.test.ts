@@ -59,7 +59,7 @@ describe("orders.quote", () => {
   });
 
   test("explains a product removed from the menu", async () => {
-    const { t, asUser, market, milk } = await setup();
+    const { t, asUser, milk } = await setup();
     await t.run((ctx) => ctx.db.delete(milk));
     expect(await asUser.query(api.orders.quote, { items: [line(milk)] })).toMatchObject({
       kind: "invalid", message: expect.stringContaining("اتشال"),
@@ -69,7 +69,7 @@ describe("orders.quote", () => {
 
 describe("orders.place", () => {
   test("charges the single delivery fee, refuses while delivery is paused or the total moved", async () => {
-    const { t, asUser, market, addressId, milk, bread } = await setup();
+    const { t, asUser, addressId, milk, bread } = await setup();
     const args = { addressId, note: " بسرعة ", items: [line(milk, 2), line(bread)] };
     const orderId = await place(asUser, args);
     const order = await asUser.query(api.orders.get, { orderId });
@@ -88,7 +88,7 @@ describe("orders.place", () => {
   });
 
   test("keeps each dish's note on its own order item", async () => {
-    const { asUser, market, addressId, milk } = await setup();
+    const { asUser, addressId, milk } = await setup();
     const items = [{ ...line(milk), note: "  من غير سكر " }, line(milk, 2)];
     const orderId = await place(asUser, { addressId, note: "", items });
     const order = await asUser.query(api.orders.get, { orderId });
@@ -118,7 +118,7 @@ describe("orders.place", () => {
   });
 
   test("rejects a closed (paused) shop", async () => {
-    const { asUser, sweets, addressId, basbousa } = await setup();
+    const { asUser, addressId, basbousa } = await setup();
     await expect(
       place(asUser, { addressId, note: "", items: [line(basbousa)] }),
     ).rejects.toThrow("واقف");
@@ -139,7 +139,7 @@ describe("orders.place", () => {
   });
 
   test("rejects someone else's address and bad quantities", async () => {
-    const { asUser, market, addressId, otherAddressId, milk } = await setup();
+    const { asUser, addressId, otherAddressId, milk } = await setup();
     await expect(
       place(asUser, { addressId: otherAddressId, note: "", items: [line(milk)] }),
     ).rejects.toThrow("العنوان");
@@ -149,7 +149,7 @@ describe("orders.place", () => {
   });
 
   test("other users can't read the order", async () => {
-    const { t, asUser, market, addressId, milk } = await setup();
+    const { t, asUser, addressId, milk } = await setup();
     const orderId = await place(asUser, { addressId, note: "", items: [line(milk)] });
     const otherId = await t.run(async (ctx) => (await ctx.db.query("users").collect())[1]._id);
     expect(await t.withIdentity({ subject: `${otherId}|s` }).query(api.orders.get, { orderId })).toBeNull();
@@ -158,7 +158,7 @@ describe("orders.place", () => {
 
 describe("orders.cancel", () => {
   test("customers can cancel while the order is created, not after it's confirmed", async () => {
-    const { t, asUser, market, addressId, milk } = await setup();
+    const { t, asUser, addressId, milk } = await setup();
     const first = await place(asUser, { addressId, note: "", items: [line(milk)] });
     await asUser.mutation(api.orders.cancel, { orderId: first });
     expect((await asUser.query(api.orders.get, { orderId: first }))?.status).toBe("cancelled");
@@ -170,7 +170,7 @@ describe("orders.cancel", () => {
   });
 
   test("other users can't cancel someone's order", async () => {
-    const { t, asUser, market, addressId, milk } = await setup();
+    const { t, asUser, addressId, milk } = await setup();
     const orderId = await place(asUser, { addressId, note: "", items: [line(milk)] });
     const otherId = await t.run(async (ctx) => (await ctx.db.query("users").collect())[1]._id);
     await expect(
