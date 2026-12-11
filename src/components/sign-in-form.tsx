@@ -3,7 +3,7 @@ import { useAuthActions } from "@convex-dev/auth/react";
 import { useConvexAuth, useMutation, useQuery } from "convex/react";
 import { useState, type PropsWithChildren } from "react";
 import { ActivityIndicator, Platform, Pressable, StyleSheet, TextInput, View } from "react-native";
-import Animated, { css, Easing, FadeIn, FadeInLeft, FadeInRight, useReducedMotion } from "react-native-reanimated";
+import Animated, { css, cubicBezier, Easing, FadeIn, FadeInLeft, FadeInRight, useReducedMotion } from "react-native-reanimated";
 import { api } from "@/convex/_generated/api";
 import { normalizePhone, toLatinDigits } from "@/convex/lib/phone";
 import { cartCount, useCart, useCartQuote } from "@/lib/cart";
@@ -18,6 +18,7 @@ import { TextField, webNoOutline } from "./text-field";
 const CODE_LENGTH = 6;
 const RESEND_AFTER_S = 60;
 const STEP_COUNT = 3;
+const CODE_MAX_AGE_MS = 10 * 60_000;
 const easeOut = Easing.bezier(0.23, 1, 0.32, 1);
 
 export function SignInForm({ checkout }: { checkout: boolean }) {
@@ -39,6 +40,12 @@ export function SignInForm({ checkout }: { checkout: boolean }) {
 type Sent = { phone: string; sentAt: number };
 type Step = { kind: "phone"; sent?: Sent } | ({ kind: "code"; resent: boolean } & Sent);
 
+let lastSent: Sent | undefined;
+
+function liveSent() {
+  return lastSent && Date.now() - lastSent.sentAt < CODE_MAX_AGE_MS ? lastSent : undefined;
+}
+
 function parsePhone(input: string) {
   return normalizePhone(input) ?? normalizePhone(`0${input}`);
 }
@@ -50,8 +57,8 @@ function spaced(phone: string) {
 
 function PhoneCodeForm({ checkout }: { checkout: boolean }) {
   const { signIn } = useAuthActions();
-  const [step, setStep] = useState<Step>({ kind: "phone" });
-  const [phone, setPhone] = useState("");
+  const [step, setStep] = useState<Step>(() => ({ kind: "phone", sent: liveSent() }));
+  const [phone, setPhone] = useState(() => liveSent()?.phone ?? "");
   const [phoneFocused, setPhoneFocused] = useState(false);
   const [code, setCode] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -62,8 +69,9 @@ function PhoneCodeForm({ checkout }: { checkout: boolean }) {
     setSubmitting(true);
     try {
       await signIn("phone", { phone: normalized });
+      lastSent = { phone: normalized, sentAt: Date.now() };
       setCode("");
-      setStep({ kind: "code", phone: normalized, sentAt: Date.now(), resent: step.kind === "code" });
+      setStep({ kind: "code", ...lastSent, resent: step.kind === "code" });
     } catch (e) {
       setError(errorMessage(e));
     } finally {
@@ -85,6 +93,7 @@ function PhoneCodeForm({ checkout }: { checkout: boolean }) {
     setSubmitting(true);
     try {
       await signIn("phone", { phone: sentTo, code: value });
+      lastSent = undefined;
     } catch (e) {
       setError(errorMessage(e, "الكود غلط أو انتهى، جرب تاني أو اطلب كود جديد"));
       setCode("");
@@ -244,6 +253,7 @@ function CodeBoxes({ value, invalid, onChangeText }: { value: string; invalid: b
         autoFocus
         caretHidden
         value={value}
+        selection={{ start: value.length, end: value.length }}
         onChangeText={onChangeText}
         onFocus={() => setFocused(true)}
         onBlur={() => setFocused(false)}
@@ -399,7 +409,7 @@ const styles = StyleSheet.create({
 });
 
 const boxMotion = css.create({
-  border: { transitionProperty: "borderColor", transitionDuration: 120, transitionTimingFunction: "ease-out" },
+  border: { transitionProperty: "borderColor", transitionDuration: 120, transitionTimingFunction: cubicBezier(0.23, 1, 0.32, 1) },
   caret: { width: 2, height: 24, borderRadius: 1, backgroundColor: colors.primary },
   blink: {
     animationName: { "0%": { opacity: 1 }, "50%": { opacity: 1 }, "51%": { opacity: 0 }, "100%": { opacity: 0 } },
