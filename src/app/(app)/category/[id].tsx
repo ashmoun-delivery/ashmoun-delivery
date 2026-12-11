@@ -217,7 +217,7 @@ const styles = StyleSheet.create({
   barTitle: { textAlign: "center" },
   solid: { backgroundColor: colors.background },
   searchRow: { paddingHorizontal: space.lg },
-  chips: { paddingHorizontal: space.lg, paddingVertical: space.md, gap: space.sm, alignItems: "center" },
+  chips: { paddingHorizontal: space.lg, paddingVertical: space.sm, gap: space.sm, alignItems: "center" },
   chipsGap: { width: 1, height: 24, marginHorizontal: space.xs, backgroundColor: colors.border },
   chipsDivider: { borderBottomWidth: 1, borderBottomColor: colors.border },
   list: { padding: space.lg, paddingTop: space.xs, gap: space.md },

@@ -32,7 +32,7 @@ export function ShopCard({ shop, now, dishes = [] }: Props) {
         <View>
           <PhotoBox
             imageUrl={shop.imageUrl}
-            style={[styles.cover, !open && styles.dimmed]}
+            style={[styles.cover, shown.length > 0 && styles.shortCover, !open && styles.dimmed]}
           />
           {open && etaMinutes !== undefined ? (
             <View style={styles.overlay}>
@@ -88,6 +88,7 @@ const styles = StyleSheet.create({
     borderTopLeftRadius: radius.lg - 1,
     borderTopRightRadius: radius.lg - 1,
   },
+  shortCover: { height: 100 },
   dimmed: { opacity: 0.45 },
   // react-native-web turns start/end into physical left/right; a full-width row follows RTL on every platform.
   overlay: {
