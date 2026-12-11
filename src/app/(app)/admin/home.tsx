@@ -44,7 +44,7 @@ export default function AdminHome() {
   const shops = useQuery(api.catalog.shops, {});
   const products = useQuery(api.catalog.dishes);
   const addBanner = useMutation(api.home.addBanner);
-  const upload = usePhotoUpload({ aspect: [2, 1] });
+  const upload = usePhotoUpload({ crop: false });
   const [uploading, setUploading] = useState(false);
 
   async function uploadBanner() {
