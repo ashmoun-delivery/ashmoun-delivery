@@ -83,7 +83,7 @@ export function SectionEditor({ section, index, count, shops, products }: Props)
     <View style={styles.card}>
       <View style={styles.titleRow}>
         <View style={styles.grow}>
-          <TextField label="عنوان القسم" value={title} onChangeText={setTitle} onBlur={saveTitle} onSubmitEditing={saveTitle} maxLength={MAX_SECTION_TITLE} />
+          <TextField label="عنوان القسم" value={title} onChangeText={setTitle} onBlur={saveTitle} maxLength={MAX_SECTION_TITLE} />
         </View>
         <Pill label={isProducts ? "أصناف" : "محلات"} tone={isProducts ? "primary" : "success"} />
       </View>
