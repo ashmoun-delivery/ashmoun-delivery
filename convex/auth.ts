@@ -15,6 +15,8 @@ export const { auth, signIn, signOut, store, isAuthenticated } = convexAuth({
       id: "phone",
       maxAge: 10 * 60,
       async generateVerificationToken() {
+        const fixed = testCode();
+        if (fixed !== null) return fixed;
         const [n] = crypto.getRandomValues(new Uint32Array(1));
         return String(n % 1_000_000).padStart(6, "0");
       },
@@ -37,6 +39,8 @@ export const { auth, signIn, signOut, store, isAuthenticated } = convexAuth({
       if (type === "phone") {
         if (!canSendSms()) throw new ConvexError("الدخول بالكود مش متاح دلوقتي، جرب تاني بعدين");
         await recordSend(ctx, profile.phone);
+        const fixed = testCode();
+        if (fixed !== null) await releaseCode(ctx, fixed);
       }
       if (existingUserId) return existingUserId;
       const phone = normalizePhone(String(profile.phone ?? ""));
@@ -68,4 +72,22 @@ async function recordSend(ctx: MutationCtx, phoneParam: unknown) {
   const sentAt = [...recent, now];
   if (row) await ctx.db.patch(row._id, { sentAt });
   else await ctx.db.insert("authCodeSends", { phone, sentAt });
+}
+
+// Deployments with AUTH_TEST_CODE (e.g. 000000) send that code to every phone, for testers.
+// Convex Auth finds a code by its hash with `.unique()`, so another phone's pending copy
+// has to go before this one is stored.
+function testCode() {
+  const code = process.env.AUTH_TEST_CODE;
+  return code !== undefined && /^\d{6}$/.test(code) ? code : null;
+}
+
+async function releaseCode(ctx: MutationCtx, code: string) {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(code));
+  const hash = Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
+  const pending = await ctx.db
+    .query("authVerificationCodes")
+    .withIndex("code", (q) => q.eq("code", hash))
+    .collect();
+  for (const row of pending) await ctx.db.delete(row._id);
 }
