@@ -182,7 +182,7 @@ function PastCard({
       </View>
       {order.status === "delivered" && (only ? only.rating === undefined : unrated) ? (
         <View style={styles.rateRow}>
-          <AppText variant="caption" tone="muted">
+          <AppText variant="caption" tone={only ? "muted" : "primaryInk"}>
             {only ? "قيّم الطلب" : "قيّم كل محل من صفحة الطلب"}
           </AppText>
           {only ? <StarRating orderId={order._id} shopId={only.shopId} size={28} /> : null}
