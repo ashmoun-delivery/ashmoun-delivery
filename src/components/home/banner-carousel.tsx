@@ -1,7 +1,8 @@
 import type { FunctionReturnType } from "convex/server";
 import { Image } from "expo-image";
 import { router } from "expo-router";
-import { Pressable, ScrollView, StyleSheet, useWindowDimensions } from "react-native";
+import { useState } from "react";
+import { Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions } from "react-native";
 import type { api } from "@/convex/_generated/api";
 import { colors, radius, space } from "@/theme";
 
@@ -9,6 +10,7 @@ type Banner = FunctionReturnType<typeof api.home.home>["banners"][number];
 
 const MAX_WIDTH = 520;
 const PEEK = 28;
+const WEB = Platform.OS === "web";
 
 function open({ link }: Banner) {
   switch (link.kind) {
@@ -26,18 +28,23 @@ function open({ link }: Banner) {
 }
 
 export function BannerCarousel({ banners }: { banners: Banner[] }) {
-  const { width } = useWindowDimensions();
+  const window = useWindowDimensions();
+  const [measured, setMeasured] = useState<number | null>(null);
   if (banners.length === 0) return null;
-  const pageWidth = Math.min(MAX_WIDTH, width - space.lg * 2 - (banners.length > 1 ? PEEK : 0));
+  const inset = WEB ? 0 : space.lg;
+  const width = measured ?? window.width;
+  const pageWidth = Math.min(MAX_WIDTH, width - inset * 2 - (banners.length > 1 ? PEEK : 0));
   return (
     <ScrollView
       horizontal
       showsHorizontalScrollIndicator={false}
+      pagingEnabled={WEB}
       snapToInterval={pageWidth + space.md}
       decelerationRate="fast"
       disableIntervalMomentum
-      contentContainerStyle={styles.row}
-      style={styles.bleed}>
+      onLayout={(e) => setMeasured(e.nativeEvent.layout.width)}
+      contentContainerStyle={[styles.row, !WEB && styles.inset]}
+      style={!WEB && styles.bleed}>
       {banners.map((banner, index) => (
         <Pressable
           key={banner._id}
@@ -55,7 +62,8 @@ export function BannerCarousel({ banners }: { banners: Banner[] }) {
 
 const styles = StyleSheet.create({
   bleed: { marginHorizontal: -space.lg },
-  row: { gap: space.md, paddingHorizontal: space.lg },
+  row: { gap: space.md },
+  inset: { paddingHorizontal: space.lg },
   slide: { aspectRatio: 2, borderRadius: radius.lg, overflow: "hidden", backgroundColor: colors.border },
   pressed: { opacity: 0.9 },
 });
