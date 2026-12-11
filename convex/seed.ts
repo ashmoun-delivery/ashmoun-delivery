@@ -1,7 +1,7 @@
 import { type Infer, v } from "convex/values";
 import { internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
-import { internalAction, internalMutation, internalQuery, type MutationCtx } from "./_generated/server";
+import { internalAction, internalMutation, internalQuery, type MutationCtx, type QueryCtx } from "./_generated/server";
 import type { WeeklyHours } from "./lib/hours";
 import type { bannerLink, optionGroup, sectionContent } from "./schema";
 
@@ -331,7 +331,6 @@ function idsByName<T>(ids: Map<string, T>, names: string[]) {
   });
 }
 
-/** Inserts Home sections and banners, pointing at catalog entries by name and skipping names that aren't there. */
 async function insertHome(ctx: MutationCtx, { banners, sections }: SeedHome, images: Images) {
   const shops = new Map((await ctx.db.query("shops").collect()).map((s) => [s.name, s._id]));
   const products = new Map((await ctx.db.query("products").collect()).map((p) => [p.name, p._id]));
@@ -373,35 +372,41 @@ function imageNames({ categories, shops }: SeedCatalog) {
   ].filter((image) => image !== undefined);
 }
 
-export const hasCatalog = internalQuery({
-  args: {},
-  handler: async (ctx) => (await ctx.db.query("categories").first()) !== null,
-});
+async function hasCatalog(ctx: QueryCtx) {
+  return (await ctx.db.query("categories").first()) !== null;
+}
 
-export const hasHome = internalQuery({
-  args: {},
-  handler: async (ctx) =>
-    (await ctx.db.query("homeBanners").first()) !== null || (await ctx.db.query("homeSections").first()) !== null,
-});
+async function hasHome(ctx: QueryCtx) {
+  return (await ctx.db.query("homeBanners").first()) !== null || (await ctx.db.query("homeSections").first()) !== null;
+}
 
-const homeTables = ["homeBanners", "homeSections"] as const;
-const catalogTables = ["products", "menuSections", "shops", "categories"] as const;
+export const missing = internalQuery({
+  args: {},
+  handler: async (ctx) => ({ catalog: !(await hasCatalog(ctx)), home: !(await hasHome(ctx)) }),
+});
 
 export const replaceSeed = internalMutation({
   args: {
-    withCatalog: v.boolean(),
+    replace: v.boolean(),
     images: v.array(v.object({ name: v.string(), storageId: v.id("_storage") })),
   },
-  handler: async (ctx, { withCatalog, images }) => {
-    for (const table of withCatalog ? [...homeTables, ...catalogTables] : homeTables) {
-      for (const doc of await ctx.db.query(table).collect()) {
-        if ("imageId" in doc && doc.imageId !== undefined) await ctx.storage.delete(doc.imageId);
-        await ctx.db.delete(doc._id);
+  handler: async (ctx, { replace, images }) => {
+    const withCatalog = replace || !(await hasCatalog(ctx));
+    const withHome = replace || !(await hasHome(ctx));
+    if (replace) {
+      for (const table of ["homeBanners", "homeSections", "products", "menuSections", "shops", "categories"] as const) {
+        for (const doc of await ctx.db.query(table).collect()) {
+          if ("imageId" in doc && doc.imageId !== undefined) await ctx.storage.delete(doc.imageId);
+          await ctx.db.delete(doc._id);
+        }
       }
     }
     const imageIds = new Map(images.map((i) => [i.name, i.storageId]));
     if (withCatalog) await insertCatalog(ctx, catalog, imageIds);
-    await insertHome(ctx, home, imageIds);
+    if (withHome) await insertHome(ctx, home, imageIds);
+    const used = new Set([...(withCatalog ? imageNames(catalog) : []), ...(withHome ? home.banners.map((b) => b.image) : [])]);
+    for (const { name, storageId } of images) if (!used.has(name)) await ctx.storage.delete(storageId);
+    return withCatalog ? "seeded" : withHome ? "seeded home" : "already seeded";
   },
 });
 
@@ -409,9 +414,9 @@ export const replaceSeed = internalMutation({
 export const run = internalAction({
   args: { ref: v.optional(v.string()), replace: v.optional(v.boolean()) },
   handler: async (ctx, { ref = "main", replace = false }): Promise<string> => {
-    const withCatalog = replace || !(await ctx.runQuery(internal.seed.hasCatalog, {}));
-    if (!withCatalog && (await ctx.runQuery(internal.seed.hasHome, {}))) return "already seeded";
-    const names = [...(withCatalog ? imageNames(catalog) : []), ...home.banners.map((b) => b.image)];
+    const missing = replace ? { catalog: true, home: true } : await ctx.runQuery(internal.seed.missing, {});
+    if (!missing.catalog && !missing.home) return "already seeded";
+    const names = [...(missing.catalog ? imageNames(catalog) : []), ...(missing.home ? home.banners.map((b) => b.image) : [])];
     const images = await Promise.all(
       [...new Set(names)].map(async (name) => {
         const response = await fetch(`https://raw.githubusercontent.com/me-safty/ashmoun-delivery/${ref}/seed/images/${name}.jpg`);
@@ -419,7 +424,6 @@ export const run = internalAction({
         return { name, storageId: await ctx.storage.store(await response.blob()) };
       }),
     );
-    await ctx.runMutation(internal.seed.replaceSeed, { withCatalog, images });
-    return withCatalog ? "seeded" : "seeded home";
+    return await ctx.runMutation(internal.seed.replaceSeed, { replace, images });
   },
 });
