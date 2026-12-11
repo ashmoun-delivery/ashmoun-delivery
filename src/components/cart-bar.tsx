@@ -38,7 +38,9 @@ export function CartBar({ overSafeArea = false }: { overSafeArea?: boolean }) {
                 عرض السلة
               </AppText>
               <AppText variant="caption" tone="onPrimary" numberOfLines={1}>
-                {shops.length === 1 ? shops[0].shop.name : `من ${shopCount(shops.length)}`}
+                {shops.length === 1
+                  ? shops[0].shop.name
+                  : `من ${shopCount(shops.length)}${quote?.kind === "ok" ? ` · +${formatPrice(quote.extraShopsFee)} رسوم زيادة` : ""}`}
               </AppText>
             </View>
             <AppText variant="subtitle" tone="onPrimary">
