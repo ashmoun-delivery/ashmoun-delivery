@@ -55,8 +55,8 @@ export default function AdminOrders() {
                 </AppText>
                 <StatusPill status={order.status} />
               </View>
-              <AppText variant="caption" tone="muted">
-                {order.customerName} · {order.address.label} · {timeFormat(order._creationTime)}
+              <AppText variant="caption" tone="muted" numberOfLines={2}>
+                {order.customerName} · {order.address.street} · {timeFormat(order._creationTime)}
               </AppText>
               <AppText variant="subtitle" tone="primary">
                 {formatPrice(order.total)}

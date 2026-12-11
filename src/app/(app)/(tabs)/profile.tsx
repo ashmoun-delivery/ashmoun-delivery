@@ -80,7 +80,7 @@ export default function Profile() {
         <Row
           icon="location"
           title="عناويني"
-          subtitle={addresses?.length ? addresses.map((a) => a.label).join("، ") : undefined}
+          subtitle={addresses?.length ? addresses.map((a) => a.street).join("، ") : undefined}
           onPress={() => router.push("/addresses")}
         />
         <Row icon="receipt" title="طلباتي" onPress={() => router.navigate("/orders")} />

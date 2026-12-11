@@ -7,7 +7,6 @@ import type { Doc } from "@/convex/_generated/dataModel";
 import { AppText } from "@/components/app-text";
 import { Button } from "@/components/button";
 import { Sheet } from "@/components/sheet";
-import { addressIcon, toAddress } from "@/lib/address";
 import { errorMessage } from "@/lib/errors";
 import { haptics } from "@/lib/haptics";
 import { showToast } from "@/lib/toast";
@@ -24,7 +23,7 @@ export default function Addresses() {
     if (address._id === selectedId) return;
     try {
       await select({ addressId: address._id });
-      showToast({ message: `هنوصل طلبك ${toAddress(address.label)}`, icon: "location" });
+      showToast({ message: "هنوصل طلبك للعنوان ده", icon: "location" });
     } catch (e) {
       showToast({ message: errorMessage(e), icon: "alert-circle", tone: "error" });
     }
@@ -49,24 +48,13 @@ export default function Addresses() {
                 <View style={[styles.radio, selected && styles.radioOn]}>
                   {selected ? <View style={styles.radioDot} /> : null}
                 </View>
-                <View style={styles.body}>
-                  <View style={styles.label}>
-                    <Ionicons name={addressIcon(address.label)} size={16} color={colors.primary} />
-                    <AppText variant="subtitle">{address.label}</AppText>
-                  </View>
-                  <AppText variant="caption" tone="muted" numberOfLines={2}>
-                    {address.street}
-                  </AppText>
-                  {address.landmark ? (
-                    <AppText variant="caption" tone="primaryInk" numberOfLines={1}>
-                      {address.landmark}
-                    </AppText>
-                  ) : null}
-                </View>
+                <AppText variant={selected ? "subtitle" : "body"} numberOfLines={3} style={styles.body}>
+                  {address.street}
+                </AppText>
               </Pressable>
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={`تعديل عنوان ${address.label}`}
+                accessibilityLabel={`تعديل ${address.street}`}
                 onPress={() => router.replace({ pathname: "/address/[id]", params: { id: address._id } })}
                 style={({ pressed }) => [styles.edit, pressed && styles.pressed]}>
                 <Ionicons name="pencil" size={18} color={colors.primary} />
@@ -91,8 +79,7 @@ const styles = StyleSheet.create({
   },
   rowOn: { borderColor: colors.primary, backgroundColor: colors.primarySoft },
   pick: { flex: 1, flexDirection: "row", alignItems: "center", gap: space.md, padding: space.md },
-  body: { flex: 1, gap: 2 },
-  label: { flexDirection: "row", alignItems: "center", gap: space.xs },
+  body: { flex: 1 },
   pressed: { opacity: 0.6 },
   radio: {
     width: 22,

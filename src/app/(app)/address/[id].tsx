@@ -24,7 +24,7 @@ export default function EditAddress() {
       return showToast({ message: errorMessage(e), icon: "alert-circle", tone: "error" });
     }
     showToast({
-      message: `اتمسح عنوان "${fields.label}"`,
+      message: "اتمسح العنوان",
       icon: "trash",
       action: {
         label: "تراجع",

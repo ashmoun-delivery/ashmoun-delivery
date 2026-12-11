@@ -14,7 +14,6 @@ import { DishNote } from "@/components/dish-note";
 import { FormScreen } from "@/components/form-screen";
 import { PriceSummary } from "@/components/price-summary";
 import { TextField } from "@/components/text-field";
-import { addressIcon } from "@/lib/address";
 import { cartProblem, cartShops, useCart, useCartQuote } from "@/lib/cart";
 import { errorMessage } from "@/lib/errors";
 import { haptics } from "@/lib/haptics";
@@ -177,18 +176,7 @@ function Review({ address, onPlaced }: { address: Doc<"addresses">; onPlaced: ()
           <AppText variant="caption" tone="muted">
             التوصيل إلى
           </AppText>
-          <View style={styles.label}>
-            <Ionicons name={addressIcon(address.label)} size={16} color={colors.primary} />
-            <AppText variant="subtitle">{address.label}</AppText>
-          </View>
-          <AppText variant="caption" tone="mutedInk">
-            {address.street}
-          </AppText>
-          {address.landmark ? (
-            <AppText variant="caption" tone="primaryInk">
-              {address.landmark}
-            </AppText>
-          ) : null}
+          <AppText variant="subtitle">{address.street}</AppText>
         </View>
         <Pressable accessibilityRole="button" onPress={() => router.push("/addresses")} hitSlop={8} style={({ pressed }) => [styles.change, pressed && styles.pressed]}>
           <AppText variant="subtitle" tone="primaryInk">

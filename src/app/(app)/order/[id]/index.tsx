@@ -295,11 +295,7 @@ export default function OrderTracking() {
           <View style={styles.row}>
             <Ionicons name="location" size={20} color={colors.primary} />
             <View style={styles.grow}>
-              <AppText variant="subtitle">{order.address.label}</AppText>
-              <AppText variant="caption" tone="muted">
-                {order.address.street}
-                {order.address.landmark ? ` · ${order.address.landmark}` : ""}
-              </AppText>
+              <AppText variant="subtitle">{order.address.street}</AppText>
             </View>
           </View>
         </View>
