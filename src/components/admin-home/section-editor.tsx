@@ -23,21 +23,19 @@ type Props = {
   products: Map<string, Doc<"products">>;
 };
 
-type Row = Entry & { hiddenBecause: string | null };
-
-function productRow(product: Doc<"products">, shops: Props["shops"]): Row {
+function productRow(product: Doc<"products">, shops: Props["shops"]): Entry {
   const shop = shops.get(product.shopId);
   return {
     id: product._id,
     name: product.name,
     detail: shop?.name,
     imageUrl: product.imageUrl,
-    hiddenBecause: !product.available ? "خلص النهارده" : shop?.paused ? "المحل واقف" : null,
+    note: !product.available ? "خلص النهارده" : shop?.paused ? "المحل واقف" : null,
   };
 }
 
-function shopRow(shop: Doc<"shops">): Row {
-  return { id: shop._id, name: shop.name, detail: shop.description, imageUrl: shop.imageUrl, hiddenBecause: shop.paused ? "المحل واقف" : null };
+function shopRow(shop: Doc<"shops">): Entry {
+  return { id: shop._id, name: shop.name, detail: shop.description, imageUrl: shop.imageUrl, note: shop.paused ? "المحل واقف" : null };
 }
 
 export function SectionEditor({ section, index, count, shops, products }: Props) {
@@ -52,7 +50,7 @@ export function SectionEditor({ section, index, count, shops, products }: Props)
   const sectionId = section._id;
   const isProducts = section.content.kind === "products";
 
-  const rows: Row[] = isProducts
+  const rows: Entry[] = isProducts
     ? section.content.ids.flatMap((id) => {
         const product = products.get(id);
         return product ? [productRow(product, shops)] : [];
@@ -62,8 +60,8 @@ export function SectionEditor({ section, index, count, shops, products }: Props)
         return shop ? [shopRow(shop)] : [];
       });
   const ids = rows.map((r) => r.id);
-  const options = (isProducts ? [...products.values()].map((p) => productRow(p, shops)) : [...shops.values()].map(shopRow)).filter(
-    (option) => !ids.includes(option.id),
+  const options = (isProducts ? [...products.values()].map((p) => productRow(p, shops)) : [...shops.values()].map(shopRow)).map(
+    (option) => ({ ...option, added: ids.includes(option.id) }),
   );
 
   function saveTitle() {
@@ -79,12 +77,17 @@ export function SectionEditor({ section, index, count, shops, products }: Props)
 
   return (
     <View style={styles.card}>
-      <View style={styles.titleRow}>
-        <View style={styles.grow}>
-          <TextField label="عنوان القسم" value={draft ?? section.title} onChangeText={setDraft} onBlur={saveTitle} maxLength={MAX_SECTION_TITLE} />
-        </View>
+      <View style={styles.header}>
         <Pill label={isProducts ? "أصناف" : "محلات"} tone={isProducts ? "primary" : "success"} />
+        <RowActions
+          name={`قسم ${section.title}`}
+          first={index === 0}
+          last={index === count - 1}
+          onMove={(step) => save(move({ sectionId, step }))}
+          onRemove={() => void removeSection()}
+        />
       </View>
+      <TextField label="عنوان القسم" value={draft ?? section.title} onChangeText={setDraft} onBlur={saveTitle} maxLength={MAX_SECTION_TITLE} />
       {rows.length === 0 ? (
         <AppText variant="caption" tone="muted">
           القسم فاضي، مش هيظهر في الرئيسية لحد ما تضيف {isProducts ? "أصناف" : "محلات"}.
@@ -101,7 +104,7 @@ export function SectionEditor({ section, index, count, shops, products }: Props)
                 </AppText>
               ) : null}
             </View>
-            {row.hiddenBecause ? <Pill label={row.hiddenBecause} tone="muted" /> : null}
+            {row.note ? <Pill label={row.note} tone="muted" /> : null}
             <RowActions
               name={row.name}
               first={at === 0}
@@ -125,24 +128,14 @@ export function SectionEditor({ section, index, count, shops, products }: Props)
       ) : (
         <Button kind="secondary" size="compact" label={isProducts ? "ضيف صنف" : "ضيف محل"} onPress={() => setPicking(true)} />
       )}
-      <View style={styles.footer}>
-        <ToggleRow label="ظاهر في الرئيسية" value={section.visible} onValueChange={(visible) => save(update({ sectionId, visible }))} />
-        <RowActions
-          name={`قسم ${section.title}`}
-          first={index === 0}
-          last={index === count - 1}
-          onMove={(step) => save(move({ sectionId, step }))}
-          onRemove={() => void removeSection()}
-        />
-      </View>
+      <ToggleRow label="ظاهر في الرئيسية" value={section.visible} onValueChange={(visible) => save(update({ sectionId, visible }))} />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   card: { gap: space.sm, padding: space.md, ...card },
-  titleRow: { flexDirection: "row", alignItems: "flex-end", gap: space.sm },
+  header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   grow: { flex: 1 },
   entry: { flexDirection: "row", alignItems: "center", gap: space.sm, borderTopWidth: 1, borderTopColor: colors.border, paddingTop: space.xs },
-  footer: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap" },
 });

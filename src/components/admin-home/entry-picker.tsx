@@ -3,11 +3,12 @@ import { useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { AppText } from "@/components/app-text";
 import { PhotoBox } from "@/components/photo-box";
+import { Pill } from "@/components/pill";
 import { SearchBox } from "@/components/search-box";
 import { textMatches } from "@/lib/search";
 import { colors, radius, space } from "@/theme";
 
-export type Entry = { id: string; name: string; detail?: string; imageUrl?: string };
+export type Entry = { id: string; name: string; detail?: string; imageUrl?: string; note?: string | null; added?: boolean };
 
 const MAX_RESULTS = 8;
 
@@ -35,6 +36,8 @@ export function EntryPicker({ entries, placeholder, onPick, onClose }: Props) {
           <Pressable
             key={entry.id}
             accessibilityRole="button"
+            accessibilityState={{ disabled: entry.added }}
+            disabled={entry.added}
             onPress={() => onPick(entry.id)}
             style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
             <PhotoBox imageUrl={entry.imageUrl} size={36} />
@@ -46,7 +49,8 @@ export function EntryPicker({ entries, placeholder, onPick, onClose }: Props) {
                 </AppText>
               ) : null}
             </View>
-            <Ionicons name="add-circle" size={24} color={colors.primary} />
+            {entry.added ? <Pill label="مضاف" tone="muted" /> : entry.note ? <Pill label={entry.note} tone="muted" /> : null}
+            {entry.added ? null : <Ionicons name="add-circle" size={24} color={colors.primary} />}
           </Pressable>
         ))
       )}
