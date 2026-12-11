@@ -3,7 +3,7 @@ import { useAuthActions } from "@convex-dev/auth/react";
 import { useConvexAuth, useMutation, useQuery } from "convex/react";
 import { useState, type PropsWithChildren } from "react";
 import { ActivityIndicator, Platform, Pressable, StyleSheet, TextInput, View } from "react-native";
-import Animated, { css, cubicBezier, Easing, FadeIn, FadeInLeft, FadeInRight, useReducedMotion } from "react-native-reanimated";
+import Animated, { css, Easing, FadeIn, FadeInLeft, FadeInRight, LayoutAnimationConfig, useReducedMotion } from "react-native-reanimated";
 import { api } from "@/convex/_generated/api";
 import { normalizePhone, toLatinDigits } from "@/convex/lib/phone";
 import { cartCount, useCart, useCartQuote } from "@/lib/cart";
@@ -26,13 +26,15 @@ export function SignInForm({ checkout }: { checkout: boolean }) {
   const me = useQuery(api.users.me, isAuthenticated ? {} : "skip");
   return (
     <Sheet>
-      {!isAuthenticated ? (
-        <PhoneCodeForm checkout={checkout} />
-      ) : me?.name === "" ? (
-        <NameForm checkout={checkout} />
-      ) : (
-        <ActivityIndicator color={colors.primary} />
-      )}
+      <LayoutAnimationConfig skipEntering>
+        {!isAuthenticated ? (
+          <PhoneCodeForm checkout={checkout} />
+        ) : me?.name === "" ? (
+          <NameForm checkout={checkout} />
+        ) : (
+          <ActivityIndicator color={colors.primary} />
+        )}
+      </LayoutAnimationConfig>
     </Sheet>
   );
 }
@@ -103,6 +105,7 @@ function PhoneCodeForm({ checkout }: { checkout: boolean }) {
   }
 
   if (step.kind === "phone") {
+    const reuse = live(step.sent)?.phone === parsePhone(phone);
     return (
       <StepView step={1} back={step.fromCode}>
         <View>
@@ -122,6 +125,7 @@ function PhoneCodeForm({ checkout }: { checkout: boolean }) {
             accessibilityLabel="رقم الموبايل"
             placeholder="10 xxxx xxxx"
             placeholderTextColor={colors.placeholder}
+            cursorColor={colors.primary}
             keyboardType="phone-pad"
             autoComplete="tel"
             textContentType="telephoneNumber"
@@ -138,7 +142,7 @@ function PhoneCodeForm({ checkout }: { checkout: boolean }) {
           />
         </View>
         {error ? <ErrorLine message={error} /> : null}
-        <Button label="ابعتلي الكود" loading={submitting} onPress={requestCode} />
+        <Button label={reuse ? "كمل بالكود اللي وصلك" : "ابعتلي الكود"} loading={submitting} onPress={requestCode} />
       </StepView>
     );
   }
@@ -164,6 +168,7 @@ function PhoneCodeForm({ checkout }: { checkout: boolean }) {
           </Pressable>
         </View>
       </View>
+      {checkout ? <SavedCart /> : null}
       <CodeBoxes
         value={code}
         invalid={error !== null}
@@ -235,15 +240,13 @@ function CodeBoxes({ value, invalid, onChangeText }: { value: string; invalid: b
       {Array.from({ length: CODE_LENGTH }, (_, i) => {
         const current = focused && i === active;
         return (
-          <Animated.View
-            key={i}
-            style={[styles.box, boxMotion.border, current && styles.boxCurrent, invalid && styles.invalid]}>
+          <View key={i} style={[styles.box, current && styles.boxCurrent, invalid && styles.invalid]}>
             {value[i] ? (
               <AppText style={styles.digit}>{value[i]}</AppText>
             ) : current ? (
               <Animated.View style={[boxMotion.caret, !reduceMotion && boxMotion.blink]} />
             ) : null}
-          </Animated.View>
+          </View>
         );
       })}
       <TextInput
@@ -313,6 +316,7 @@ function NameForm({ checkout }: { checkout: boolean }) {
         <AppText variant="title">اسمك إيه؟</AppText>
         <AppText tone="muted">مرة واحدة بس، عشان المندوب يعرف يسأل عليك.</AppText>
       </View>
+      {checkout ? <SavedCart /> : null}
       <TextField
         label="الاسم"
         placeholder="اكتب اسمك"
@@ -410,7 +414,6 @@ const styles = StyleSheet.create({
 });
 
 const boxMotion = css.create({
-  border: { transitionProperty: "borderColor", transitionDuration: 120, transitionTimingFunction: cubicBezier(0.23, 1, 0.32, 1) },
   caret: { width: 2, height: 24, borderRadius: 1, backgroundColor: colors.primary },
   blink: {
     animationName: { "0%": { opacity: 1 }, "50%": { opacity: 1 }, "51%": { opacity: 0 }, "100%": { opacity: 0 } },
