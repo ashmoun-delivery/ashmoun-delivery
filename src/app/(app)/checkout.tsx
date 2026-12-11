@@ -1,7 +1,7 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useConvexAuth, useMutation, useQuery } from "convex/react";
 import { Redirect, router, Stack } from "expo-router";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
 import { api } from "@/convex/_generated/api";
 import type { Doc } from "@/convex/_generated/dataModel";
@@ -30,8 +30,17 @@ export default function Checkout() {
   const me = useQuery(api.users.me, isAuthenticated ? {} : "skip");
   const addresses = useQuery(api.addresses.mine, isAuthenticated ? {} : "skip");
   const [placed, setPlaced] = useState(false);
+  const hasCart = Boolean(shop) && lines.length > 0;
+  const needsSignIn = hasCart && !isLoading && (!isAuthenticated || (me !== undefined && !me?.name));
+  const signInOpened = useRef(false);
 
-  if (!placed && (!shop || lines.length === 0)) return <Redirect href="/cart" />;
+  useEffect(() => {
+    if (!needsSignIn || signInOpened.current) return;
+    signInOpened.current = true;
+    openSignIn();
+  }, [needsSignIn]);
+
+  if (!placed && !hasCart) return <Redirect href="/cart" />;
   if (isLoading || (isAuthenticated && me === undefined)) return <Loading />;
   if (!isAuthenticated || !me?.name) return <SignInStep />;
   if (addresses === undefined) return <Loading />;
@@ -57,8 +66,6 @@ function SignInStep() {
   const { shop, lines } = useCart();
   const quote = useCartQuote();
   const priced = quote?.kind === "ok" ? quote : undefined;
-
-  useEffect(openSignIn, []);
 
   return (
     <FormScreen footer={<Button label={isAuthenticated ? "اكتب اسمك وكمل" : "ادخل وكمل الطلب"} onPress={openSignIn} />}>
