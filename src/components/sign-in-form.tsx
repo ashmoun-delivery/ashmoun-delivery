@@ -1,6 +1,6 @@
 import { useAuthActions } from "@convex-dev/auth/react";
 import { useConvexAuth, useMutation, useQuery } from "convex/react";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
 import { api } from "@/convex/_generated/api";
 import { normalizePhone, toLatinDigits } from "@/convex/lib/phone";
@@ -14,18 +14,18 @@ import { TextField } from "./text-field";
 const CODE_LENGTH = 6;
 const RESEND_AFTER_S = 60;
 
-export function SignInForm() {
+export function SignInForm({ intro }: { intro?: ReactNode }) {
   const { isAuthenticated } = useConvexAuth();
   const me = useQuery(api.users.me, isAuthenticated ? {} : "skip");
-  if (!isAuthenticated) return <PhoneCodeForm />;
+  if (!isAuthenticated) return <PhoneCodeForm intro={intro} />;
   if (me?.name === "") return <NameForm />;
   return <ActivityIndicator color={colors.primary} />;
 }
 
 type Sent = { phone: string; sentAt: number };
-type Step = { kind: "phone"; sent?: Sent } | ({ kind: "code" } & Sent);
+type Step = { kind: "phone"; sent?: Sent } | ({ kind: "code"; resent: boolean } & Sent);
 
-function PhoneCodeForm() {
+function PhoneCodeForm({ intro }: { intro?: ReactNode }) {
   const { signIn } = useAuthActions();
   const [step, setStep] = useState<Step>({ kind: "phone" });
   const [phone, setPhone] = useState("");
@@ -39,7 +39,7 @@ function PhoneCodeForm() {
     try {
       await signIn("phone", { phone: normalized });
       setCode("");
-      setStep({ kind: "code", phone: normalized, sentAt: Date.now() });
+      setStep({ kind: "code", phone: normalized, sentAt: Date.now(), resent: step.kind === "code" });
     } catch (e) {
       setError(errorMessage(e));
     } finally {
@@ -51,7 +51,7 @@ function PhoneCodeForm() {
     if (submitting) return;
     const normalized = normalizePhone(phone);
     if (!normalized) return setError("رقم الموبايل غير صحيح");
-    if (step.kind === "phone" && step.sent?.phone === normalized) return setStep({ kind: "code", ...step.sent });
+    if (step.kind === "phone" && step.sent?.phone === normalized) return setStep({ kind: "code", ...step.sent, resent: false });
     void send(normalized);
   }
 
@@ -64,6 +64,7 @@ function PhoneCodeForm() {
       await signIn("phone", { phone: sentTo, code: value });
     } catch (e) {
       setError(errorMessage(e, "الكود غلط أو انتهى، جرب تاني أو اطلب كود جديد"));
+      setCode("");
       setSubmitting(false);
     }
   }
@@ -71,6 +72,7 @@ function PhoneCodeForm() {
   if (step.kind === "phone") {
     return (
       <View style={styles.form}>
+        {intro}
         <TextField
           label="رقم الموبايل"
           placeholder="01xxxxxxxxx"
@@ -118,6 +120,7 @@ function PhoneCodeForm() {
         value={code}
         onChangeText={(text) => {
           const digits = toLatinDigits(text).replace(/\D/g, "").slice(0, CODE_LENGTH);
+          setError(null);
           setCode(digits);
           if (digits.length === CODE_LENGTH) void verify(step.phone, digits);
         }}
@@ -125,6 +128,11 @@ function PhoneCodeForm() {
       />
       {error ? <AppText tone="danger">{error}</AppText> : null}
       <Button label="دخول" loading={submitting} onPress={() => void verify(step.phone, code)} />
+      {step.resent ? (
+        <AppText variant="caption" tone="muted" style={styles.center}>
+          بعتنا كود جديد
+        </AppText>
+      ) : null}
       <Resend sentAt={step.sentAt} disabled={submitting} onPress={() => void send(step.phone)} />
     </View>
   );

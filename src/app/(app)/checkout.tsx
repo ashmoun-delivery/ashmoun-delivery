@@ -58,11 +58,12 @@ function Loading() {
 }
 
 function SignInStep() {
+  const { isAuthenticated } = useConvexAuth();
   const { shop, lines } = useCart();
   const quote = useCartQuote();
   return (
     <FormScreen>
-      <Stack.Screen options={{ title: "تسجيل الدخول" }} />
+      <Stack.Screen options={{ title: isAuthenticated ? "بياناتك" : "تسجيل الدخول" }} />
       <View style={styles.saved}>
         <Ionicons name="cart" size={28} color={colors.primary} />
         <View style={styles.flex}>
@@ -75,11 +76,14 @@ function SignInStep() {
           {quote?.kind === "ok" ? formatPrice(quote.subtotal + quote.deliveryFee) : "..."}
         </AppText>
       </View>
-      <View>
-        <AppText variant="title">آخر خطوة قبل الطلب</AppText>
-        <AppText tone="muted">سجل الدخول برقمك عشان المندوب يكلمك ونبعتلك حالة الطلب.</AppText>
-      </View>
-      <SignInForm />
+      <SignInForm
+        intro={
+          <View>
+            <AppText variant="title">آخر خطوة قبل الطلب</AppText>
+            <AppText tone="muted">سجل الدخول برقمك عشان المندوب يكلمك ونبعتلك حالة الطلب.</AppText>
+          </View>
+        }
+      />
     </FormScreen>
   );
 }
