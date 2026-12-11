@@ -24,6 +24,7 @@ import { colors, radius, space } from "@/theme";
 const HERO_HEIGHT = 190;
 const BAR_HEIGHT = 56;
 const SEARCH_OVERLAP = 24;
+const PINS_AT = HERO_HEIGHT - BAR_HEIGHT - SEARCH_OVERLAP;
 
 const SORT_KEYS = ["fastest", "rating", "minOrder"] as const;
 
@@ -83,20 +84,22 @@ export default function CategoryShops() {
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
         scrollEventThrottle={32}
-        onScroll={(e) => setPastHero(e.nativeEvent.contentOffset.y >= HERO_HEIGHT - BAR_HEIGHT - SEARCH_OVERLAP)}
+        onScroll={(e) => setPastHero(e.nativeEvent.contentOffset.y >= PINS_AT)}
         contentContainerStyle={{ paddingBottom: CART_BAR_SPACE + insets.bottom }}>
-        <View style={[styles.hero, { height: HERO_HEIGHT + insets.top }]}>
-          {category?.imageUrl ? <PhotoBox imageUrl={category.imageUrl} style={styles.heroPhoto} /> : null}
-          <View style={styles.heroScrim} />
-          <AppText variant="title" tone="onPrimary" numberOfLines={1} style={styles.heroTitle}>
-            {category?.name ?? ""}
-          </AppText>
-          <AppText variant="caption" tone="onPrimary">
-            {shops === undefined ? " " : `${shops.length} محل · ${openCount} مفتوحين دلوقتي`}
-          </AppText>
+        <View style={styles.heroSlot}>
+          <View style={[styles.hero, { height: HERO_HEIGHT + insets.top }]}>
+            {category?.imageUrl ? <PhotoBox imageUrl={category.imageUrl} style={styles.heroPhoto} /> : null}
+            <View style={styles.heroScrim} />
+            <AppText variant="title" tone="onPrimary" numberOfLines={1} style={styles.heroTitle}>
+              {category?.name ?? ""}
+            </AppText>
+            <AppText variant="caption" tone="onPrimary">
+              {shops === undefined ? " " : `${shops.length} محل · ${openCount} مفتوحين دلوقتي`}
+            </AppText>
+          </View>
         </View>
 
-        <View style={[styles.sticky, { marginTop: -(insets.top + BAR_HEIGHT + SEARCH_OVERLAP) }]}>
+        <View style={styles.sticky}>
           <View style={[styles.bar, { height: insets.top + BAR_HEIGHT, paddingTop: insets.top }, pastHero && styles.solid]}>
             {pastHero ? (
               <AppText variant="subtitle" numberOfLines={1} style={styles.barTitle}>
@@ -185,7 +188,13 @@ export default function CategoryShops() {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   pressed: { opacity: 0.8 },
+  // ScrollView wraps a sticky child in its own view, so a negative margin would lift the pinned bar off screen; the hero overflows down under the bar instead.
+  heroSlot: { height: PINS_AT, overflow: "visible" },
   hero: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
     justifyContent: "flex-end",
     paddingHorizontal: space.lg,
     paddingBottom: SEARCH_OVERLAP + space.md,
