@@ -58,7 +58,11 @@ export default function CategoryShops() {
   const searching = query.trim() !== "";
   const openCount = shops?.filter((s) => shopState(s, now) === "open").length ?? 0;
   const menus = new Map<string, Doc<"products">[]>();
-  for (const p of dishes ?? []) menus.set(p.shopId, [...(menus.get(p.shopId) ?? []), p]);
+  for (const p of dishes ?? []) {
+    const menu = menus.get(p.shopId);
+    if (menu) menu.push(p);
+    else menus.set(p.shopId, [p]);
+  }
   const results = (shops ?? [])
     .flatMap((shop) => {
       const menu = menus.get(shop._id) ?? [];
