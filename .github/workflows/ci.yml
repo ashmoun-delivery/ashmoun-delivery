@@ -85,3 +85,30 @@ jobs:
           group=$(eas update --channel "$PROFILE" --environment "$EAS_ENVIRONMENT" --platform android \
             --message "main at ${GITHUB_SHA::7}" --non-interactive --json | sed -n '/^\[/,$p' | jq -er '.[0].group')
           echo "Android update: $EXPO_PROJECT_URL/updates/$group" | tee -a "$GITHUB_STEP_SUMMARY"
+
+  deploy-web:
+    needs: checks
+    if: github.event_name == 'push'
+    runs-on: blacksmith-2vcpu-ubuntu-2404
+    timeout-minutes: 20
+    concurrency:
+      group: eas-deploy-web-main
+      cancel-in-progress: true
+    env:
+      EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+        with:
+          expo-token: ${{ secrets.EXPO_TOKEN }}
+      - uses: actions/cache@v6
+        with:
+          path: /tmp/metro-*
+          key: metro-web-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ github.sha }}
+          restore-keys: metro-web-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-
+      - name: Export web with the preview environment
+        run: eas env:exec preview "pnpm exec expo export --platform web --output-dir dist" --non-interactive
+      - name: Deploy to alias preview
+        run: |
+          url=$(eas deploy --alias preview --json | jq -er '.aliases[0].url')
+          echo "Web preview: $url" | tee -a "$GITHUB_STEP_SUMMARY"
