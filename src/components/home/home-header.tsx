@@ -2,9 +2,9 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { useConvexAuth, useQuery } from "convex/react";
 import { router, useIsFocused } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import { useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import Svg, { Path } from "react-native-svg";
 import { api } from "@/convex/_generated/api";
 import { AppText } from "@/components/app-text";
 import { DELIVERY_AREA } from "@/constants";
@@ -52,20 +52,11 @@ export function HomeHeader() {
   );
 }
 
-const WAVE_HEIGHT = 14;
-
 function Wave() {
-  const [width, setWidth] = useState(0);
-  const bump = { transform: [{ scaleX: (width * 0.62) / (WAVE_HEIGHT * 2) }] };
   return (
-    <View style={styles.wave} onLayout={(e) => setWidth(e.nativeEvent.layout.width)} aria-hidden>
-      {width > 0 ? (
-        <>
-          <View style={[styles.bump, bump, { left: width * 0.3 - WAVE_HEIGHT }]} />
-          <View style={[styles.bump, bump, { left: width * 0.74 - WAVE_HEIGHT }]} />
-        </>
-      ) : null}
-    </View>
+    <Svg width="100%" height={12} viewBox="0 0 300 12" preserveAspectRatio="none" style={styles.wave} aria-hidden>
+      <Path d="M0 0 H300 V5 C270 1 245 1 215 5 C180 10 150 11 110 6 C75 2 40 3 0 9 Z" fill={colors.primary} />
+    </Svg>
   );
 }
 
@@ -83,13 +74,5 @@ const styles = StyleSheet.create({
     borderRadius: radius.pill,
     backgroundColor: colors.surface,
   },
-  wave: { height: WAVE_HEIGHT, overflow: "hidden" },
-  bump: {
-    position: "absolute",
-    top: -WAVE_HEIGHT,
-    width: WAVE_HEIGHT * 2,
-    height: WAVE_HEIGHT * 2,
-    borderRadius: WAVE_HEIGHT,
-    backgroundColor: colors.primary,
-  },
+  wave: { marginTop: -1 },
 });
