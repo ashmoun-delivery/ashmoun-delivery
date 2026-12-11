@@ -64,7 +64,7 @@ export default function CategoryShops() {
       const menu = menus.get(shop._id) ?? [];
       const hits = searching ? menu.filter((p) => shopMatches(p, query)) : [];
       if (searching && hits.length === 0 && !shopMatches(shop, query)) return [];
-      return [{ shop, open: shopState(shop, now) === "open", dishes: hits.length > 0 ? hits : previewDishes(menu) }];
+      return [{ shop, open: shopState(shop, now) === "open", dishes: previewDishes(hits.length > 0 ? hits : menu) }];
     })
     .sort((a, b) => sorts[sort].compare(a.shop, b.shop));
   const openResults = results.filter((r) => r.open);
