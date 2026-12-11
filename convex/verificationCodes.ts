@@ -1,6 +1,6 @@
 import { internalMutation } from "./_generated/server";
 
-// Convex Auth looks reset codes up by hash across all accounts with `.unique()`,
+// Convex Auth looks sign-in codes up by hash across all accounts with `.unique()`,
 // so expired codes left behind would make a new 6-digit code collide.
 export const deleteExpired = internalMutation({
   args: {},

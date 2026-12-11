@@ -3,7 +3,7 @@ import { convexAuth } from "@convex-dev/auth/server";
 import { ConvexError } from "convex/values";
 import type { MutationCtx } from "./_generated/server";
 import { normalizePhone } from "./lib/phone";
-import { sendSms } from "./lib/sms";
+import { canSendSms, sendSms } from "./lib/sms";
 
 const RESEND_AFTER_MS = 60_000;
 const MAX_SENDS_PER_HOUR = 5;
@@ -18,8 +18,10 @@ export const { auth, signIn, signOut, store, isAuthenticated } = convexAuth({
         const [n] = crypto.getRandomValues(new Uint32Array(1));
         return String(n % 1_000_000).padStart(6, "0");
       },
+      // A sign-in call without a provider verifies the code without the patched email check,
+      // and Convex Auth keys its wrong-code limit on `params.email ?? params.phone`.
       async authorize(params, account) {
-        if (params.phone !== account.providerAccountId) {
+        if (params.email !== undefined || params.phone !== account.providerAccountId) {
           throw new Error("Code does not match this phone");
         }
       },
@@ -32,7 +34,10 @@ export const { auth, signIn, signOut, store, isAuthenticated } = convexAuth({
     // Runs inside the mutation that stores a new code, before the old code is replaced, so a
     // refused send leaves the code the customer already has working.
     async createOrUpdateUser(ctx: MutationCtx, { existingUserId, type, profile }) {
-      if (type === "phone") await recordSend(ctx, profile.phone);
+      if (type === "phone") {
+        if (!canSendSms()) throw new ConvexError("الدخول بالكود مش متاح دلوقتي، جرب تاني بعدين");
+        await recordSend(ctx, profile.phone);
+      }
       if (existingUserId) return existingUserId;
       const phone = normalizePhone(String(profile.phone ?? ""));
       if (phone === null) throw new ConvexError("رقم الموبايل غير صحيح");

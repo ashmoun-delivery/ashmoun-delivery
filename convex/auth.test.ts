@@ -46,6 +46,8 @@ test("an existing customer signs in by code onto their account, and nobody else 
   const code = await requestCode(t);
 
   expect(await signInWith(t, { phone, code, email: attacker })).toBeNull();
+  await t.action(api.auth.signIn, { params: { phone, code, email: attacker } }).catch(() => null);
+  expect(await t.run((ctx) => ctx.db.query("authSessions").collect())).toHaveLength(0);
   expect(await signInWith(t, { phone: attacker, code })).toBeNull();
   expect(await signInWith(t, { phone: `+2${phone}`, code })).toBeNull();
   expect(await signInWith(t, { phone, code })).toBe(existing);
