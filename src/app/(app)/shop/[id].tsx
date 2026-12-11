@@ -11,6 +11,7 @@ import { api } from "@/convex/_generated/api";
 import { AppText } from "@/components/app-text";
 import { CART_BAR_SPACE, CartBar } from "@/components/cart-bar";
 import { DishCard, pairs } from "@/components/dish-card";
+import { matchesAllTerms, searchTerms, searchText } from "@/convex/lib/search";
 import { PhotoBox } from "@/components/photo-box";
 import { ShopStatusPill, shopState } from "@/components/shop-status";
 import { Skeleton } from "@/components/skeleton";
@@ -25,7 +26,7 @@ const COVER_HEIGHT = 200;
 const INFO_OVERLAP = 48;
 
 export default function Shop() {
-  const { id, dish } = useLocalSearchParams<{ id: string; dish?: string }>();
+  const { id, dish, q } = useLocalSearchParams<{ id: string; dish?: string; q?: string }>();
   const data = useQuery(api.catalog.shop, { shopId: id });
 
   return (
@@ -36,13 +37,14 @@ export default function Shop() {
       ) : data === null ? (
         <Unavailable message="المحل ده مش متاح دلوقتي" />
       ) : (
-        <ShopMenu menu={data} focusDish={dish} />
+        <ShopMenu menu={data} focusDish={dish} query={q} />
       )}
     </>
   );
 }
 
-function ShopMenu({ menu: { shop, sections }, focusDish }: { menu: Menu; focusDish?: string }) {
+function ShopMenu({ menu: { shop, sections }, focusDish, query = "" }: { menu: Menu; focusDish?: string; query?: string }) {
+  const terms = searchTerms(query);
   const now = useNow();
   const etaMinutes = useEtaMinutes(shop.prepMinutes);
   const insets = useSafeAreaInsets();
@@ -178,7 +180,7 @@ function ShopMenu({ menu: { shop, sections }, focusDish }: { menu: Menu; focusDi
                     product={product}
                     shop={shop}
                     now={now}
-                    highlighted={product._id === focusDish}
+                    highlighted={product._id === focusDish || (terms.length > 0 && matchesAllTerms(searchText(product), terms))}
                     style={styles.cell}
                   />
                 ))}

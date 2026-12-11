@@ -1,5 +1,5 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { useQuery } from "convex/react";
+import { useConvexConnectionState, useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
 import { router, useLocalSearchParams, useNavigation } from "expo-router";
 import { useEffect, useRef, useState, type ComponentProps, type ComponentRef } from "react";
@@ -18,11 +18,12 @@ import { ShopStatusPill } from "@/components/shop-status";
 import { Skeleton } from "@/components/skeleton";
 import { useEtaMinutes } from "@/lib/eta";
 import { useNow } from "@/lib/use-now";
-import { card, colors, itemCount, radius, space } from "@/theme";
+import { card, colors, fonts, itemCount, radius, space } from "@/theme";
 
 type Group = FunctionReturnType<typeof api.catalog.search>[number];
 
 const SEARCH_DELAY_MS = 250;
+const SNIPPET_LEAD = 16;
 
 export default function Search() {
   const [query, setQuery] = useState("");
@@ -32,6 +33,8 @@ export default function Search() {
   const { focus } = useLocalSearchParams<{ focus?: string }>();
   const results = useQuery(api.catalog.search, term === "" ? "skip" : { text: term });
   const [shown, setShown] = useState<{ term: string; groups: Group[] }>();
+  const connection = useConvexConnectionState();
+  const offline = !connection.isWebSocketConnected && connection.connectionRetries > 0;
   const typing = query.trim() !== "";
   if (!typing && shown !== undefined) setShown(undefined);
   if (typing && results !== undefined && results !== shown?.groups) setShown({ term, groups: results });
@@ -67,9 +70,15 @@ export default function Search() {
       {!typing ? (
         <CategoryGrid />
       ) : shown === undefined ? (
-        <ResultsSkeleton />
+        offline ? (
+          <Offline />
+        ) : (
+          <ResultsSkeleton />
+        )
       ) : (
-        <Results term={shown.term} groups={shown.groups} onClear={() => changeQuery("")} />
+        <View style={[styles.grow, query.trim() !== shown.term && styles.stale]}>
+          <Results term={shown.term} groups={shown.groups} onClear={() => changeQuery("")} />
+        </View>
       )}
       <CartBar />
     </View>
@@ -86,6 +95,17 @@ function ResultsSkeleton() {
   );
 }
 
+function Offline() {
+  return (
+    <View style={styles.empty}>
+      <Ionicons name="cloud-offline-outline" size={40} color={colors.muted} />
+      <AppText tone="muted" style={styles.emptyText}>
+        مفيش إنترنت، هنكمل البحث أول ما النت يرجع
+      </AppText>
+    </View>
+  );
+}
+
 function Results({ term, groups, onClear }: { term: string; groups: Group[]; onClear: () => void }) {
   const now = useNow();
 
@@ -93,7 +113,7 @@ function Results({ term, groups, onClear }: { term: string; groups: Group[]; onC
     return (
       <View style={styles.empty}>
         <Ionicons name="search" size={40} color={colors.muted} />
-        <AppText tone="muted">{`مفيش نتايج لـ "${term}"`}</AppText>
+        <AppText tone="muted" style={styles.emptyText}>{`مفيش نتايج لـ "${term}"`}</AppText>
         <Button kind="secondary" label="امسح البحث" onPress={onClear} />
       </View>
     );
@@ -109,14 +129,23 @@ function Results({ term, groups, onClear }: { term: string; groups: Group[]; onC
   );
 }
 
-function openShop(shopId: Id<"shops">, dish?: Id<"products">) {
-  router.push({ pathname: "/shop/[id]", params: dish === undefined ? { id: shopId } : { id: shopId, dish } });
+function openShop(shopId: Id<"shops">, dish?: Id<"products">, q?: string) {
+  router.push({ pathname: "/shop/[id]", params: { id: shopId, ...(dish && { dish }), ...(q && { q }) } });
+}
+
+function descriptionMatch({ name, description }: { name: string; description: string }, term: string) {
+  if (matchRanges(name, term).length > 0) return undefined;
+  const first = matchRanges(description, term)[0];
+  if (first === undefined) return undefined;
+  const cut = description.lastIndexOf(" ", first.start - SNIPPET_LEAD);
+  return first.start <= SNIPPET_LEAD || cut === -1 ? description : `…${description.slice(cut + 1)}`;
 }
 
 function ShopResult({ group: { shop, dishes, moreDishIds }, term, now }: { group: Group; term: string; now: number }) {
   const etaMinutes = useEtaMinutes(shop.prepMinutes);
   const open = isShopOpen(shop, now);
   const firstMore = moreDishIds[0];
+  const snippet = descriptionMatch(shop, term);
   return (
     <View style={styles.box}>
       <Pressable
@@ -125,7 +154,10 @@ function ShopResult({ group: { shop, dishes, moreDishIds }, term, now }: { group
         style={({ pressed }) => [styles.shopHeader, pressed && styles.pressed]}>
         <PhotoBox imageUrl={shop.imageUrl} size={48} style={!open && styles.dimmed} />
         <View style={styles.grow}>
-          <Highlighted text={shop.name} term={term} variant="subtitle" numberOfLines={1} />
+          <Highlighted text={shop.name} term={term} variant="subtitle" numberOfLines={1} style={styles.shopName} />
+          {snippet === undefined ? null : (
+            <Highlighted text={snippet} term={term} variant="caption" tone="muted" numberOfLines={1} />
+          )}
           <View style={styles.shopMeta}>
             <Ionicons name="star" size={12} color={colors.warning} />
             <AppText variant="caption" tone="muted">
@@ -147,7 +179,7 @@ function ShopResult({ group: { shop, dishes, moreDishIds }, term, now }: { group
       {firstMore === undefined ? null : (
         <Pressable
           accessibilityRole="link"
-          onPress={() => openShop(shop._id, firstMore)}
+          onPress={() => openShop(shop._id, firstMore, term)}
           style={({ pressed }) => [styles.more, pressed && styles.pressed]}>
           <AppText variant="caption" tone="primary">
             {`شوف ${itemCount(moreDishIds.length)} كمان`}
@@ -162,6 +194,7 @@ type DishRowProps = { product: Doc<"products">; shop: Doc<"shops">; term: string
 
 function DishRow({ product, shop, term, now, dimmed }: DishRowProps) {
   const muted = dimmed || !product.available;
+  const snippet = descriptionMatch(product, term);
   return (
     <View style={styles.dishRow}>
       <Pressable
@@ -172,7 +205,10 @@ function DishRow({ product, shop, term, now, dimmed }: DishRowProps) {
         <PhotoBox imageUrl={product.imageUrl} size={56} style={muted && styles.dimmed} />
         <View style={styles.grow}>
           <Highlighted text={product.name} term={term} variant="subtitle" tone={muted ? "muted" : "ink"} numberOfLines={2} />
-          <AppText variant="caption" tone={product.available ? "primary" : "muted"}>
+          {snippet === undefined ? null : (
+            <Highlighted text={snippet} term={term} variant="caption" tone="muted" numberOfLines={1} />
+          )}
+          <AppText variant="caption" tone={muted ? "muted" : "mutedInk"}>
             {dishPrice(product)}
           </AppText>
         </View>
@@ -254,8 +290,10 @@ const styles = StyleSheet.create({
   pressed: { opacity: 0.85 },
   grow: { flex: 1 },
   dimmed: { opacity: 0.45 },
+  stale: { opacity: 0.6 },
   match: { color: colors.primary },
   box: { ...card, overflow: "hidden" },
+  shopName: { fontFamily: fonts.bold },
   shopHeader: { flexDirection: "row", alignItems: "center", gap: space.md, padding: space.md },
   shopMeta: { flexDirection: "row", alignItems: "center", gap: 4, flexWrap: "wrap" },
   shopLink: { flexDirection: "row", alignItems: "center", gap: 2 },
@@ -270,5 +308,6 @@ const styles = StyleSheet.create({
   },
   dishMain: { flex: 1, flexDirection: "row", alignItems: "center", gap: space.md },
   more: { minHeight: 44, alignItems: "center", justifyContent: "center", borderTopWidth: 1, borderTopColor: colors.border },
-  empty: { alignItems: "center", gap: space.sm, paddingVertical: space.xl },
+  empty: { alignItems: "center", gap: space.sm, paddingVertical: space.xl, paddingHorizontal: space.lg },
+  emptyText: { textAlign: "center" },
 });

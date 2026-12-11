@@ -103,7 +103,7 @@ export function DishAction({ product, shop, now, showClosed = false, onPhoto = f
           disabled={!orderable}
           onPress={add}
           style={({ pressed }) => [styles.addTarget, pressed && styles.addPressed]}>
-          <View style={[styles.add, !orderable && styles.addDisabled]}>
+          <View style={[styles.add, !onPhoto && styles.addInline, !orderable && styles.addDisabled]}>
             <Ionicons name="add" size={22} color={orderable ? colors.primary : colors.faint} />
           </View>
         </Pressable>
@@ -182,5 +182,6 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     boxShadow: "0 2px 8px rgba(40, 20, 5, 0.22)",
   },
-  addDisabled: { boxShadow: "none" },
+  addInline: { width: 34, height: 34, borderRadius: 17, backgroundColor: colors.primarySoft, boxShadow: "none" },
+  addDisabled: { boxShadow: "none", backgroundColor: colors.border },
 });
