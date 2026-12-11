@@ -47,7 +47,7 @@ export function SectionEditor({ section, index, count, shops, products }: Props)
   const moveEntry = useMutation(api.home.moveSectionEntry);
   const move = useMutation(api.home.moveSection);
   const remove = useMutation(api.home.deleteSection);
-  const [title, setTitle] = useState(section.title);
+  const [draft, setDraft] = useState<string | null>(null);
   const [picking, setPicking] = useState(false);
   const sectionId = section._id;
   const isProducts = section.content.kind === "products";
@@ -67,7 +67,9 @@ export function SectionEditor({ section, index, count, shops, products }: Props)
   );
 
   function saveTitle() {
-    if (title.trim() !== section.title) save(update({ sectionId, title }));
+    if (draft === null) return;
+    if (draft.trim() === section.title) setDraft(null);
+    else save(update({ sectionId, title: draft }).finally(() => setDraft(null)));
   }
 
   async function removeSection() {
@@ -79,7 +81,7 @@ export function SectionEditor({ section, index, count, shops, products }: Props)
     <View style={styles.card}>
       <View style={styles.titleRow}>
         <View style={styles.grow}>
-          <TextField label="عنوان القسم" value={title} onChangeText={setTitle} onBlur={saveTitle} maxLength={MAX_SECTION_TITLE} />
+          <TextField label="عنوان القسم" value={draft ?? section.title} onChangeText={setDraft} onBlur={saveTitle} maxLength={MAX_SECTION_TITLE} />
         </View>
         <Pill label={isProducts ? "أصناف" : "محلات"} tone={isProducts ? "primary" : "success"} />
       </View>
@@ -114,7 +116,10 @@ export function SectionEditor({ section, index, count, shops, products }: Props)
         <EntryPicker
           entries={options}
           placeholder={isProducts ? "دور على صنف أو محل" : "دور على محل"}
-          onPick={(id) => save(addEntry({ sectionId, id }))}
+          onPick={(id) => {
+            save(addEntry({ sectionId, id }));
+            if (ids.length + 1 >= MAX_SECTION_ENTRIES) setPicking(false);
+          }}
           onClose={() => setPicking(false)}
         />
       ) : (
