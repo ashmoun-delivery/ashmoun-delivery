@@ -147,7 +147,8 @@ export default function CategoryShops() {
               {closedResults.length > 0 ? (
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityState={{ expanded: showClosed || searching }}
+                  accessibilityState={{ expanded: showClosed || searching, disabled: searching }}
+                  disabled={searching}
                   onPress={() => setShowClosed(!showClosed)}
                   style={({ pressed }) => [styles.fold, pressed && styles.pressed]}>
                   <AppText variant="subtitle" tone="mutedInk" style={styles.foldLabel}>
