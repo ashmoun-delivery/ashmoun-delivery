@@ -43,6 +43,12 @@ export default defineSchema({
     .index("email", ["email"])
     .index("phone", ["phone"]),
 
+  // Sign-in codes sent to each phone in the last hour.
+  authCodeSends: defineTable({
+    phone: v.string(),
+    sentAt: v.array(v.number()),
+  }).index("by_phone", ["phone"]),
+
   // One row per device; a token moves to whoever signed in last on that device.
   pushTokens: defineTable({
     token: v.string(),

@@ -1,59 +1,68 @@
-import { Email } from "@convex-dev/auth/providers/Email";
-import { Password } from "@convex-dev/auth/providers/Password";
+import { Phone } from "@convex-dev/auth/providers/Phone";
 import { convexAuth } from "@convex-dev/auth/server";
 import { ConvexError } from "convex/values";
+import type { MutationCtx } from "./_generated/server";
 import { normalizePhone } from "./lib/phone";
 import { sendSms } from "./lib/sms";
 
-// The reset code is bound to the phone that requested it: the account ID is the phone.
-const ResetCode = Email({
-  id: "password-reset",
-  maxAge: 15 * 60,
-  async generateVerificationToken() {
-    const [n] = crypto.getRandomValues(new Uint32Array(1));
-    return String(n % 1_000_000).padStart(6, "0");
-  },
-  // Convex Auth rate-limits code attempts by `params.email ?? params.phone`; refusing
-  // `email` keeps the limit keyed on the account's phone.
-  async authorize(params, account) {
-    if (params.email !== undefined || params.phone !== account.providerAccountId) {
-      throw new Error("Reset code does not match this phone");
-    }
-  },
-  async sendVerificationRequest({ identifier, token }) {
-    await sendSms(identifier, `كود استعادة كلمة المرور: ${token}`);
-  },
-});
+const RESEND_AFTER_MS = 60_000;
+const MAX_SENDS_PER_HOUR = 5;
+const HOUR_MS = 60 * 60_000;
 
 export const { auth, signIn, signOut, store, isAuthenticated } = convexAuth({
   providers: [
-    Password({
-      id: "password",
-      reset: ResetCode,
-      profile(params) {
-        const phone = normalizePhone(String(params.phone ?? ""));
-        if (!phone) throw new ConvexError("رقم الموبايل غير صحيح");
-        const name = String(params.name ?? "").trim();
-        if (params.flow === "signUp" && name.length < 2) {
-          throw new ConvexError("اكتب اسمك");
-        }
-        return { email: phone, phone, name };
+    Phone({
+      id: "phone",
+      maxAge: 10 * 60,
+      async generateVerificationToken() {
+        const [n] = crypto.getRandomValues(new Uint32Array(1));
+        return String(n % 1_000_000).padStart(6, "0");
       },
-      validatePasswordRequirements(password) {
-        if (password.length < 8) {
-          throw new ConvexError("كلمة المرور لازم تكون 8 حروف أو أرقام على الأقل");
+      // Convex Auth rate-limits code attempts by `params.email ?? params.phone`; refusing
+      // `email` keeps the limit keyed on the account's phone.
+      async authorize(params, account) {
+        if (params.email !== undefined || params.phone !== account.providerAccountId) {
+          throw new Error("Code does not match this phone");
         }
+      },
+      async sendVerificationRequest({ identifier, token }) {
+        await sendSms(identifier, `كود الدخول: ${token}`);
       },
     }),
   ],
   callbacks: {
-    async createOrUpdateUser(ctx, { existingUserId, profile }) {
+    // Runs inside the mutation that stores a new code, before the old code is replaced, so a
+    // refused send leaves the code the customer already has working.
+    async createOrUpdateUser(ctx: MutationCtx, { existingUserId, type, profile }) {
+      if (type === "phone") await recordSend(ctx, profile.phone);
       if (existingUserId) return existingUserId;
-      return await ctx.db.insert("users", {
-        name: profile.name,
-        phone: profile.phone,
-        role: "customer",
-      });
+      const phone = normalizePhone(String(profile.phone ?? ""));
+      if (phone === null) throw new ConvexError("رقم الموبايل غير صحيح");
+      const existing = await ctx.db
+        .query("users")
+        .withIndex("phone", (q) => q.eq("phone", phone))
+        .first();
+      if (existing) return existing._id;
+      return await ctx.db.insert("users", { phone, role: "customer" });
     },
   },
 });
+
+async function recordSend(ctx: MutationCtx, phoneParam: unknown) {
+  const phone = typeof phoneParam === "string" ? normalizePhone(phoneParam) : null;
+  if (phone === null || phone !== phoneParam) throw new ConvexError("رقم الموبايل غير صحيح");
+  const now = Date.now();
+  const row = await ctx.db
+    .query("authCodeSends")
+    .withIndex("by_phone", (q) => q.eq("phone", phone))
+    .unique();
+  const recent = (row?.sentAt ?? []).filter((at) => at > now - HOUR_MS);
+  const last = recent.at(-1);
+  if (last !== undefined && now - last < RESEND_AFTER_MS) {
+    throw new ConvexError(`استنى ${Math.ceil((RESEND_AFTER_MS - (now - last)) / 1000)} ثانية وابعت تاني`);
+  }
+  if (recent.length >= MAX_SENDS_PER_HOUR) throw new ConvexError("طلبت أكواد كتير، جرب تاني بعد ساعة");
+  const sentAt = [...recent, now];
+  if (row) await ctx.db.patch(row._id, { sentAt });
+  else await ctx.db.insert("authCodeSends", { phone, sentAt });
+}

@@ -10,5 +10,9 @@ export const deleteExpired = internalMutation({
     for (const code of codes) {
       if (code.expirationTime < now) await ctx.db.delete(code._id);
     }
+    const sends = await ctx.db.query("authCodeSends").collect();
+    for (const row of sends) {
+      if (row.sentAt.every((at) => at < now - 60 * 60_000)) await ctx.db.delete(row._id);
+    }
   },
 });

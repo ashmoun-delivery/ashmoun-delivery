@@ -3,53 +3,60 @@ import { api } from "./_generated/api";
 import { authTest } from "./test.setup";
 
 afterEach(() => {
+  vi.useRealTimers();
   vi.unstubAllEnvs();
   vi.restoreAllMocks();
 });
 
 const phone = "01012345678";
 
-async function requestResetCode(t: Awaited<ReturnType<typeof authTest>>) {
+async function phoneTest() {
+  const t = await authTest();
+  vi.stubEnv("AUTH_LOG_CODES", "true");
+  return t;
+}
+
+async function requestCode(t: Awaited<ReturnType<typeof authTest>>) {
   const sms = vi.spyOn(console, "warn").mockImplementation(() => {});
-  await t.action(api.auth.signIn, { provider: "password", params: { flow: "reset", phone } });
+  await t.action(api.auth.signIn, { provider: "phone", params: { phone } });
   const code = sms.mock.calls.flat().join(" ").match(/\d{6}$/)?.[0];
-  if (!code) throw new Error("no reset code logged");
+  sms.mockRestore();
+  if (!code) throw new Error("no code logged");
   return code;
 }
 
-async function resetWith(t: Awaited<ReturnType<typeof authTest>>, params: Record<string, unknown>) {
+async function signInWith(t: Awaited<ReturnType<typeof authTest>>, params: Record<string, unknown>) {
   try {
-    await t.action(api.auth.signIn, {
-      provider: "password",
-      params: { flow: "reset-verification", newPassword: "newsecret1", ...params },
-    });
-    return "ok";
+    await t.action(api.auth.signIn, { provider: "phone", params });
   } catch {
-    return "rejected";
+    return null;
   }
+  const sessions = await t.run((ctx) => ctx.db.query("authSessions").collect());
+  return sessions.at(-1)?.userId ?? null;
 }
 
-test("a reset code can't be brute-forced past the rate limit by adding an email param", async () => {
-  const t = await authTest();
-  await t.action(api.auth.signIn, {
-    provider: "password",
-    params: { flow: "signUp", name: "سارة", phone, password: "secret123" },
-  });
-  const code = await requestResetCode(t);
+test("an existing customer signs in by code onto their account, and wrong codes can't get in", async () => {
+  const t = await phoneTest();
+  const existing = await t.run((ctx) => ctx.db.insert("users", { name: "سارة", phone, role: "customer" }));
+  const code = await requestCode(t);
+  const wrong = code === "000000" ? "111111" : "000000";
 
   for (let i = 0; i < 12; i++) {
-    expect(await resetWith(t, { phone, code: "000000", email: `x${i}` })).toBe("rejected");
+    expect(await signInWith(t, { phone, code: wrong, email: `x${i}` })).toBeNull();
   }
-  expect(await resetWith(t, { phone, code, email: "attacker" })).toBe("rejected");
-  expect(await resetWith(t, { phone: "01099999999", code })).toBe("rejected");
+  expect(await signInWith(t, { phone, code, email: "attacker" })).toBeNull();
+  expect(await signInWith(t, { phone: "01099999999", code })).toBeNull();
+  expect(await signInWith(t, { phone: `+2${phone}`, code })).toBeNull();
+  expect(await signInWith(t, { phone, code })).toBe(existing);
+  expect(await t.run((ctx) => ctx.db.query("users").collect())).toHaveLength(1);
 });
 
-test("the owner can reset with the code and their phone", async () => {
-  const t = await authTest();
-  await t.action(api.auth.signIn, {
-    provider: "password",
-    params: { flow: "signUp", name: "سارة", phone, password: "secret123" },
-  });
-  const code = await requestResetCode(t);
-  expect(await resetWith(t, { phone, code })).toBe("ok");
+test("a resend inside the minute is refused and the code already sent still works", async () => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  const t = await phoneTest();
+  const code = await requestCode(t);
+  vi.advanceTimersByTime(30_000);
+  await expect(t.action(api.auth.signIn, { provider: "phone", params: { phone } })).rejects.toThrow("ثانية");
+  const userId = await signInWith(t, { phone, code });
+  expect(userId).not.toBeNull();
 });

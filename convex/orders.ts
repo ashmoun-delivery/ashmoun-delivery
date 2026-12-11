@@ -90,6 +90,7 @@ export const place = mutation({
   },
   handler: async (ctx, args) => {
     const user = await requireUser(ctx);
+    if (!user.name) throw new ConvexError("اكتب اسمك الأول");
     const address = await ctx.db.get(args.addressId);
     if (address === null || address.userId !== user._id) throw new ConvexError("العنوان غير موجود");
     const delivery = await readDelivery(ctx);
@@ -118,7 +119,7 @@ export const place = mutation({
         landmark: address.landmark,
         location: address.location,
       },
-      customerName: user.name ?? "",
+      customerName: user.name,
       customerPhone: user.phone ?? "",
       items,
       note,
