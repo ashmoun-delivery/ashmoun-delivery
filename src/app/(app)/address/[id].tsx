@@ -1,13 +1,14 @@
 import { useMutation, useQuery } from "convex/react";
-import { router, Stack, useLocalSearchParams } from "expo-router";
-import { ActivityIndicator, StyleSheet } from "react-native";
+import { router, useLocalSearchParams } from "expo-router";
+import { ActivityIndicator } from "react-native";
 import { api } from "@/convex/_generated/api";
 import type { Doc } from "@/convex/_generated/dataModel";
 import { AddressForm } from "@/components/address-form";
-import { Unavailable } from "@/components/unavailable";
+import { AppText } from "@/components/app-text";
+import { Sheet } from "@/components/sheet";
 import { errorMessage } from "@/lib/errors";
 import { showToast } from "@/lib/toast";
-import { colors, space } from "@/theme";
+import { colors } from "@/theme";
 
 export default function EditAddress() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -34,25 +35,31 @@ export default function EditAddress() {
     });
   }
 
-  if (addresses === undefined) return <ActivityIndicator style={styles.loading} color={colors.primary} />;
-  if (address === undefined) return <Unavailable message="العنوان ده مش موجود" />;
+  if (addresses === undefined) {
+    return (
+      <Sheet>
+        <ActivityIndicator color={colors.primary} />
+      </Sheet>
+    );
+  }
+  if (address === undefined) {
+    return (
+      <Sheet>
+        <AppText variant="title">العنوان ده مش موجود</AppText>
+      </Sheet>
+    );
+  }
   return (
-    <>
-      <Stack.Screen options={{ title: "تعديل العنوان" }} />
-      <AddressForm
-        key={address._id}
-        address={address}
-        submitLabel="حفظ"
-        onSaved={() => {
-          router.back();
-          showToast({ message: "اتعدل العنوان", icon: "pencil" });
-        }}
-        onDelete={() => void onDelete(address)}
-      />
-    </>
+    <AddressForm
+      key={address._id}
+      title="تعديل العنوان"
+      address={address}
+      submitLabel="حفظ"
+      onSaved={() => {
+        router.back();
+        showToast({ message: "اتعدل العنوان", icon: "pencil" });
+      }}
+      onDelete={() => void onDelete(address)}
+    />
   );
 }
-
-const styles = StyleSheet.create({
-  loading: { marginTop: space.xxl },
-});
