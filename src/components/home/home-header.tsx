@@ -98,14 +98,17 @@ function SearchHint({ running }: { running: boolean }) {
 
 function Wave() {
   return (
-    <Svg width="100%" height={12} viewBox="0 0 300 12" preserveAspectRatio="none" style={styles.wave}>
-      <Path d="M0 0 H300 V5 C270 1 245 1 215 5 C180 10 150 11 110 6 C75 2 40 3 0 9 Z" fill={colors.primary} />
+    <Svg width="100%" height={5} viewBox="0 0 100 5" preserveAspectRatio="none" style={styles.wave}>
+      <Path
+        d="M0 0 H100 C96 0 95 2.6 92 2.6 C88 2.6 82 0 78 0 C73 0 70 3.5 65 3.5 C59 3.5 55 0.9 50 0.9 C44 0.9 42 4.4 36 4.4 C29 4.4 23 0.5 18 0.5 C14 0.5 13 3.1 10 3.1 C6 3.1 3 0 0 0 Z"
+        fill={colors.primary}
+      />
     </Svg>
   );
 }
 
 const styles = StyleSheet.create({
-  header: { backgroundColor: colors.primary, paddingHorizontal: space.lg, paddingBottom: space.sm, gap: space.sm },
+  header: { backgroundColor: colors.primary, paddingHorizontal: space.lg, paddingBottom: space.md, gap: space.sm },
   address: { minHeight: 44, flexDirection: "row", alignItems: "center", gap: space.xs, alignSelf: "flex-start", maxWidth: "100%" },
   place: { flexShrink: 1 },
   pressed: { opacity: 0.85 },
