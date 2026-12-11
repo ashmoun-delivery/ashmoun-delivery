@@ -42,7 +42,9 @@ function shopRow(shop: Doc<"shops">): Row {
 
 export function SectionEditor({ section, index, count, shops, products }: Props) {
   const update = useMutation(api.home.updateSection);
-  const setEntries = useMutation(api.home.setSectionEntries);
+  const addEntry = useMutation(api.home.addSectionEntry);
+  const removeEntry = useMutation(api.home.removeSectionEntry);
+  const moveEntry = useMutation(api.home.moveSectionEntry);
   const move = useMutation(api.home.moveSection);
   const remove = useMutation(api.home.deleteSection);
   const [title, setTitle] = useState(section.title);
@@ -66,12 +68,6 @@ export function SectionEditor({ section, index, count, shops, products }: Props)
 
   function saveTitle() {
     if (title.trim() !== section.title) save(update({ sectionId, title }));
-  }
-
-  function moveEntry(at: number, step: -1 | 1) {
-    const next = [...ids];
-    [next[at], next[at + step]] = [next[at + step], next[at]];
-    save(setEntries({ sectionId, ids: next }));
   }
 
   async function removeSection() {
@@ -108,8 +104,8 @@ export function SectionEditor({ section, index, count, shops, products }: Props)
               name={row.name}
               first={at === 0}
               last={at === rows.length - 1}
-              onMove={(step) => moveEntry(at, step)}
-              onRemove={() => save(setEntries({ sectionId, ids: ids.filter((id) => id !== row.id) }))}
+              onMove={(step) => save(moveEntry({ sectionId, id: row.id, step }))}
+              onRemove={() => save(removeEntry({ sectionId, id: row.id }))}
             />
           </View>
         ))
@@ -118,7 +114,7 @@ export function SectionEditor({ section, index, count, shops, products }: Props)
         <EntryPicker
           entries={options}
           placeholder={isProducts ? "دور على صنف أو محل" : "دور على محل"}
-          onPick={(id) => save(setEntries({ sectionId, ids: [...ids, id] }))}
+          onPick={(id) => save(addEntry({ sectionId, id }))}
           onClose={() => setPicking(false)}
         />
       ) : ids.length < MAX_SECTION_ENTRIES ? (

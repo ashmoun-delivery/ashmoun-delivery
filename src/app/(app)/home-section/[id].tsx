@@ -34,9 +34,10 @@ function Entries({ section, now }: { section: HomeSection; now: number }) {
 export default function HomeSectionScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const now = useNow();
-  const section = useQuery(api.home.section, { sectionId: id });
+  const home = useQuery(api.home.home);
+  const section = home?.sections.find((s) => s._id === id);
 
-  if (section === null) return <Unavailable message="القسم ده مش متاح دلوقتي" />;
+  if (home !== undefined && section === undefined) return <Unavailable message="القسم ده مش متاح دلوقتي" />;
 
   return (
     <>

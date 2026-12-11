@@ -4,18 +4,39 @@ import { mutation, query, type QueryCtx } from "./_generated/server";
 import { checkPhoto } from "./adminCatalog";
 import { MAX_SECTION_ENTRIES, MAX_SECTION_TITLE } from "./lib/home";
 import { requireAdmin } from "./lib/session";
-import { bannerLink } from "./schema";
-
+import { bannerLink, sectionContent } from "./schema";
 
 const step = v.union(v.literal(-1), v.literal(1));
 
 type Ordered = { _id: string; sortOrder: number };
+type SectionContent = Infer<typeof sectionContent>;
 
-/** The row and the one `step` places away from it in display order, or null at either end. */
-function swapPair<T extends Ordered>(rows: T[], id: string, by: -1 | 1) {
+function swapPair<T extends Ordered>({ rows, id, by }: { rows: T[]; id: string; by: -1 | 1 }) {
   const index = rows.findIndex((row) => row._id === id);
+  const row = rows[index];
   const other = rows[index + by];
-  return index === -1 || other === undefined ? null : ([rows[index], other] as const);
+  return row === undefined || other === undefined ? null : ([row, other] as const);
+}
+
+function swapIds<T extends string>({ ids, id, by }: { ids: T[]; id: string; by: -1 | 1 }) {
+  const index = ids.findIndex((entry) => entry === id);
+  const a = ids[index];
+  const b = ids[index + by];
+  if (a === undefined || b === undefined) return ids;
+  return ids.map((entry) => (entry === a ? b : entry === b ? a : entry));
+}
+
+function editIds(content: SectionContent, edit: <T extends string>(ids: T[]) => T[]): SectionContent {
+  switch (content.kind) {
+    case "products":
+      return { kind: "products", ids: edit(content.ids) };
+    case "shops":
+      return { kind: "shops", ids: edit(content.ids) };
+    default: {
+      const _exhaustive: never = content;
+      return _exhaustive;
+    }
+  }
 }
 
 function nextSortOrder(rows: Ordered[]) {
@@ -28,14 +49,16 @@ function cleanTitle(title: string) {
   return trimmed;
 }
 
-async function existingIds<T extends "products" | "shops">(ctx: QueryCtx, table: T, ids: string[]) {
-  const result: Id<T>[] = [];
-  for (const raw of ids) {
-    const id = ctx.db.normalizeId(table, raw);
-    if (id === null || (await ctx.db.get(id)) === null) throw new ConvexError("فيه حاجة في القسم مش موجودة");
-    result.push(id);
-  }
-  return result;
+async function existingId<T extends "products" | "shops">(ctx: QueryCtx, { table, id }: { table: T; id: string }) {
+  const normalized = ctx.db.normalizeId(table, id);
+  if (normalized === null || (await ctx.db.get(normalized)) === null) throw new ConvexError("الحاجة دي مش موجودة");
+  return normalized;
+}
+
+async function getSection(ctx: QueryCtx, sectionId: Id<"homeSections">) {
+  const section = await ctx.db.get(sectionId);
+  if (section === null) throw new ConvexError("القسم مش موجود");
+  return section;
 }
 
 async function resolveSection(ctx: QueryCtx, section: Doc<"homeSections">) {
@@ -98,16 +121,6 @@ export const home = query({
   },
 });
 
-// Route params arrive as plain strings, so a stale or malformed id returns null.
-export const section = query({
-  args: { sectionId: v.string() },
-  handler: async (ctx, args) => {
-    const sectionId = ctx.db.normalizeId("homeSections", args.sectionId);
-    const section = sectionId === null ? null : await ctx.db.get(sectionId);
-    return section === null || !section.visible ? null : await resolveSection(ctx, section);
-  },
-});
-
 export const adminHome = query({
   args: {},
   handler: async (ctx) => {
@@ -157,7 +170,7 @@ export const moveBanner = mutation({
   args: { bannerId: v.id("homeBanners"), step },
   handler: async (ctx, { bannerId, step: by }) => {
     await requireAdmin(ctx);
-    const pair = swapPair(await ctx.db.query("homeBanners").withIndex("by_sort").collect(), bannerId, by);
+    const pair = swapPair({ rows: await ctx.db.query("homeBanners").withIndex("by_sort").collect(), id: bannerId, by });
     if (pair === null) return;
     const [row, other] = pair;
     await ctx.db.patch(row._id, { sortOrder: other.sortOrder });
@@ -194,7 +207,7 @@ export const updateSection = mutation({
   args: { sectionId: v.id("homeSections"), title: v.optional(v.string()), visible: v.optional(v.boolean()) },
   handler: async (ctx, { sectionId, title, visible }) => {
     await requireAdmin(ctx);
-    if ((await ctx.db.get(sectionId)) === null) throw new ConvexError("القسم مش موجود");
+    await getSection(ctx, sectionId);
     await ctx.db.patch(sectionId, {
       ...(title === undefined ? {} : { title: cleanTitle(title) }),
       ...(visible === undefined ? {} : { visible }),
@@ -202,20 +215,36 @@ export const updateSection = mutation({
   },
 });
 
-/** Replaces the section's entries with `ids`, in order: product ids or shop ids, matching the section's kind. */
-export const setSectionEntries = mutation({
-  args: { sectionId: v.id("homeSections"), ids: v.array(v.string()) },
-  handler: async (ctx, { sectionId, ids }) => {
+export const addSectionEntry = mutation({
+  args: { sectionId: v.id("homeSections"), id: v.string() },
+  handler: async (ctx, { sectionId, id }) => {
     await requireAdmin(ctx);
-    const section = await ctx.db.get(sectionId);
-    if (section === null) throw new ConvexError("القسم مش موجود");
-    if (ids.length > MAX_SECTION_ENTRIES) throw new ConvexError(`القسم ياخد ${MAX_SECTION_ENTRIES} بالكتير`);
-    if (new Set(ids).size !== ids.length) throw new ConvexError("فيه حاجة متكررة في القسم");
-    const content =
-      section.content.kind === "products"
-        ? { kind: "products" as const, ids: await existingIds(ctx, "products", ids) }
-        : { kind: "shops" as const, ids: await existingIds(ctx, "shops", ids) };
-    await ctx.db.patch(sectionId, { content });
+    const { content } = await getSection(ctx, sectionId);
+    if (content.ids.some((entry) => entry === id)) return;
+    if (content.ids.length >= MAX_SECTION_ENTRIES) throw new ConvexError(`القسم ياخد ${MAX_SECTION_ENTRIES} بالكتير`);
+    const next: SectionContent =
+      content.kind === "products"
+        ? { kind: "products", ids: [...content.ids, await existingId(ctx, { table: "products", id })] }
+        : { kind: "shops", ids: [...content.ids, await existingId(ctx, { table: "shops", id })] };
+    await ctx.db.patch(sectionId, { content: next });
+  },
+});
+
+export const removeSectionEntry = mutation({
+  args: { sectionId: v.id("homeSections"), id: v.string() },
+  handler: async (ctx, { sectionId, id }) => {
+    await requireAdmin(ctx);
+    const { content } = await getSection(ctx, sectionId);
+    await ctx.db.patch(sectionId, { content: editIds(content, (ids) => ids.filter((entry) => entry !== id)) });
+  },
+});
+
+export const moveSectionEntry = mutation({
+  args: { sectionId: v.id("homeSections"), id: v.string(), step },
+  handler: async (ctx, { sectionId, id, step: by }) => {
+    await requireAdmin(ctx);
+    const { content } = await getSection(ctx, sectionId);
+    await ctx.db.patch(sectionId, { content: editIds(content, (ids) => swapIds({ ids, id, by })) });
   },
 });
 
@@ -223,7 +252,7 @@ export const moveSection = mutation({
   args: { sectionId: v.id("homeSections"), step },
   handler: async (ctx, { sectionId, step: by }) => {
     await requireAdmin(ctx);
-    const pair = swapPair(await ctx.db.query("homeSections").withIndex("by_sort").collect(), sectionId, by);
+    const pair = swapPair({ rows: await ctx.db.query("homeSections").withIndex("by_sort").collect(), id: sectionId, by });
     if (pair === null) return;
     const [row, other] = pair;
     await ctx.db.patch(row._id, { sortOrder: other.sortOrder });
