@@ -1,7 +1,7 @@
 import { v } from "convex/values";
 import type { Doc, Id } from "./_generated/dataModel";
 import { query } from "./_generated/server";
-import { matchesAllTerms, searchTerms } from "./lib/search";
+import { matchesAllTerms, searchTerms, searchText } from "./lib/search";
 
 export const categories = query({
   args: {},
@@ -102,6 +102,8 @@ export const search = query({
         .take(SEARCH_PRODUCTS),
     ]);
     const matches = (doc: { searchText?: string }) => matchesAllTerms(doc.searchText ?? "", terms);
+    const nameMatches = ({ name }: { name: string }) => matchesAllTerms(searchText({ name, description: "" }), terms);
+    const score = (dish: Doc<"products">) => Number(dish.available) * 2 + Number(nameMatches(dish));
 
     const dishesByShop = new Map<Id<"shops">, Doc<"products">[]>();
     for (const shop of shops.filter(matches)) dishesByShop.set(shop._id, []);
@@ -109,14 +111,22 @@ export const search = query({
       dishesByShop.set(product.shopId, [...(dishesByShop.get(product.shopId) ?? []), product]);
     }
 
+    const rank = ([shopId, dishes]: [Id<"shops">, Doc<"products">[]]) => {
+      const shop = shops.find((s) => s._id === shopId);
+      return shop !== undefined && nameMatches(shop) ? 2 : Number(dishes.some(nameMatches));
+    };
+
     const groups = await Promise.all(
-      [...dishesByShop].slice(0, SEARCH_SHOPS).map(async ([shopId, dishes]) => {
-        const shop = shops.find((s) => s._id === shopId) ?? (await ctx.db.get(shopId));
-        const ordered = dishes.toSorted((a, b) => Number(b.available) - Number(a.available));
-        return shop === null
-          ? null
-          : { shop, dishes: ordered.slice(0, DISHES_PER_SHOP), moreDishIds: ordered.slice(DISHES_PER_SHOP).map((d) => d._id) };
-      }),
+      [...dishesByShop]
+        .toSorted((a, b) => rank(b) - rank(a))
+        .slice(0, SEARCH_SHOPS)
+        .map(async ([shopId, dishes]) => {
+          const shop = shops.find((s) => s._id === shopId) ?? (await ctx.db.get(shopId));
+          const ordered = dishes.toSorted((a, b) => score(b) - score(a));
+          return shop === null
+            ? null
+            : { shop, dishes: ordered.slice(0, DISHES_PER_SHOP), moreDishIds: ordered.slice(DISHES_PER_SHOP).map((d) => d._id) };
+        }),
     );
     return groups.filter((group) => group !== null);
   },
