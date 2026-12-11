@@ -3,7 +3,7 @@ import { useQuery } from "convex/react";
 import { StatusBar } from "expo-status-bar";
 import { router, Stack, useIsFocused, useLocalSearchParams } from "expo-router";
 import { useRef, useState, type ComponentRef } from "react";
-import { Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { api } from "@/convex/_generated/api";
 import type { Doc } from "@/convex/_generated/dataModel";
@@ -50,6 +50,7 @@ export default function CategoryShops() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const now = useNow();
   const insets = useSafeAreaInsets();
+  const { height } = useWindowDimensions();
   const screenFocused = useIsFocused();
   const category = useQuery(api.catalog.category, { categoryId: id });
   const shops = useQuery(api.catalog.shops, { categoryId: id });
@@ -93,7 +94,7 @@ export default function CategoryShops() {
         keyboardDismissMode="on-drag"
         scrollEventThrottle={32}
         onScroll={(e) => setPastHero(e.nativeEvent.contentOffset.y >= PINS_AT)}
-        contentContainerStyle={{ paddingBottom: CART_BAR_SPACE + insets.bottom }}>
+        contentContainerStyle={{ minHeight: height + PINS_AT, paddingBottom: CART_BAR_SPACE + insets.bottom }}>
         <View style={styles.heroSlot}>
           <View style={[styles.hero, { height: HERO_HEIGHT + insets.top }]}>
             {category?.imageUrl ? <PhotoBox imageUrl={category.imageUrl} style={styles.heroPhoto} /> : null}
