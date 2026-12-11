@@ -21,6 +21,7 @@ import type * as lib_delivery from "../lib/delivery.js";
 import type * as lib_home from "../lib/home.js";
 import type * as lib_hours from "../lib/hours.js";
 import type * as lib_orderStatus from "../lib/orderStatus.js";
+import type * as lib_orders from "../lib/orders.js";
 import type * as lib_phone from "../lib/phone.js";
 import type * as lib_pricing from "../lib/pricing.js";
 import type * as lib_search from "../lib/search.js";
@@ -55,6 +56,7 @@ declare const fullApi: ApiFromModules<{
   "lib/home": typeof lib_home;
   "lib/hours": typeof lib_hours;
   "lib/orderStatus": typeof lib_orderStatus;
+  "lib/orders": typeof lib_orders;
   "lib/phone": typeof lib_phone;
   "lib/pricing": typeof lib_pricing;
   "lib/search": typeof lib_search;

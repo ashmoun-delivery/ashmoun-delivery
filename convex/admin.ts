@@ -1,6 +1,7 @@
 import { ConvexError, v } from "convex/values";
 import { internal } from "./_generated/api";
 import { internalMutation, mutation, query } from "./_generated/server";
+import { normalizeOrder } from "./lib/orders";
 import { normalizePhone } from "./lib/phone";
 import { canTransition, orderStatus } from "./lib/orderStatus";
 import { requireAdmin } from "./lib/session";
@@ -21,7 +22,10 @@ export const orders = query({
             .collect(),
         ),
       );
-      return groups.flat().sort((a, b) => a._creationTime - b._creationTime);
+      return groups
+        .flat()
+        .sort((a, b) => a._creationTime - b._creationTime)
+        .map(normalizeOrder);
     }
     const groups = await Promise.all(
       DONE.map((status) =>
@@ -35,7 +39,8 @@ export const orders = query({
     return groups
       .flat()
       .sort((a, b) => b._creationTime - a._creationTime)
-      .slice(0, 100);
+      .slice(0, 100)
+      .map(normalizeOrder);
   },
 });
 
@@ -44,7 +49,8 @@ export const order = query({
   handler: async (ctx, args) => {
     await requireAdmin(ctx);
     const orderId = ctx.db.normalizeId("orders", args.orderId);
-    return orderId === null ? null : await ctx.db.get(orderId);
+    const order = orderId === null ? null : await ctx.db.get(orderId);
+    return order === null ? null : normalizeOrder(order);
   },
 });
 

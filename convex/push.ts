@@ -1,6 +1,7 @@
 import { v } from "convex/values";
 import { internal } from "./_generated/api";
 import { internalAction, internalMutation, internalQuery } from "./_generated/server";
+import { normalizeOrder, shopNames } from "./lib/orders";
 import { orderStatus, statusLabels } from "./lib/orderStatus";
 
 export const orderRecipient = internalQuery({
@@ -12,7 +13,7 @@ export const orderRecipient = internalQuery({
       .query("pushTokens")
       .withIndex("by_user", (q) => q.eq("userId", order.userId))
       .collect();
-    return { tokens: tokens.map((t) => t.token), shopName: order.shopName };
+    return { tokens: tokens.map((t) => t.token), title: shopNames(normalizeOrder(order).shops) };
   },
 });
 
@@ -52,7 +53,7 @@ export const orderStatusChanged = internalAction({
       body: JSON.stringify(
         recipient.tokens.map((to) => ({
           to,
-          title: recipient.shopName,
+          title: recipient.title,
           body: `حالة طلبك: ${statusLabels[status]}`,
           data: { orderId },
           sound: "default",

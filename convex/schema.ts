@@ -26,6 +26,12 @@ export const cartSelection = v.object({
   optionKeys: v.array(v.string()),
 });
 
+export const orderShop = v.object({
+  shopId: v.id("shops"),
+  name: v.string(),
+  rating: v.optional(v.number()),
+});
+
 export const geoPoint = v.object({ lat: v.number(), lng: v.number() });
 
 export const bannerLink = v.union(
@@ -154,8 +160,14 @@ export default defineSchema({
 
   orders: defineTable({
     userId: v.id("users"),
-    shopId: v.id("shops"),
-    shopName: v.string(),
+    shops: v.optional(v.array(orderShop)),
+    removedShops: v.optional(
+      v.array(v.object({ shopId: v.id("shops"), name: v.string(), at: v.number(), by: v.id("users") })),
+    ),
+    // Orders placed before carts could mix shops; read every order through normalizeOrder.
+    shopId: v.optional(v.id("shops")),
+    shopName: v.optional(v.string()),
+    rating: v.optional(v.number()),
     address: v.object({
       zoneName: v.optional(v.string()),
       label: v.string(),
@@ -168,6 +180,7 @@ export default defineSchema({
     items: v.array(
       v.object({
         productId: v.id("products"),
+        shopId: v.optional(v.id("shops")),
         name: v.string(),
         optionsLabel: v.string(),
         unitPrice: v.number(),
@@ -179,6 +192,7 @@ export default defineSchema({
     note: v.string(),
     subtotal: v.number(),
     deliveryFee: v.number(),
+    extraShopFee: v.optional(v.number()),
     etaMinutes: v.optional(v.number()),
     total: v.number(),
     payment: v.literal("cod"),
@@ -187,7 +201,6 @@ export default defineSchema({
       v.object({ status: orderStatus, at: v.number(), by: v.id("users") }),
     ),
     driver: v.optional(v.object({ name: v.string(), phone: v.string() })),
-    rating: v.optional(v.number()),
   })
     .index("by_user", ["userId"])
     .index("by_status", ["status"]),

@@ -3,6 +3,7 @@ import { ConvexError, v, type Infer } from "convex/values";
 import type { Doc } from "./_generated/dataModel";
 import { mutation, query, type QueryCtx } from "./_generated/server";
 import { readDelivery } from "./lib/delivery";
+import { normalizeOrder } from "./lib/orders";
 import { isShopOpen } from "./lib/hours";
 import { canCustomerCancel } from "./lib/orderStatus";
 import { MAX_DISH_NOTE, MAX_QUANTITY, priceLine } from "./lib/pricing";
@@ -111,8 +112,7 @@ export const place = mutation({
 
     return await ctx.db.insert("orders", {
       userId: user._id,
-      shopId: shop._id,
-      shopName: shop.name,
+      shops: [{ shopId: shop._id, name: shop.name }],
       address: {
         label: address.label,
         street: address.street,
@@ -141,7 +141,7 @@ export const get = query({
     const orderId = ctx.db.normalizeId("orders", args.orderId);
     const order = userId === null || orderId === null ? null : await ctx.db.get(orderId);
     if (order === null || order.userId !== userId) return null;
-    return order;
+    return normalizeOrder(order);
   },
 });
 
@@ -150,11 +150,12 @@ export const mine = query({
   handler: async (ctx) => {
     const userId = await getAuthUserId(ctx);
     if (userId === null) return [];
-    return await ctx.db
+    const orders = await ctx.db
       .query("orders")
       .withIndex("by_user", (q) => q.eq("userId", userId))
       .order("desc")
       .take(50);
+    return orders.map(normalizeOrder);
   },
 });
 

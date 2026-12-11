@@ -1,0 +1,28 @@
+import type { Doc } from "../_generated/dataModel";
+
+function shopsOf(order: Doc<"orders">) {
+  if (order.shops) return order.shops;
+  if (order.shopId !== undefined && order.shopName !== undefined) {
+    return [{ shopId: order.shopId, name: order.shopName, ...(order.rating === undefined ? {} : { rating: order.rating }) }];
+  }
+  throw new Error(`Order ${order._id} has no shops`);
+}
+
+/** Reads an order in its current shape, also when it was placed before orders could hold several shops. */
+export function normalizeOrder(order: Doc<"orders">) {
+  const { shopId: _shopId, shopName: _shopName, rating: _rating, shops: _shops, ...rest } = order;
+  const shops = shopsOf(order);
+  return {
+    ...rest,
+    shops,
+    removedShops: order.removedShops ?? [],
+    extraShopFee: order.extraShopFee ?? 0,
+    items: order.items.map((item) => ({ ...item, shopId: item.shopId ?? shops[0].shopId })),
+  };
+}
+
+export type Order = ReturnType<typeof normalizeOrder>;
+
+export function shopNames(shops: { name: string }[]) {
+  return shops.map((s) => s.name).join(" + ");
+}
