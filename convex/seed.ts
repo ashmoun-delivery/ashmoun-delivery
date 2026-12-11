@@ -3,6 +3,7 @@ import { internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import { internalAction, internalMutation, internalQuery, type MutationCtx } from "./_generated/server";
 import type { WeeklyHours } from "./lib/hours";
+import { searchText } from "./lib/search";
 import type { optionGroup } from "./schema";
 
 type OptionGroup = Infer<typeof optionGroup>;
@@ -258,7 +259,13 @@ export async function insertCatalog(ctx: MutationCtx, { categories, shops, drive
   for (const { category, menu, image, paused = false, ...shop } of shops) {
     const categoryId = categoryIds.get(category);
     if (!categoryId) throw new Error(`unknown category ${category}`);
-    const shopId = await ctx.db.insert("shops", { ...shop, categoryId, paused, ...(await photo(ctx, images, image)) });
+    const shopId = await ctx.db.insert("shops", {
+      ...shop,
+      categoryId,
+      paused,
+      searchText: searchText(shop),
+      ...(await photo(ctx, images, image)),
+    });
     for (const [sortOrder, { section, products }] of menu.entries()) {
       const sectionId = await ctx.db.insert("menuSections", { shopId, name: section, sortOrder });
       for (const { image: productImage, available = true, optionGroups = [], ...product } of products) {
@@ -268,6 +275,7 @@ export async function insertCatalog(ctx: MutationCtx, { categories, shops, drive
           sectionId,
           available,
           optionGroups,
+          searchText: searchText(product),
           ...(await photo(ctx, images, productImage)),
         });
       }
