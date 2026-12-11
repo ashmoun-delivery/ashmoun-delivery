@@ -53,7 +53,7 @@ export function BannerEditor({ banner, index, count, shops, sections }: Props) {
         {sections.map((section) => (
           <Chip
             key={section._id}
-            label={`قسم: ${section.title}`}
+            label={`قسم: ${section.title}${!section.visible ? " (مخفي)" : section.content.ids.length === 0 ? " (فاضي)" : ""}`}
             selected={link.kind === "section" && link.sectionId === section._id}
             onPress={() =>
               !(link.kind === "section" && link.sectionId === section._id) &&
