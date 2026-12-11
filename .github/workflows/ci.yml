@@ -65,6 +65,14 @@ jobs:
       - name: Find a ${{ env.PROFILE }} build with this fingerprint
         id: find
         run: .github/scripts/eas-find-build.sh "$PROFILE"
+      - if: steps.find.outputs.installable == ''
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ steps.find.outputs.fingerprint }}
+          restore-keys: gradle-${{ runner.os }}-
       - name: Build the APK on the runner (native layer changed)
         if: steps.find.outputs.installable == ''
         run: .github/scripts/eas-build-android.sh "$PROFILE" "${{ steps.find.outputs.fingerprint }}"
