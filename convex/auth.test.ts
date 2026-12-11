@@ -66,3 +66,14 @@ test("a resend inside the minute is refused and the code already sent still work
   const userId = await signInWith(t, { phone, code });
   expect(userId).not.toBeNull();
 });
+
+test("with a test code, a second phone signs in with the same code", async () => {
+  const t = await phoneTest();
+  vi.stubEnv("AUTH_TEST_CODE", "000000");
+  await t.action(api.auth.signIn, { provider: "phone", params: { phone } });
+  const other = "01099999999";
+  await t.action(api.auth.signIn, { provider: "phone", params: { phone: other } });
+  const userId = await signInWith(t, { phone: other, code: "000000" });
+  const user = userId && (await t.run((ctx) => ctx.db.get(userId)));
+  expect(user?.phone).toBe(other);
+});
