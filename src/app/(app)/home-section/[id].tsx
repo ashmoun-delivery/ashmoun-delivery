@@ -1,0 +1,64 @@
+import { useQuery } from "convex/react";
+import { Stack, useLocalSearchParams } from "expo-router";
+import { ScrollView, StyleSheet, View } from "react-native";
+import { api } from "@/convex/_generated/api";
+import { CART_BAR_SPACE, CartBar } from "@/components/cart-bar";
+import { DishCard, pairs } from "@/components/dish-card";
+import type { HomeSection } from "@/components/home/section-rail";
+import { ShopCard } from "@/components/shop-card";
+import { Skeleton } from "@/components/skeleton";
+import { Unavailable } from "@/components/unavailable";
+import { useNow } from "@/lib/use-now";
+import { radius, space } from "@/theme";
+
+function Entries({ section, now }: { section: HomeSection; now: number }) {
+  switch (section.kind) {
+    case "products":
+      return pairs(section.items).map((pair) => (
+        <View key={pair[0].product._id} style={styles.row}>
+          {pair.map(({ product, shop }) => (
+            <DishCard key={product._id} product={product} shop={shop} now={now} subtitle={shop.name} showClosed style={styles.cell} />
+          ))}
+          {pair.length === 1 ? <View style={styles.cell} /> : null}
+        </View>
+      ));
+    case "shops":
+      return section.shops.map((shop) => <ShopCard key={shop._id} shop={shop} now={now} />);
+    default: {
+      const _exhaustive: never = section;
+      return _exhaustive;
+    }
+  }
+}
+
+export default function HomeSectionScreen() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const now = useNow();
+  const home = useQuery(api.home.home);
+  const section = home?.sections.find((s) => s._id === id);
+
+  if (home !== undefined && section === undefined) return <Unavailable message="القسم ده مش متاح دلوقتي" />;
+
+  return (
+    <>
+      <Stack.Screen options={{ title: section?.title ?? "" }} />
+      <ScrollView contentContainerStyle={styles.list}>
+        {section === undefined ? (
+          <>
+            <Skeleton height={210} radius={radius.lg} />
+            <Skeleton height={210} radius={radius.lg} />
+          </>
+        ) : (
+          <Entries section={section} now={now} />
+        )}
+      </ScrollView>
+      <CartBar overSafeArea />
+    </>
+  );
+}
+
+const styles = StyleSheet.create({
+  list: { padding: space.lg, paddingBottom: CART_BAR_SPACE, gap: space.lg },
+  row: { flexDirection: "row", gap: space.md },
+  cell: { flex: 1 },
+});

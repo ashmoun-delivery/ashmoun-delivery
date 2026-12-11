@@ -14,6 +14,7 @@ export default function AppLayout() {
     <Stack screenOptions={stackScreenOptions}>
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
       <Stack.Screen name="shop/[id]" options={{ title: "" }} />
+      <Stack.Screen name="home-section/[id]" options={{ title: "" }} />
       <Stack.Screen name="order/[id]/index" options={{ title: "" }} />
       <Stack.Protected guard={me?.isAdmin ?? false}>
         <Stack.Screen name="admin" options={{ headerShown: false }} />

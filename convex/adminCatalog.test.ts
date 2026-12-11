@@ -60,3 +60,13 @@ test("a price can't drop below what discount options subtract", async () => {
   );
   await expect(asAdmin.mutation(api.adminCatalog.updateProduct, { productId: kofta, price: 50 })).rejects.toThrow("80");
 });
+
+test("only admins edit the home page", async () => {
+  const { asAdmin, asCustomer, shopId } = await setup();
+  const sectionId = await asAdmin.mutation(api.home.createSection, { title: "محلات مختارة", kind: "shops" });
+  await expect(asCustomer.mutation(api.home.addSectionEntry, { sectionId, id: shopId })).rejects.toThrow("غير مسموح");
+  await expect(asCustomer.mutation(api.home.createSection, { title: "عروض", kind: "products" })).rejects.toThrow("غير مسموح");
+  await expect(asCustomer.query(api.home.adminHome, {})).rejects.toThrow("غير مسموح");
+  await asAdmin.mutation(api.home.addSectionEntry, { sectionId, id: shopId });
+  expect((await asCustomer.query(api.home.home, {})).sections.map((s) => s.title)).toEqual(["محلات مختارة"]);
+});

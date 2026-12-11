@@ -28,6 +28,17 @@ export const cartSelection = v.object({
 
 export const geoPoint = v.object({ lat: v.number(), lng: v.number() });
 
+export const bannerLink = v.union(
+  v.object({ kind: v.literal("none") }),
+  v.object({ kind: v.literal("shop"), shopId: v.id("shops") }),
+  v.object({ kind: v.literal("section"), sectionId: v.id("homeSections") }),
+);
+
+export const sectionContent = v.union(
+  v.object({ kind: v.literal("products"), ids: v.array(v.id("products")) }),
+  v.object({ kind: v.literal("shops"), ids: v.array(v.id("shops")) }),
+);
+
 export default defineSchema({
   ...authTables,
   users: defineTable({
@@ -113,6 +124,21 @@ export default defineSchema({
   })
     .index("by_shop", ["shopId"])
     .index("by_section", ["sectionId"]),
+
+  homeBanners: defineTable({
+    imageId: v.id("_storage"),
+    imageUrl: v.string(),
+    link: bannerLink,
+    sortOrder: v.number(),
+    visible: v.boolean(),
+  }).index("by_sort", ["sortOrder"]),
+
+  homeSections: defineTable({
+    title: v.string(),
+    content: sectionContent,
+    sortOrder: v.number(),
+    visible: v.boolean(),
+  }).index("by_sort", ["sortOrder"]),
 
   drivers: defineTable({
     name: v.string(),

@@ -33,6 +33,7 @@ export default function AdminOrders() {
           <AdminLink icon="bicycle" label="المندوبين" onPress={() => router.push("/admin/drivers")} />
           <AdminLink icon="location" label="إعدادات التوصيل" onPress={() => router.push("/admin/delivery")} />
           <AdminLink icon="storefront" label="المحلات" onPress={() => router.push("/admin/shops")} />
+          <AdminLink icon="home" label="الصفحة الرئيسية" onPress={() => router.push("/admin/home")} />
         </View>
       </View>
       {orders === undefined ? (
