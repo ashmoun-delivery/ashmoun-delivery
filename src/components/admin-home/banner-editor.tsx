@@ -48,14 +48,17 @@ export function BannerEditor({ banner, index, count, shops, sections }: Props) {
         لما العميل يدوس عليه يفتح:
       </AppText>
       <View style={styles.chips}>
-        <Chip label="ولا حاجة" selected={link.kind === "none"} onPress={() => save(update({ bannerId, link: { kind: "none" } }))} />
+        <Chip label="ولا حاجة" selected={link.kind === "none"} onPress={() => link.kind !== "none" && save(update({ bannerId, link: { kind: "none" } }))} />
         <Chip label={shopName ? `محل: ${shopName}` : "محل"} selected={link.kind === "shop"} onPress={() => setPickingShop(true)} />
         {sections.map((section) => (
           <Chip
             key={section._id}
             label={`قسم: ${section.title}`}
             selected={link.kind === "section" && link.sectionId === section._id}
-            onPress={() => save(update({ bannerId, link: { kind: "section", sectionId: section._id } }))}
+            onPress={() =>
+              !(link.kind === "section" && link.sectionId === section._id) &&
+              save(update({ bannerId, link: { kind: "section", sectionId: section._id } }))
+            }
           />
         ))}
       </View>

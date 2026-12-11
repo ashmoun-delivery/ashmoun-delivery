@@ -110,16 +110,16 @@ export function SectionEditor({ section, index, count, shops, products }: Props)
           </View>
         ))
       )}
-      {picking ? (
+      {ids.length >= MAX_SECTION_ENTRIES ? null : picking ? (
         <EntryPicker
           entries={options}
           placeholder={isProducts ? "دور على صنف أو محل" : "دور على محل"}
           onPick={(id) => save(addEntry({ sectionId, id }))}
           onClose={() => setPicking(false)}
         />
-      ) : ids.length < MAX_SECTION_ENTRIES ? (
+      ) : (
         <Button kind="secondary" size="compact" label={isProducts ? "ضيف صنف" : "ضيف محل"} onPress={() => setPicking(true)} />
-      ) : null}
+      )}
       <View style={styles.footer}>
         <ToggleRow label="ظاهر في الرئيسية" value={section.visible} onValueChange={(visible) => save(update({ sectionId, visible }))} />
         <RowActions
