@@ -23,6 +23,7 @@ type Menu = NonNullable<FunctionReturnType<typeof api.catalog.shop>>;
 
 const COVER_HEIGHT = 200;
 const INFO_OVERLAP = 48;
+const BUTTON_SIZE = 44;
 
 export default function Shop() {
   const { id, dish } = useLocalSearchParams<{ id: string; dish?: string }>();
@@ -48,6 +49,7 @@ function ShopMenu({ menu: { shop, sections }, focusDish }: { menu: Menu; focusDi
   const insets = useSafeAreaInsets();
   const screenFocused = useIsFocused();
   const [pastCover, setPastCover] = useState(false);
+  const [pastTopBar, setPastTopBar] = useState(false);
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const sectionTops = useRef(new Map<string, number>());
   const dishRowTops = useRef(new Map<string, number>());
@@ -85,6 +87,7 @@ function ShopMenu({ menu: { shop, sections }, focusDish }: { menu: Menu; focusDi
         onScroll={(event) => {
           const { contentOffset, layoutMeasurement, contentSize } = event.nativeEvent;
           setPastCover(contentOffset.y > COVER_HEIGHT - INFO_OVERLAP);
+          setPastTopBar(contentOffset.y > space.md + BUTTON_SIZE);
           const atEnd = contentOffset.y + layoutMeasurement.height >= contentSize.height - space.sm;
           const y = contentOffset.y + tabsHeight.current + space.lg;
           const current = atEnd ? sections.at(-1) : sections.filter((s) => (sectionTops.current.get(s._id) ?? Infinity) <= y).at(-1);
@@ -165,7 +168,7 @@ function ShopMenu({ menu: { shop, sections }, focusDish }: { menu: Menu; focusDi
                 );
               })}
             </ScrollView>
-            {pastCover ? <SearchButton onPress={openSearch} /> : null}
+            {pastTopBar ? <SearchButton onPress={openSearch} /> : null}
           </View>
         </View>
 
@@ -269,9 +272,9 @@ const styles = StyleSheet.create({
   // react-native-web turns start/end into physical left/right; a full-width row follows RTL on every platform.
   topBar: { position: "absolute", left: space.lg, right: space.lg, flexDirection: "row", justifyContent: "space-between" },
   round: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
+    width: BUTTON_SIZE,
+    height: BUTTON_SIZE,
+    borderRadius: BUTTON_SIZE / 2,
     alignItems: "center",
     justifyContent: "center",
     backgroundColor: colors.surface,
