@@ -2,9 +2,9 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { useConvexAuth, useQuery } from "convex/react";
 import { router, useIsFocused } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import { Pressable, StyleSheet, View } from "react-native";
 import { useEffect, useState } from "react";
-import Animated, { css, useReducedMotion } from "react-native-reanimated";
+import { AccessibilityInfo, Pressable, StyleSheet, View } from "react-native";
+import Animated, { css } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Path } from "react-native-svg";
 import { api } from "@/convex/_generated/api";
@@ -56,8 +56,18 @@ export function HomeHeader() {
 
 const WORDS = ["أكلة", "قهوة", "بيتزا", "حلويات", "صيدلية", "عيش"] as const;
 
+function useReduceMotion() {
+  const [reduceMotion, setReduceMotion] = useState(false);
+  useEffect(() => {
+    void AccessibilityInfo.isReduceMotionEnabled().then(setReduceMotion);
+    const subscription = AccessibilityInfo.addEventListener("reduceMotionChanged", setReduceMotion);
+    return () => subscription.remove();
+  }, []);
+  return reduceMotion;
+}
+
 function SearchHint({ running }: { running: boolean }) {
-  const reduceMotion = useReducedMotion();
+  const reduceMotion = useReduceMotion();
   const [typed, setTyped] = useState({ word: 0, length: 0, deleting: false });
 
   useEffect(() => {
@@ -77,18 +87,18 @@ function SearchHint({ running }: { running: boolean }) {
 
   if (reduceMotion) return <AppText tone="muted">دور على أكلة أو محل</AppText>;
   return (
-    <View style={styles.hint} importantForAccessibility="no-hide-descendants" aria-hidden>
+    <View style={styles.hint} aria-hidden>
       <AppText tone="muted">
         دور على <AppText style={styles.word}>{WORDS[typed.word].slice(0, typed.length)}</AppText>
       </AppText>
-      <Animated.View style={caret.blink} />
+      <Animated.View style={[caret.blink, { animationPlayState: running ? "running" : "paused" }]} />
     </View>
   );
 }
 
 function Wave() {
   return (
-    <Svg width="100%" height={12} viewBox="0 0 300 12" preserveAspectRatio="none" style={styles.wave} aria-hidden>
+    <Svg width="100%" height={12} viewBox="0 0 300 12" preserveAspectRatio="none" style={styles.wave}>
       <Path d="M0 0 H300 V5 C270 1 245 1 215 5 C180 10 150 11 110 6 C75 2 40 3 0 9 Z" fill={colors.primary} />
     </Svg>
   );
