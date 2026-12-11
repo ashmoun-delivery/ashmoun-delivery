@@ -1,9 +1,10 @@
 import { ConvexError, v } from "convex/values";
 import { internal } from "./_generated/api";
 import { internalMutation, mutation, query } from "./_generated/server";
+import { etaMinutes, extraShopsCharge, readDelivery } from "./lib/delivery";
 import { normalizeOrder } from "./lib/orders";
 import { normalizePhone } from "./lib/phone";
-import { canTransition, orderStatus } from "./lib/orderStatus";
+import { canTransition, orderStatus, statusLabels } from "./lib/orderStatus";
 import { requireAdmin } from "./lib/session";
 
 const ACTIVE = ["created", "confirmed", "with_driver"] as const;
@@ -73,7 +74,44 @@ export const setStatus = mutation({
       driver,
       history: [...order.history, { status, at: Date.now(), by: admin._id }],
     });
-    await ctx.scheduler.runAfter(0, internal.push.orderStatusChanged, { orderId: order._id, status });
+    await ctx.scheduler.runAfter(0, internal.push.notifyCustomer, {
+      orderId: order._id,
+      body: `حالة طلبك: ${statusLabels[status]}`,
+    });
+  },
+});
+
+export const removeShop = mutation({
+  args: { orderId: v.id("orders"), shopId: v.id("shops") },
+  handler: async (ctx, { orderId, shopId }) => {
+    const admin = await requireAdmin(ctx);
+    const doc = await ctx.db.get(orderId);
+    if (doc === null) throw new ConvexError("الطلب غير موجود");
+    if (doc.status !== "created" && doc.status !== "confirmed") {
+      throw new ConvexError("مينفعش تشيل محل بعد ما الطلب خرج مع المندوب أو خلص");
+    }
+    const order = normalizeOrder(doc);
+    const removed = order.shops.find((s) => s.shopId === shopId);
+    if (removed === undefined) throw new ConvexError("المحل ده مش في الطلب");
+    if (order.shops.length === 1) throw new ConvexError("ده آخر محل في الطلب، الغي الطلب بدل ما تشيله");
+
+    const shops = order.shops.filter((s) => s.shopId !== shopId);
+    const items = order.items.filter((i) => i.shopId !== shopId);
+    const subtotal = items.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0);
+    const kept = await Promise.all(shops.map((s) => ctx.db.get(s.shopId)));
+    const delivery = await readDelivery(ctx);
+    await ctx.db.patch(order._id, {
+      shops,
+      items,
+      subtotal,
+      total: subtotal + order.deliveryFee + extraShopsCharge(order.extraShopFee, shops.length),
+      etaMinutes: etaMinutes(kept.filter((s) => s !== null), delivery.minutes),
+      removedShops: [...order.removedShops, { shopId, name: removed.name, at: Date.now(), by: admin._id }],
+    });
+    await ctx.scheduler.runAfter(0, internal.push.notifyCustomer, {
+      orderId: order._id,
+      body: `شلنا ${removed.name} من طلبك، والإجمالي اتعدل`,
+    });
   },
 });
 
