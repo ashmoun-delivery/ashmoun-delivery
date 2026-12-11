@@ -32,7 +32,7 @@ export function BannerEditor({ banner, index, count, shops, sections }: Props) {
 
   function pickShop(id: string) {
     const shop = shops.find((s) => s._id === id);
-    if (shop) save(update({ bannerId, link: { kind: "shop", shopId: shop._id } }));
+    if (shop && !(link.kind === "shop" && link.shopId === shop._id)) save(update({ bannerId, link: { kind: "shop", shopId: shop._id } }));
     setPickingShop(false);
   }
 
