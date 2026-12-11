@@ -6,7 +6,7 @@ import { AppText } from "@/components/app-text";
 import { CART_BAR_SPACE, CartBar } from "@/components/cart-bar";
 import { BannerCarousel } from "@/components/home/banner-carousel";
 import { DeliveryPausedBanner } from "@/components/home/delivery-paused-banner";
-import { HomeHeader } from "@/components/home/home-header";
+import { HomeHeader, HomeStatusBar } from "@/components/home/home-header";
 import { LiveOrderBanner } from "@/components/home/live-order-banner";
 import { OrderAgainStrip } from "@/components/home/order-again-strip";
 import { SectionRail } from "@/components/home/section-rail";
@@ -22,12 +22,18 @@ export default function Home() {
 
   return (
     <View style={styles.screen}>
-      <HomeHeader />
+      <HomeStatusBar />
       {home === undefined || categories === undefined ? (
-        <HomeSkeleton />
+        <>
+          <HomeHeader />
+          <HomeSkeleton />
+        </>
       ) : (
         <>
           <ScrollView contentContainerStyle={styles.list}>
+            <View style={styles.top}>
+              <HomeHeader />
+            </View>
             <DeliveryPausedBanner />
             <LiveOrderBanner />
             <BannerCarousel banners={home.banners} />
@@ -83,6 +89,7 @@ function HomeSkeleton() {
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   list: { padding: space.lg, paddingBottom: CART_BAR_SPACE, gap: space.lg },
+  top: { marginHorizontal: -space.lg, marginTop: -space.lg },
   pressed: { opacity: 0.85 },
   bleed: { marginHorizontal: -space.lg },
   circles: { flexDirection: "row", gap: space.md, paddingHorizontal: space.lg },
