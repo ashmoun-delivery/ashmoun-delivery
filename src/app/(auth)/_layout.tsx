@@ -1,12 +1,15 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { useConvexAuth } from "convex/react";
+import { useConvexAuth, useQuery } from "convex/react";
 import { router, Stack, useNavigation } from "expo-router";
 import { useCallback, useEffect } from "react";
 import { Pressable, StyleSheet } from "react-native";
+import { api } from "@/convex/_generated/api";
 import { colors, space, stackScreenOptions } from "@/theme";
 
 export default function AuthLayout() {
   const { isAuthenticated } = useConvexAuth();
+  const me = useQuery(api.users.me, isAuthenticated ? {} : "skip");
+  const done = isAuthenticated && Boolean(me?.name);
   const navigation = useNavigation();
 
   const leave = useCallback(() => {
@@ -15,8 +18,8 @@ export default function AuthLayout() {
   }, [navigation]);
 
   useEffect(() => {
-    if (isAuthenticated) leave();
-  }, [isAuthenticated, leave]);
+    if (done) leave();
+  }, [done, leave]);
 
   return (
     <Stack
@@ -34,8 +37,6 @@ export default function AuthLayout() {
         ),
       })}>
       <Stack.Screen name="sign-in" options={{ title: "" }} />
-      <Stack.Screen name="register" options={{ title: "حساب جديد" }} />
-      <Stack.Screen name="forgot-password" options={{ title: "استعادة كلمة المرور" }} />
     </Stack>
   );
 }

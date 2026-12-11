@@ -28,12 +28,13 @@ const MAX_NOTE = 300;
 export default function Checkout() {
   const { isLoading, isAuthenticated } = useConvexAuth();
   const { shop, lines } = useCart();
+  const me = useQuery(api.users.me, isAuthenticated ? {} : "skip");
   const addresses = useQuery(api.addresses.mine, isAuthenticated ? {} : "skip");
   const [placed, setPlaced] = useState(false);
 
   if (!placed && (!shop || lines.length === 0)) return <Redirect href="/cart" />;
-  if (isLoading) return <Loading />;
-  if (!isAuthenticated) return <SignInStep />;
+  if (isLoading || (isAuthenticated && me === undefined)) return <Loading />;
+  if (!isAuthenticated || !me?.name) return <SignInStep />;
   if (addresses === undefined) return <Loading />;
   if (addresses.length === 0) {
     return (
