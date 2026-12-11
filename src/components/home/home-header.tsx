@@ -2,14 +2,16 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { useConvexAuth, useQuery } from "convex/react";
 import { router, useIsFocused } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import { useState } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import { useEffect, useState } from "react";
+import { AccessibilityInfo, Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
+import Animated, { css } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import Svg, { Path } from "react-native-svg";
 import { api } from "@/convex/_generated/api";
 import { AppText } from "@/components/app-text";
-import { DELIVERY_AREA } from "@/constants";
+import { DELIVERY_CITY } from "@/constants";
 import { addressName } from "@/lib/address";
-import { colors, radius, space } from "@/theme";
+import { colors, fonts, radius, space } from "@/theme";
 
 export function HomeHeader() {
   const insets = useSafeAreaInsets();
@@ -18,11 +20,11 @@ export function HomeHeader() {
   const addresses = useQuery(api.addresses.mine, isAuthenticated ? {} : "skip");
   const address = addresses?.[0];
 
-  const place = !isAuthenticated
-    ? DELIVERY_AREA
+  const [label, place] = !isAuthenticated
+    ? ["بنوصل داخل", DELIVERY_CITY]
     : address
-      ? `التوصيل إلى ${addressName(address)}`
-      : "حدد عنوان التوصيل";
+      ? ["التوصيل إلى", addressName(address)]
+      : ["التوصيل إلى", "حدد عنوانك"];
 
   return (
     <View>
@@ -33,10 +35,15 @@ export function HomeHeader() {
           accessibilityHint={isAuthenticated ? "يفتح عناوينك" : "يفتح تسجيل الدخول"}
           onPress={() => router.push(isAuthenticated ? "/addresses" : "/sign-in")}
           style={({ pressed }) => [styles.address, pressed && styles.pressed]}>
-          <AppText variant="title" tone="onPrimary" numberOfLines={1} style={styles.place}>
-            {place}
+          <AppText variant="caption" tone="onPrimary" style={styles.label}>
+            {label}
           </AppText>
-          <Ionicons name="chevron-down" size={20} color={colors.onPrimary} />
+          <View style={styles.placeRow}>
+            <AppText tone="onPrimary" numberOfLines={1} style={styles.place}>
+              {place}
+            </AppText>
+            <Ionicons name="chevron-down" size={16} color={colors.onPrimary} />
+          </View>
         </Pressable>
         <Pressable
           accessibilityRole="button"
@@ -44,7 +51,7 @@ export function HomeHeader() {
           onPress={() => router.navigate({ pathname: "/search", params: { focus: String(Date.now()) } })}
           style={({ pressed }) => [styles.search, pressed && styles.pressed]}>
           <Ionicons name="search" size={20} color={colors.muted} />
-          <AppText tone="muted">دور على أكلة أو محل</AppText>
+          <SearchHint running={focused} />
         </Pressable>
       </View>
       <Wave />
@@ -52,27 +59,67 @@ export function HomeHeader() {
   );
 }
 
-const WAVE_HEIGHT = 14;
+const WORDS = ["أكلة", "قهوة", "بيتزا", "حلويات", "صيدلية", "عيش"] as const;
 
-function Wave() {
-  const [width, setWidth] = useState(0);
-  const bump = { transform: [{ scaleX: (width * 0.62) / (WAVE_HEIGHT * 2) }] };
+function useReduceMotion() {
+  const [reduceMotion, setReduceMotion] = useState(false);
+  useEffect(() => {
+    void AccessibilityInfo.isReduceMotionEnabled().then(setReduceMotion);
+    const subscription = AccessibilityInfo.addEventListener("reduceMotionChanged", setReduceMotion);
+    return () => subscription.remove();
+  }, []);
+  return reduceMotion;
+}
+
+function SearchHint({ running }: { running: boolean }) {
+  const reduceMotion = useReduceMotion();
+  const { fontScale } = useWindowDimensions();
+  const [typed, setTyped] = useState({ word: 0, length: 0, deleting: false });
+  const holding = !typed.deleting && typed.length === WORDS[typed.word].length;
+
+  useEffect(() => {
+    if (!running || reduceMotion) return;
+    const empty = typed.deleting && typed.length === 0;
+    const next = holding
+      ? { ...typed, deleting: true }
+      : empty
+        ? { word: (typed.word + 1) % WORDS.length, length: 0, deleting: false }
+        : { ...typed, length: typed.length + (typed.deleting ? -1 : 1) };
+    const delay = holding ? 1400 : empty ? 250 : typed.deleting ? 55 : 110;
+    const timer = setTimeout(() => setTyped(next), delay);
+    return () => clearTimeout(timer);
+  }, [running, reduceMotion, typed, holding]);
+
+  if (reduceMotion) return <AppText tone="muted">دور على أكلة أو محل</AppText>;
   return (
-    <View style={styles.wave} onLayout={(e) => setWidth(e.nativeEvent.layout.width)} aria-hidden>
-      {width > 0 ? (
-        <>
-          <View style={[styles.bump, bump, { left: width * 0.3 - WAVE_HEIGHT }]} />
-          <View style={[styles.bump, bump, { left: width * 0.74 - WAVE_HEIGHT }]} />
-        </>
-      ) : null}
+    <View style={styles.hint} aria-hidden>
+      <AppText tone="muted">
+        دور على <AppText style={styles.word}>{WORDS[typed.word].slice(0, typed.length)}</AppText>
+      </AppText>
+      <Animated.View
+        style={[caret.bar, { height: 18 * fontScale }, holding && caret.blink, { animationPlayState: running ? "running" : "paused" }]}
+      />
     </View>
   );
 }
 
+function Wave() {
+  return (
+    <Svg width="100%" height={5} viewBox="0 0 100 5" preserveAspectRatio="none" style={styles.wave}>
+      <Path
+        d="M0 0 H100 C96 0 95 2.6 92 2.6 C88 2.6 82 0 78 0 C73 0 70 3.5 65 3.5 C59 3.5 55 0.9 50 0.9 C44 0.9 42 4.4 36 4.4 C29 4.4 23 0.5 18 0.5 C14 0.5 13 3.1 10 3.1 C6 3.1 3 0 0 0 Z"
+        fill={colors.primary}
+      />
+    </Svg>
+  );
+}
+
 const styles = StyleSheet.create({
-  header: { backgroundColor: colors.primary, paddingHorizontal: space.lg, paddingBottom: space.sm, gap: space.sm },
-  address: { minHeight: 44, flexDirection: "row", alignItems: "center", gap: space.xs, alignSelf: "flex-start", maxWidth: "100%" },
-  place: { flexShrink: 1 },
+  header: { backgroundColor: colors.primary, paddingHorizontal: space.lg, paddingBottom: space.md, gap: space.sm },
+  address: { minHeight: 44, justifyContent: "center", alignSelf: "flex-start", maxWidth: "100%" },
+  label: { fontSize: 12, lineHeight: 16, opacity: 0.82 },
+  placeRow: { flexDirection: "row", alignItems: "center", gap: space.xs },
+  place: { flexShrink: 1, fontFamily: fonts.bold },
   pressed: { opacity: 0.85 },
   search: {
     minHeight: 50,
@@ -83,13 +130,17 @@ const styles = StyleSheet.create({
     borderRadius: radius.pill,
     backgroundColor: colors.surface,
   },
-  wave: { height: WAVE_HEIGHT, overflow: "hidden" },
-  bump: {
-    position: "absolute",
-    top: -WAVE_HEIGHT,
-    width: WAVE_HEIGHT * 2,
-    height: WAVE_HEIGHT * 2,
-    borderRadius: WAVE_HEIGHT,
-    backgroundColor: colors.primary,
+  hint: { flexDirection: "row", alignItems: "center", gap: 1 },
+  word: { fontFamily: fonts.semibold },
+  wave: { marginTop: -1 },
+});
+
+const caret = css.create({
+  bar: { width: 2, borderRadius: 1, backgroundColor: colors.primary },
+  blink: {
+    animationName: { "0%": { opacity: 1 }, "50%": { opacity: 1 }, "51%": { opacity: 0 }, "100%": { opacity: 0 } },
+    animationDuration: "1s",
+    animationIterationCount: "infinite",
+    animationTimingFunction: "linear",
   },
 });

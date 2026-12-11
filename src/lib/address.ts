@@ -16,5 +16,5 @@ export function toAddress(label: string) {
 }
 
 export function addressName(address: { label: string; street: string }) {
-  return address.label === ADDRESS_LABELS[2].label ? address.street : address.label;
+  return address.label === ADDRESS_LABELS[2].label ? address.street : `${address.label} · ${address.street}`;
 }
