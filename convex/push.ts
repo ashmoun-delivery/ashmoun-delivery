@@ -1,7 +1,7 @@
 import { v } from "convex/values";
 import { internal } from "./_generated/api";
 import { internalAction, internalMutation, internalQuery } from "./_generated/server";
-import { orderStatus, statusLabels } from "./lib/orderStatus";
+import { normalizeOrder, shopNames } from "./lib/orders";
 
 export const orderRecipient = internalQuery({
   args: { orderId: v.id("orders") },
@@ -12,7 +12,7 @@ export const orderRecipient = internalQuery({
       .query("pushTokens")
       .withIndex("by_user", (q) => q.eq("userId", order.userId))
       .collect();
-    return { tokens: tokens.map((t) => t.token), shopName: order.shopName };
+    return { tokens: tokens.map((t) => t.token), title: shopNames(normalizeOrder(order).shops) };
   },
 });
 
@@ -41,9 +41,9 @@ function hasTickets(body: unknown): body is { data: PushTicket[] } {
   );
 }
 
-export const orderStatusChanged = internalAction({
-  args: { orderId: v.id("orders"), status: orderStatus },
-  handler: async (ctx, { orderId, status }) => {
+export const notifyCustomer = internalAction({
+  args: { orderId: v.id("orders"), body: v.string() },
+  handler: async (ctx, { orderId, body: text }) => {
     const recipient = await ctx.runQuery(internal.push.orderRecipient, { orderId });
     if (recipient === null || recipient.tokens.length === 0) return;
     const response = await fetch("https://exp.host/--/api/v2/push/send", {
@@ -52,8 +52,8 @@ export const orderStatusChanged = internalAction({
       body: JSON.stringify(
         recipient.tokens.map((to) => ({
           to,
-          title: recipient.shopName,
-          body: `حالة طلبك: ${statusLabels[status]}`,
+          title: recipient.title,
+          body: text,
           data: { orderId },
           sound: "default",
           channelId: "orders",

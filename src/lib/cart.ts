@@ -6,13 +6,15 @@ import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import { isOpenAt } from "@/convex/lib/hours";
 import { MAX_QUANTITY } from "@/convex/lib/pricing";
-import { confirm } from "@/lib/confirm";
 import { haptics } from "@/lib/haptics";
 
 export type CartSelection = { groupKey: string; optionKeys: string[] };
 
+export type CartShop = { id: Id<"shops">; name: string };
+
 export type CartLine = {
   key: string;
+  shop: CartShop;
   productId: Id<"products">;
   name: string;
   optionsLabel: string;
@@ -22,12 +24,9 @@ export type CartLine = {
   quantity: number;
 };
 
-export type CartShop = { id: Id<"shops">; name: string };
-
 type CartState = {
-  shop: CartShop | null;
   lines: CartLine[];
-  add: (shop: CartShop, line: Omit<CartLine, "key">) => void;
+  add: (line: Omit<CartLine, "key">) => void;
   setQuantity: (key: string, quantity: number) => void;
   clear: () => void;
 };
@@ -40,34 +39,67 @@ function lineKey(productId: string, selections: CartSelection[], note = "") {
   return note ? `${productId}#${normalized}#${note}` : `${productId}#${normalized}`;
 }
 
+type SingleShopCart = { shop: CartShop | null; lines: Omit<CartLine, "shop">[] };
+
+function isObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null;
+}
+
+function isSingleShopCart(state: unknown): state is SingleShopCart {
+  if (!isObject(state) || !Array.isArray(state.lines)) return false;
+  const shop = state.shop;
+  return (
+    (shop === null || (isObject(shop) && typeof shop.id === "string" && typeof shop.name === "string")) &&
+    state.lines.every(
+      (l: unknown) =>
+        isObject(l) &&
+        typeof l.key === "string" &&
+        typeof l.productId === "string" &&
+        typeof l.name === "string" &&
+        typeof l.optionsLabel === "string" &&
+        Array.isArray(l.selections) &&
+        typeof l.unitPrice === "number" &&
+        typeof l.quantity === "number",
+    )
+  );
+}
+
 export const useCart = create<CartState>()(
   persist(
     (set) => ({
-      shop: null,
       lines: [],
-      add: (shop, line) =>
+      add: (line) =>
         set((state) => {
-          const lines = state.shop?.id === shop.id ? state.lines : [];
           const key = lineKey(line.productId, line.selections, line.note);
-          const existing = lines.find((l) => l.key === key);
+          const existing = state.lines.find((l) => l.key === key);
           return {
-            shop,
             lines: existing
-              ? lines.map((l) => (l.key === key ? { ...l, quantity: Math.min(MAX_QUANTITY, l.quantity + line.quantity) } : l))
-              : [...lines, { ...line, key }],
+              ? state.lines.map((l) =>
+                  l.key === key ? { ...l, quantity: Math.min(MAX_QUANTITY, l.quantity + line.quantity) } : l,
+                )
+              : [...state.lines, { ...line, key }],
           };
         }),
       setQuantity: (key, quantity) =>
-        set((state) => {
-          const lines =
+        set((state) => ({
+          lines:
             quantity <= 0
               ? state.lines.filter((l) => l.key !== key)
-              : state.lines.map((l) => (l.key === key ? { ...l, quantity: Math.min(MAX_QUANTITY, quantity) } : l));
-          return lines.length === 0 ? { shop: null, lines } : { lines };
-        }),
-      clear: () => set({ shop: null, lines: [] }),
+              : state.lines.map((l) => (l.key === key ? { ...l, quantity: Math.min(MAX_QUANTITY, quantity) } : l)),
+        })),
+      clear: () => set({ lines: [] }),
     }),
-    { name: "cart", storage: createJSONStorage(() => AsyncStorage) },
+    {
+      name: "cart",
+      version: 1,
+      storage: createJSONStorage(() => AsyncStorage),
+      partialize: (state) => ({ lines: state.lines }),
+      migrate: (persisted) => {
+        if (!isSingleShopCart(persisted) || persisted.shop === null) return { lines: [] };
+        const shop = persisted.shop;
+        return { lines: persisted.lines.map((line) => ({ ...line, shop })) };
+      },
+    },
   ),
 );
 
@@ -75,17 +107,23 @@ export function cartSubtotal(lines: CartLine[]) {
   return lines.reduce((sum, l) => sum + l.unitPrice * l.quantity, 0);
 }
 
+export function cartShops(lines: CartLine[]) {
+  const groups = new Map<Id<"shops">, { shop: CartShop; lines: { line: CartLine; quoteIndex: number }[] }>();
+  lines.forEach((line, quoteIndex) => {
+    const group = groups.get(line.shop.id) ?? { shop: line.shop, lines: [] };
+    group.lines.push({ line, quoteIndex });
+    groups.set(line.shop.id, group);
+  });
+  return [...groups.values()];
+}
+
 // Saved unit prices can go stale; the cart and checkout show the server's current prices.
 export function useCartQuote() {
-  const shop = useCart((s) => s.shop);
   const lines = useCart((s) => s.lines);
   return useQuery(
     api.orders.quote,
-    shop && lines.length > 0
-      ? {
-          shopId: shop.id,
-          items: lines.map((l) => ({ productId: l.productId, quantity: l.quantity, selections: l.selections })),
-        }
+    lines.length > 0
+      ? { items: lines.map((l) => ({ productId: l.productId, quantity: l.quantity, selections: l.selections })) }
       : "skip",
   );
 }
@@ -95,29 +133,28 @@ export function cartCount(lines: CartLine[]) {
 }
 
 // Why the cart can't be ordered right now, or null when it can.
+type QuotedShop = Extract<ReturnType<typeof useCartQuote>, { kind: "ok" }>["shops"][number];
+
+export function shopUnavailable(shop: QuotedShop, now: number) {
+  if (shop.paused) return "واقف استقبال طلبات مؤقتاً";
+  if (!isOpenAt(shop.hours, now)) return "مقفول دلوقتي";
+  return null;
+}
+
 export function cartProblem(quote: ReturnType<typeof useCartQuote>, now: number) {
   if (quote === undefined) return null;
   if (quote.kind === "invalid") return quote.message;
   if (quote.deliveryPaused) return "التوصيل واقف دلوقتي، جرب كمان شوية";
-  if (quote.paused) return "المحل واقف استقبال طلبات مؤقتاً، جرب كمان شوية";
-  if (!isOpenAt(quote.hours, now)) return "المحل مقفول دلوقتي، تقدر تطلب لما يفتح";
+  for (const shop of quote.shops) {
+    const reason = shopUnavailable(shop, now);
+    if (reason) return `${shop.name} ${reason}، شيل أصنافه أو ${shop.paused ? "جرب كمان شوية" : "اطلب لما يفتح"}`;
+  }
   return null;
 }
 
-/** Asks before replacing a cart from another shop; resolves false when the customer keeps it. */
-export async function addToCart(shop: CartShop, line: Omit<CartLine, "key">) {
-  const current = useCart.getState().shop;
-  if (current && current.id !== shop.id) {
-    const replace = await confirm({
-      title: "تبدأ سلة جديدة؟",
-      message: `السلة فيها طلب من ${current.name}. الطلب الواحد بيكون من محل واحد، فلو كملت السلة هتتفضى.`,
-      confirmLabel: "ابدأ سلة جديدة",
-    });
-    if (!replace) return false;
-  }
+export function addToCart(line: Omit<CartLine, "key">) {
   haptics.tap();
-  useCart.getState().add(shop, line);
-  return true;
+  useCart.getState().add(line);
 }
 
 export function usePlainLine(productId: Id<"products">) {

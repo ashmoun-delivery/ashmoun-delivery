@@ -51,13 +51,12 @@ test("deleting the selected address selects the most recently used other, and un
 
 test("signed-out callers can't place orders, and nobody reads or changes another customer's addresses", async () => {
   const { t, asOther, home } = await setup();
-  const { market, milk } = await t.run(async (ctx) => ({
-    market: (await ctx.db.query("shops").collect()).find((s) => s.name === "ماركت البركة")!._id,
-    milk: (await ctx.db.query("products").collect()).find((p) => p.name === "لبن كامل الدسم 1 لتر")!._id,
-  }));
+  const milk = await t.run(
+    async (ctx) => (await ctx.db.query("products").collect()).find((p) => p.name === "لبن كامل الدسم 1 لتر")!._id,
+  );
   await expect(
     t.mutation(api.orders.place, {
-      shopId: market, addressId: home, note: "", items: [{ productId: milk, quantity: 3, selections: [] }], expectedTotal: 0,
+      addressId: home, note: "", items: [{ productId: milk, quantity: 3, selections: [] }], expectedTotal: 0,
     }),
   ).rejects.toThrow("سجل الدخول");
   expect(await t.query(api.addresses.mine, {})).toEqual([]);

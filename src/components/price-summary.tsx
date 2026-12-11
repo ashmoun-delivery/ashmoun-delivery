@@ -2,14 +2,29 @@ import { StyleSheet, View } from "react-native";
 import { card, colors, formatPrice, space } from "@/theme";
 import { AppText } from "./app-text";
 
-export function PriceSummary({ subtotal, deliveryFee }: { subtotal: number | undefined; deliveryFee: number | undefined }) {
-  const known = subtotal !== undefined && deliveryFee !== undefined;
+type Props = {
+  subtotal: number | undefined;
+  deliveryFee: number | undefined;
+  extraShops: { count: number; fee: number } | undefined;
+};
+
+export function shopCount(count: number) {
+  if (count === 1) return "محل";
+  if (count === 2) return "محلين";
+  return count <= 10 ? `${count} محلات` : `${count} محل`;
+}
+
+export function PriceSummary({ subtotal, deliveryFee, extraShops }: Props) {
+  const known = subtotal !== undefined && deliveryFee !== undefined && extraShops !== undefined;
   return (
     <View style={styles.card}>
       <Row label="المجموع" value={subtotal === undefined ? "..." : formatPrice(subtotal)} />
       <Row label="التوصيل" value={deliveryFee === undefined ? "..." : formatPrice(deliveryFee)} />
+      {extraShops && extraShops.count > 0 ? (
+        <Row label={`${shopCount(extraShops.count)} زيادة`} value={formatPrice(extraShops.fee)} />
+      ) : null}
       <View style={styles.divider} />
-      <Row label="الإجمالي" value={known ? formatPrice(subtotal + deliveryFee) : "..."} strong />
+      <Row label="الإجمالي" value={known ? formatPrice(subtotal + deliveryFee + extraShops.fee) : "..."} strong />
     </View>
   );
 }

@@ -33,7 +33,7 @@ test("admins set the delivery fee and pause, pause shops and change products", a
   await asAdmin.mutation(api.adminCatalog.updateProduct, { productId, available: false });
   const [shop, product] = await t.run(async (ctx) => Promise.all([ctx.db.get(shopId), ctx.db.get(productId)]));
   expect([shop?.paused, shop?.name, product?.price, product?.available]).toEqual([true, "كشري بركة السبع", 99, false]);
-  expect(await asCustomer.query(api.delivery.get, {})).toEqual({ fee: 12, paused: true, minutes: 25 });
+  expect(await asCustomer.query(api.delivery.get, {})).toEqual({ extraShopFee: 0, fee: 12, paused: true, minutes: 25 });
 });
 
 test("rejects bad values and non-admins", async () => {

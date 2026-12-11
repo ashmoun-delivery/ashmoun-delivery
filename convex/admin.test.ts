@@ -30,7 +30,7 @@ async function setup() {
   const asCustomer = t.withIdentity({ subject: `${ids.customerId}|s` });
   const asAdmin = t.withIdentity({ subject: `${ids.adminId}|s` });
   const orderId = await asCustomer.mutation(api.orders.place, {
-    shopId: ids.market, addressId: ids.addressId, note: "", items: [{ productId: ids.milk, quantity: 1, selections: [] }],
+    addressId: ids.addressId, note: "", items: [{ productId: ids.milk, quantity: 1, selections: [] }],
     expectedTotal: ids.milkTotal,
   });
   return { t, asCustomer, asAdmin, orderId, ...ids };
@@ -64,6 +64,30 @@ describe("admin.setStatus", () => {
     await expect(asCustomer.mutation(api.admin.setStatus, { orderId, status: "confirmed" })).rejects.toThrow("غير مسموح");
     await expect(asCustomer.query(api.admin.orders, { view: "active" })).rejects.toThrow("غير مسموح");
   });
+});
+
+test("removing a shop drops its items and recalculates the totals, but never the last shop", async () => {
+  const { t, asAdmin, asCustomer, addressId, market, milk } = await setup();
+  const { burger, rings } = await t.run(async (ctx) => {
+    const settings = (await ctx.db.query("deliverySettings").first())!;
+    await ctx.db.patch(settings._id, { extraShopFee: 4 });
+    const burger = (await ctx.db.query("shops").collect()).find((s) => s.name === "برجر الميدان")!;
+    await ctx.db.patch(burger._id, { hours: (await ctx.db.get(market))!.hours });
+    const rings = (await ctx.db.query("products").collect()).find((p) => p.name === "حلقات بصل")!;
+    return { burger: burger._id, rings: rings._id };
+  });
+  const items = [
+    { productId: milk, quantity: 1, selections: [] },
+    { productId: rings, quantity: 2, selections: [] },
+  ];
+  const orderId = await asCustomer.mutation(api.orders.place, { addressId, note: "", items, expectedTotal: 42 + 60 + 10 + 4 });
+  await asAdmin.mutation(api.admin.setStatus, { orderId, status: "confirmed" });
+
+  await asAdmin.mutation(api.admin.removeShop, { orderId, shopId: burger });
+  const order = await asCustomer.query(api.orders.get, { orderId });
+  expect(order).toMatchObject({ subtotal: 42, total: 52, shops: [{ shopId: market }], removedShops: [{ shopId: burger }] });
+  expect(order?.items.map((i) => i.productId)).toEqual([milk]);
+  await expect(asAdmin.mutation(api.admin.removeShop, { orderId, shopId: market })).rejects.toThrow("آخر محل");
 });
 
 test("admin.orders lists active orders oldest first and finished ones separately", async () => {

@@ -4,7 +4,7 @@ import { router } from "expo-router";
 import { useState } from "react";
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, View } from "react-native";
 import { api } from "@/convex/_generated/api";
-import type { Doc } from "@/convex/_generated/dataModel";
+import { shopNames, type Order } from "@/convex/lib/orders";
 import { AppText } from "@/components/app-text";
 import { Button } from "@/components/button";
 import { isActive, orderProgress, ProgressBar, ShopPhoto, statusLook, type ActiveStatus } from "@/components/order-status";
@@ -23,7 +23,6 @@ const dateFormat = cairoFormat({
   month: "long",
 });
 
-type Order = Doc<"orders">;
 type Segment = "current" | "past";
 
 function openOrder(order: Order) {
@@ -108,10 +107,10 @@ function ActiveCard({ order, status }: { order: Order; status: ActiveStatus }) {
       onPress={() => openOrder(order)}
       style={({ pressed }) => [styles.card, styles.activeCard, pressed && styles.pressed]}>
       <View style={styles.row}>
-        <ShopPhoto shopId={order.shopId} size={44} />
+        <ShopPhoto shopId={order.shops[0].shopId} size={44} />
         <View style={styles.grow}>
           <AppText variant="subtitle" numberOfLines={1}>
-            {order.shopName}
+            {shopNames(order.shops)}
           </AppText>
           <AppText variant="caption" style={{ color: statusLook[status].color }}>
             {arrival === null ? statusLook[status].short : `${statusLook[status].short} · ${arrivalLabel(arrival, now)}`}
@@ -137,16 +136,18 @@ function PastCard({
   onOrderAgain: OrderAgain["orderAgain"];
 }) {
   const ended = order.status === "cancelled" || order.status === "returned";
+  const only = order.status === "delivered" && order.shops.length === 1 ? order.shops[0] : undefined;
+  const unrated = order.shops.some((s) => s.rating === undefined);
   return (
     <Pressable
       accessibilityRole="link"
       onPress={() => openOrder(order)}
       style={({ pressed }) => [styles.card, pressed && styles.pressed]}>
       <View style={styles.row}>
-        <ShopPhoto shopId={order.shopId} size={44} faded={ended} />
+        <ShopPhoto shopId={order.shops[0].shopId} size={44} faded={ended} />
         <View style={styles.grow}>
           <AppText variant="subtitle" tone={ended ? "muted" : "ink"} numberOfLines={1}>
-            {order.shopName}
+            {shopNames(order.shops)}
           </AppText>
           <View style={styles.metaRow}>
             <AppText variant="caption" tone="muted" numberOfLines={1} style={styles.shrink}>
@@ -174,17 +175,17 @@ function PastCard({
           onPress={() => void onOrderAgain(order._id)}
         />
         <View style={[styles.grow, styles.rating]}>
-          {order.status === "delivered" && order.rating !== undefined ? (
-            <StarRating orderId={order._id} rating={order.rating} size={18} />
+          {only?.rating !== undefined ? (
+            <StarRating orderId={order._id} shopId={only.shopId} rating={only.rating} size={18} />
           ) : null}
         </View>
       </View>
-      {order.status === "delivered" && order.rating === undefined ? (
+      {order.status === "delivered" && (only ? only.rating === undefined : unrated) ? (
         <View style={styles.rateRow}>
-          <AppText variant="caption" tone="muted">
-            قيّم الطلب
+          <AppText variant="caption" tone={only ? "muted" : "primaryInk"}>
+            {only ? "قيّم الطلب" : "قيّم كل محل من صفحة الطلب"}
           </AppText>
-          <StarRating orderId={order._id} size={28} />
+          {only ? <StarRating orderId={order._id} shopId={only.shopId} size={28} /> : null}
         </View>
       ) : null}
     </Pressable>

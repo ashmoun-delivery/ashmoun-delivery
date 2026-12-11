@@ -12,7 +12,9 @@ import { colors } from "@/theme";
 const STARS = [1, 2, 3, 4, 5] as const;
 const GOLD = "#F2A20C";
 
-export function StarRating({ orderId, rating, size = 32 }: { orderId: Id<"orders">; rating?: number; size?: number }) {
+type Props = { orderId: Id<"orders">; shopId: Id<"shops">; rating?: number; size?: number };
+
+export function StarRating({ orderId, shopId, rating, size = 32 }: Props) {
   const rate = useMutation(api.ratings.rate);
   const [sending, setSending] = useState<number | null>(null);
   const shown = rating ?? sending ?? 0;
@@ -22,7 +24,7 @@ export function StarRating({ orderId, rating, size = 32 }: { orderId: Id<"orders
     haptics.tap();
     setSending(stars);
     try {
-      await rate({ orderId, stars });
+      await rate({ orderId, shopId, stars });
       showToast({ message: "شكراً على تقييمك", icon: "star" });
     } catch (e) {
       showToast({ message: errorMessage(e), tone: "error" });

@@ -1,7 +1,7 @@
 import { useConvexAuth, useQuery } from "convex/react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { api } from "@/convex/_generated/api";
-import type { Doc } from "@/convex/_generated/dataModel";
+import { shopNames, type Order } from "@/convex/lib/orders";
 import { AppText } from "@/components/app-text";
 import { ShopPhoto } from "@/components/order-status";
 import { useOrderAgain } from "@/lib/order-again";
@@ -19,11 +19,12 @@ function since(at: number, now: number) {
   return days <= 10 ? `من ${days} أيام` : `من ${days} يوم`;
 }
 
-function latestPerShop(orders: Doc<"orders">[]) {
+function latestPerShops(orders: Order[]) {
   const seen = new Set<string>();
   return orders.filter((o) => {
-    if (o.status !== "delivered" || seen.has(o.shopId)) return false;
-    seen.add(o.shopId);
+    const shops = o.shops.map((s) => s.shopId).sort().join();
+    if (o.status !== "delivered" || seen.has(shops)) return false;
+    seen.add(shops);
     return true;
   });
 }
@@ -33,7 +34,7 @@ export function OrderAgainStrip() {
   const orders = useQuery(api.orders.mine, isAuthenticated ? {} : "skip");
   const { orderAgain, pendingId } = useOrderAgain();
   const now = useNow();
-  const recent = latestPerShop(orders ?? []).slice(0, MAX_CARDS);
+  const recent = latestPerShops(orders ?? []).slice(0, MAX_CARDS);
   if (recent.length === 0) return null;
 
   return (
@@ -44,15 +45,15 @@ export function OrderAgainStrip() {
           <Pressable
             key={order._id}
             accessibilityRole="button"
-            accessibilityLabel={`اطلب تاني من ${order.shopName}`}
+            accessibilityLabel={`اطلب تاني من ${shopNames(order.shops)}`}
             disabled={pendingId !== null}
             onPress={() => void orderAgain(order._id)}
             style={({ pressed }) => [styles.card, pressed && styles.pressed]}>
             <View style={styles.row}>
-              <ShopPhoto shopId={order.shopId} size={40} />
+              <ShopPhoto shopId={order.shops[0].shopId} size={40} />
               <View style={styles.grow}>
                 <AppText variant="subtitle" numberOfLines={1}>
-                  {order.shopName}
+                  {shopNames(order.shops)}
                 </AppText>
                 <AppText variant="caption" tone="muted">
                   {since(order._creationTime, now)}

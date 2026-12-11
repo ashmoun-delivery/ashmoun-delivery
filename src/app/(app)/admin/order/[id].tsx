@@ -4,7 +4,9 @@ import { useState } from "react";
 import { ActivityIndicator, Linking, Pressable, ScrollView, Share, StyleSheet, useWindowDimensions, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { api } from "@/convex/_generated/api";
-import type { Doc, Id } from "@/convex/_generated/dataModel";
+import type { Id } from "@/convex/_generated/dataModel";
+import { extraShopsCharge } from "@/convex/lib/delivery";
+import { itemsByShop, shopNames, type Order } from "@/convex/lib/orders";
 import { expectedArrival, nextStatuses, statusLabels, type OrderStatus } from "@/convex/lib/orderStatus";
 import { normalizePhone } from "@/convex/lib/phone";
 import { ADMIN_MAX_WIDTH, adminPage } from "@/components/admin-grid";
@@ -16,10 +18,13 @@ import { PriceSummary } from "@/components/price-summary";
 import { Unavailable } from "@/components/unavailable";
 import { confirm } from "@/lib/confirm";
 import { errorMessage } from "@/lib/errors";
+import { cairoFormat } from "@/lib/cairo-time";
 import { arrivalLabel } from "@/lib/eta";
 import { useNow } from "@/lib/use-now";
 import { orderCode } from "@/lib/order-code";
 import { card, colors, formatPrice, radius, space } from "@/theme";
+
+const timeFormat = cairoFormat({ hour: "numeric", minute: "2-digit" });
 
 const actionLabels: Record<OrderStatus, string> = {
   created: "",
@@ -34,10 +39,10 @@ function mapLink(point: { lat: number; lng: number } | undefined) {
   return point ? `https://maps.google.com/?q=${point.lat},${point.lng}` : "";
 }
 
-function addressMessage(order: Doc<"orders">) {
+function addressMessage(order: Order) {
   const { label, street, landmark, location } = order.address;
   return [
-    `طلب ${orderCode(order._id)} من ${order.shopName}`,
+    `طلب ${orderCode(order._id)} من ${shopNames(order.shops)}`,
     `${order.customerName} · ${order.customerPhone}`,
     `📍 ${label}: ${street}`,
     landmark ? `علامة مميزة: ${landmark}` : "",
@@ -53,6 +58,8 @@ export default function AdminOrder() {
   const order = useQuery(api.admin.order, { orderId: id });
   const drivers = useQuery(api.admin.drivers);
   const setStatus = useMutation(api.admin.setStatus);
+  const removeShop = useMutation(api.admin.removeShop);
+  const [removingId, setRemovingId] = useState<Id<"shops"> | null>(null);
   const [driverId, setDriverId] = useState<Id<"drivers"> | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<OrderStatus | null>(null);
@@ -78,7 +85,7 @@ export default function AdminOrder() {
     if (status === "cancelled" || status === "returned") {
       const sure = await confirm({
         title: `${statusLabels[status]}؟`,
-        message: `الطلب ${orderCode(order._id)} من ${order.shopName}.`,
+        message: `الطلب ${orderCode(order._id)} من ${shopNames(order.shops)}.`,
         confirmLabel: actionLabels[status],
       });
       if (!sure) return;
@@ -93,6 +100,27 @@ export default function AdminOrder() {
       setBusy(null);
     }
   }
+
+  async function onRemoveShop(shop: Order["shops"][number]) {
+    if (!order) return;
+    const sure = await confirm({
+      title: `تشيل ${shop.name} من الطلب؟`,
+      message: "أصنافه هتتشال، والإجمالي ورسوم المحلات هيتحسبوا من جديد، والعميل هيوصله إشعار.",
+      confirmLabel: "شيل المحل",
+    });
+    if (!sure) return;
+    setError(null);
+    setRemovingId(shop.shopId);
+    try {
+      await removeShop({ orderId: order._id, shopId: shop.shopId });
+    } catch (e) {
+      setError(errorMessage(e));
+    } finally {
+      setRemovingId(null);
+    }
+  }
+
+  const canRemoveShop = (order.status === "created" || order.status === "confirmed") && order.shops.length > 1;
 
   const driverPicker = next.includes("with_driver") ? (
     <View style={styles.card}>
@@ -122,7 +150,7 @@ export default function AdminOrder() {
 
   const openUrl = (url: string, failure: string) => Linking.openURL(url).catch(() => setError(failure));
 
-  async function sendAddress(current: Doc<"orders">) {
+  async function sendAddress(current: Order) {
     const message = addressMessage(current);
     const driverPhone = current.driver ? normalizePhone(current.driver.phone) : null;
     if (driverPhone) {
@@ -145,7 +173,9 @@ export default function AdminOrder() {
             {wide ? null : driverPicker}
             <View style={styles.card}>
               <View style={styles.row}>
-                <AppText variant="title">{order.shopName}</AppText>
+                <AppText variant="title" style={styles.flex}>
+                  {shopNames(order.shops)}
+                </AppText>
                 <StatusPill status={order.status} />
               </View>
               {arrival === null ? null : (
@@ -202,25 +232,54 @@ export default function AdminOrder() {
               </View>
             ) : null}
 
-            <View style={styles.card}>
-              {order.items.map((item, index) => (
-                <View key={`${item.productId}-${index}`} style={styles.row}>
-                  <View style={styles.flex}>
-                    <AppText>
-                      {item.quantity}× {item.name}
-                    </AppText>
-                    {item.optionsLabel ? (
-                      <AppText variant="caption" tone="muted">
-                        {item.optionsLabel}
-                      </AppText>
-                    ) : null}
-                    <DishNote note={item.note} />
-                  </View>
-                  <AppText>{formatPrice(item.unitPrice * item.quantity)}</AppText>
+            {itemsByShop(order).map(({ shop, items }) => (
+              <View key={shop.shopId} style={styles.card}>
+                <View style={styles.row}>
+                  <AppText variant="subtitle" style={styles.flex}>
+                    {shop.name}
+                  </AppText>
+                  {canRemoveShop ? (
+                    <Button
+                      kind="danger"
+                      size="compact"
+                      label="شيل المحل ده"
+                      loading={removingId === shop.shopId}
+                      disabled={removingId !== null || busy !== null}
+                      onPress={() => void onRemoveShop(shop)}
+                    />
+                  ) : null}
                 </View>
-              ))}
-            </View>
-            <PriceSummary subtotal={order.subtotal} deliveryFee={order.deliveryFee} />
+                {items.map((item, index) => (
+                  <View key={`${item.productId}-${index}`} style={styles.row}>
+                    <View style={styles.flex}>
+                      <AppText>
+                        {item.quantity}× {item.name}
+                      </AppText>
+                      {item.optionsLabel ? (
+                        <AppText variant="caption" tone="muted">
+                          {item.optionsLabel}
+                        </AppText>
+                      ) : null}
+                      <DishNote note={item.note} />
+                    </View>
+                    <AppText>{formatPrice(item.unitPrice * item.quantity)}</AppText>
+                  </View>
+                ))}
+              </View>
+            ))}
+            {order.removedShops.map((shop) => (
+              <AppText key={shop.shopId} variant="caption" tone="muted">
+                <AppText variant="caption" tone="muted" style={styles.struck}>
+                  {shop.name}
+                </AppText>
+                {` · اتشال ${timeFormat(shop.at)}`}
+              </AppText>
+            ))}
+            <PriceSummary
+              subtotal={order.subtotal}
+              deliveryFee={order.deliveryFee}
+              extraShops={{ count: order.shops.length - 1, fee: extraShopsCharge(order.extraShopFee, order.shops.length) }}
+            />
           </View>
           <View style={wide ? styles.column : styles.stack}>
             {wide ? driverPicker : null}
@@ -283,6 +342,7 @@ const styles = StyleSheet.create({
   note: { gap: space.xs, padding: space.lg, borderRadius: radius.md, backgroundColor: colors.warningSoft },
   row: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: space.sm },
   flex: { flex: 1 },
+  struck: { textDecorationLine: "line-through" },
   link: { minHeight: 44, justifyContent: "center" },
   option: {
     flexDirection: "row",

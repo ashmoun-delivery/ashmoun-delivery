@@ -2,10 +2,11 @@ import { router } from "expo-router";
 import { Pressable, StyleSheet, View } from "react-native";
 import Animated, { FadeInDown, LayoutAnimationConfig } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { cartCount, cartSubtotal, useCart, useCartQuote } from "@/lib/cart";
+import { cartCount, cartShops, cartSubtotal, useCart, useCartQuote } from "@/lib/cart";
 import { useToastClearance } from "@/lib/toast";
 import { colors, formatPrice, radius, space } from "@/theme";
 import { AppText } from "./app-text";
+import { shopCount } from "./price-summary";
 
 // Lists that show the bar reserve this much bottom space so their last row stays reachable.
 export const CART_BAR_SPACE = 96;
@@ -13,13 +14,13 @@ export const CART_BAR_SPACE = 96;
 export function CartBar({ overSafeArea = false }: { overSafeArea?: boolean }) {
   const insets = useSafeAreaInsets();
   const lines = useCart((s) => s.lines);
-  const shop = useCart((s) => s.shop);
   const quote = useCartQuote();
-  useToastClearance(shop !== null && lines.length > 0 ? CART_BAR_SPACE : 0);
+  const shops = cartShops(lines);
+  useToastClearance(lines.length > 0 ? CART_BAR_SPACE : 0);
 
   return (
     <LayoutAnimationConfig skipEntering>
-      {shop && lines.length > 0 ? (
+      {lines.length > 0 ? (
         <Animated.View
           entering={FadeInDown.duration(200)}
           style={[styles.place, overSafeArea && { bottom: space.lg + insets.bottom }]}>
@@ -37,7 +38,9 @@ export function CartBar({ overSafeArea = false }: { overSafeArea?: boolean }) {
                 عرض السلة
               </AppText>
               <AppText variant="caption" tone="onPrimary" numberOfLines={1}>
-                {shop.name}
+                {shops.length === 1
+                  ? shops[0].shop.name
+                  : `من ${shopCount(shops.length)}${quote?.kind === "ok" ? ` · +${formatPrice(quote.extraShopsFee)} رسوم زيادة` : ""}`}
               </AppText>
             </View>
             <AppText variant="subtitle" tone="onPrimary">

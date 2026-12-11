@@ -30,8 +30,8 @@ export function isActive(status: OrderStatus): status is ActiveStatus {
 }
 
 export const statusLook = {
-  created: { icon: "receipt", title: "مستنيين المحل يأكد طلبك", short: "مستني تأكيد المحل", color: colors.warningInk },
-  confirmed: { icon: "restaurant", title: "المحل بيجهز طلبك", short: "بيتجهز", color: colors.primaryInk },
+  created: { icon: "receipt", title: "مستنيين تأكيد طلبك", short: "مستني التأكيد", color: colors.warningInk },
+  confirmed: { icon: "restaurant", title: "طلبك بيتجهز", short: "بيتجهز", color: colors.primaryInk },
   with_driver: { icon: "bicycle", title: "المندوب في الطريق ليك", short: "في الطريق", color: colors.primaryInk },
   delivered: { icon: "checkmark-circle", title: "وصل، بالهنا والشفا", short: "وصل", color: colors.successInk },
   returned: { icon: "arrow-undo", title: "الطلب رجع للمحل", short: "رجع", color: colors.mutedInk },

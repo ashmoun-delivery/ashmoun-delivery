@@ -3,6 +3,7 @@ import { useConvexAuth, useQuery } from "convex/react";
 import { router } from "expo-router";
 import { Pressable, StyleSheet, View } from "react-native";
 import { api } from "@/convex/_generated/api";
+import { shopNames } from "@/convex/lib/orders";
 import { AppText } from "@/components/app-text";
 import { expectedArrival } from "@/convex/lib/orderStatus";
 import { isActive, orderProgress, ProgressBar, statusLook } from "@/components/order-status";
@@ -32,7 +33,7 @@ export function LiveOrderBanner() {
             طلبك {look.short}
           </AppText>
           <AppText variant="caption" tone="onPrimary" numberOfLines={1} style={styles.sub}>
-            {arrival === null ? order.shopName : `${arrivalLabel(arrival, now)} · ${order.shopName}`}
+            {arrival === null ? shopNames(order.shops) : `${arrivalLabel(arrival, now)} · ${shopNames(order.shops)}`}
           </AppText>
         </View>
         <View style={styles.track}>

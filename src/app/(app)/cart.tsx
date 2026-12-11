@@ -13,7 +13,7 @@ import { DishCard } from "@/components/dish-card";
 import { DishNote } from "@/components/dish-note";
 import { PhotoBox } from "@/components/photo-box";
 import { PriceSummary } from "@/components/price-summary";
-import { cartProblem, useCart, useCartQuote } from "@/lib/cart";
+import { cartProblem, cartShops, shopUnavailable, useCart, useCartQuote, type CartShop } from "@/lib/cart";
 import { useToastClearance } from "@/lib/toast";
 import { useNow } from "@/lib/use-now";
 import { colors, fonts, formatPrice, space } from "@/theme";
@@ -21,16 +21,15 @@ import { colors, fonts, formatPrice, space } from "@/theme";
 const UPSELL_COUNT = 6;
 
 export default function Cart() {
-  const { shop, lines, setQuantity } = useCart();
+  const lines = useCart((s) => s.lines);
   const quote = useCartQuote();
-  const menu = useQuery(api.catalog.shop, shop ? { shopId: shop.id } : "skip");
   const now = useNow();
   const [footerHeight, setFooterHeight] = useState(0);
   const [inCartOnOpen] = useState(() => new Set(lines.map((l) => l.productId)));
-  const empty = !shop || lines.length === 0;
-  useToastClearance(empty ? 0 : footerHeight);
+  const lastShop = lines.at(-1)?.shop;
+  useToastClearance(lastShop ? footerHeight : 0);
 
-  if (empty) {
+  if (!lastShop) {
     return (
       <View style={styles.empty}>
         <Stack.Screen options={{ title: "السلة" }} />
@@ -46,90 +45,117 @@ export default function Cart() {
 
   const priced = quote?.kind === "ok" ? quote : undefined;
   const problem = cartProblem(quote, now);
-  const products = menu?.sections.flatMap((s) => s.products) ?? [];
-  const photos = new Map(products.map((p) => [p._id, p.imageUrl]));
-  const upsell = products
-    .filter((p) => p.available && !inCartOnOpen.has(p._id))
-    .sort((a, b) => Number(a.optionGroups.length > 0) - Number(b.optionGroups.length > 0))
-    .slice(0, UPSELL_COUNT);
-  const openShop = () => router.dismissTo({ pathname: "/shop/[id]", params: { id: shop.id } });
 
   return (
     <SafeAreaView style={styles.screen} edges={["bottom"]}>
       <Stack.Screen options={{ title: "السلة" }} />
       <ScrollView contentContainerStyle={styles.content}>
-        <View style={styles.shopRow}>
-          <AppText variant="subtitle" tone="muted" numberOfLines={1} style={styles.shopName}>
-            {shop.name}
-          </AppText>
-          <Pressable accessibilityRole="link" onPress={openShop} hitSlop={8} style={({ pressed }) => [styles.link, pressed && styles.pressed]}>
-            <AppText variant="caption" tone="primaryInk" style={styles.bold}>
-              + ضيف أصناف
-            </AppText>
-          </Pressable>
-        </View>
-
-        <View>
-          {lines.map((line, index) => (
-            <View key={line.key} style={[styles.line, index > 0 && styles.lineDivider]}>
-              <PhotoBox imageUrl={photos.get(line.productId)} size={64} />
-              <View style={styles.lineBody}>
-                <AppText variant="subtitle" numberOfLines={2}>
-                  {line.name}
-                </AppText>
-                {line.optionsLabel ? (
-                  <AppText variant="caption" tone="muted">
-                    {line.optionsLabel}
-                  </AppText>
-                ) : null}
-                <DishNote note={line.note} />
-                <AppText variant="caption" tone="primaryInk" style={styles.bold}>
-                  {formatPrice((priced?.unitPrices[index] ?? line.unitPrice) * line.quantity)}
-                </AppText>
-              </View>
-              <Counter
-                value={line.quantity}
-                max={MAX_QUANTITY}
-                removable
-                onChange={(next) => setQuantity(line.key, next)}
-              />
-            </View>
-          ))}
-        </View>
-
-        {menu && upsell.length > 0 ? (
-          <View style={styles.upsell}>
-            <AppText variant="title">ضيف مع طلبك</AppText>
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              style={styles.bleed}
-              contentContainerStyle={styles.upsellRow}>
-              {upsell.map((product) => (
-                <DishCard
-                  key={product._id}
-                  product={product}
-                  shop={menu.shop}
-                  now={now}
-                  subtitle=""
-                  style={styles.upsellCard}
-                />
-              ))}
-            </ScrollView>
-          </View>
-        ) : null}
-
-        <PriceSummary subtotal={priced?.subtotal} deliveryFee={priced?.deliveryFee} />
+        {cartShops(lines).map((group) => (
+          <ShopLines key={group.shop.id} {...group} priced={priced} now={now} />
+        ))}
+        <Upsell shop={lastShop} now={now} inCartOnOpen={inCartOnOpen} />
+        <PriceSummary
+          subtotal={priced?.subtotal}
+          deliveryFee={priced?.deliveryFee}
+          extraShops={priced ? { count: priced.shops.length - 1, fee: priced.extraShopsFee } : undefined}
+        />
       </ScrollView>
       <View style={styles.footer} onLayout={(e) => setFooterHeight(e.nativeEvent.layout.height)}>
         {problem ? <AppText tone="danger">{problem}</AppText> : null}
         <Button
-          label={priced ? `إتمام الطلب · ${formatPrice(priced.subtotal + priced.deliveryFee)}` : "إتمام الطلب"}
+          label={priced ? `إتمام الطلب · ${formatPrice(priced.total)}` : "إتمام الطلب"}
           disabled={!priced || problem !== null}
           onPress={() => router.push("/checkout")}
         />
       </View>
     </SafeAreaView>
+  );
+}
+
+type ShopGroup = ReturnType<typeof cartShops>[number];
+
+type Priced = Extract<ReturnType<typeof useCartQuote>, { kind: "ok" }>;
+
+function ShopLines({ shop, lines, priced, now }: ShopGroup & { priced: Priced | undefined; now: number }) {
+  const setQuantity = useCart((s) => s.setQuantity);
+  const openShop = () => router.dismissTo({ pathname: "/shop/[id]", params: { id: shop.id } });
+  const quoted = priced?.shops.find((s) => s.id === shop.id);
+  const unavailable = quoted ? shopUnavailable(quoted, now) : null;
+
+  return (
+    <View style={styles.group}>
+      <View style={styles.shopRow}>
+        <View style={styles.shopName}>
+          <AppText variant="subtitle" numberOfLines={1}>
+            {shop.name}
+          </AppText>
+          {unavailable ? (
+            <AppText variant="caption" tone="danger">
+              {unavailable}
+            </AppText>
+          ) : null}
+        </View>
+        {unavailable ? (
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => lines.forEach(({ line }) => setQuantity(line.key, 0))}
+            hitSlop={8}
+            style={({ pressed }) => [styles.link, pressed && styles.pressed]}>
+            <AppText variant="caption" tone="danger" style={styles.bold}>
+              شيل المحل
+            </AppText>
+          </Pressable>
+        ) : (
+          <Pressable accessibilityRole="link" onPress={openShop} hitSlop={8} style={({ pressed }) => [styles.link, pressed && styles.pressed]}>
+            <AppText variant="caption" tone="primaryInk" style={styles.bold}>
+              + ضيف أصناف
+            </AppText>
+          </Pressable>
+        )}
+      </View>
+      {lines.map(({ line, quoteIndex }, index) => (
+        <View key={line.key} style={[styles.line, index > 0 && styles.lineDivider]}>
+          <PhotoBox imageUrl={priced?.imageUrls[quoteIndex] ?? undefined} size={64} />
+          <View style={styles.lineBody}>
+            <AppText variant="subtitle" numberOfLines={2}>
+              {line.name}
+            </AppText>
+            {line.optionsLabel ? (
+              <AppText variant="caption" tone="muted">
+                {line.optionsLabel}
+              </AppText>
+            ) : null}
+            <DishNote note={line.note} />
+            <AppText variant="caption" tone="primaryInk" style={styles.bold}>
+              {formatPrice((priced?.unitPrices[quoteIndex] ?? line.unitPrice) * line.quantity)}
+            </AppText>
+          </View>
+          <Counter value={line.quantity} max={MAX_QUANTITY} removable onChange={(next) => setQuantity(line.key, next)} />
+        </View>
+      ))}
+    </View>
+  );
+}
+
+function Upsell({ shop, now, inCartOnOpen }: { shop: CartShop; now: number; inCartOnOpen: Set<string> }) {
+  const menu = useQuery(api.catalog.shop, { shopId: shop.id });
+  const upsell = (menu?.sections.flatMap((s) => s.products) ?? [])
+    .filter((p) => p.available && !inCartOnOpen.has(p._id))
+    .sort((a, b) => Number(a.optionGroups.length > 0) - Number(b.optionGroups.length > 0))
+    .slice(0, UPSELL_COUNT);
+  if (!menu || upsell.length === 0) return null;
+
+  return (
+    <View style={styles.upsell}>
+      <AppText variant="title" numberOfLines={1}>
+        ضيف من {shop.name}
+      </AppText>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.bleed} contentContainerStyle={styles.upsellRow}>
+        {upsell.map((product) => (
+          <DishCard key={product._id} product={product} shop={menu.shop} now={now} subtitle="" style={styles.upsellCard} />
+        ))}
+      </ScrollView>
+    </View>
   );
 }
 
@@ -147,6 +173,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.primarySoft,
   },
   emptyButton: { alignSelf: "stretch", marginTop: space.md },
+  group: { paddingBottom: space.sm, borderBottomWidth: 1, borderBottomColor: colors.border },
   shopRow: { flexDirection: "row", alignItems: "center", gap: space.sm },
   shopName: { flex: 1 },
   link: { minHeight: 44, justifyContent: "center" },

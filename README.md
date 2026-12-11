@@ -2,16 +2,16 @@
 
 Order-delivery app for the city of Birket El Sab (Menoufia). Customers order from local shops and pay cash on delivery. Admins run orders, drivers, delivery settings and menus from the same app.
 
-The customer flow: anyone can browse shops and fill a cart; sign-in (phone, then a 6-digit code, then a name the first time) is asked at checkout, the address only when ordering, and placing an order opens its tracking page. Customers can add a note to each dish, rate a delivered order and order it again.
+The customer flow: anyone can browse shops and fill a cart; sign-in (phone, then a 6-digit code, then a name the first time) is asked at checkout, the address only when ordering, and placing an order opens its tracking page. Customers can add a note to each dish, rate each shop in a delivered order and order it again.
 
 Expo SDK 58 (Expo Router, TypeScript), Convex (database, functions, auth), and EAS (builds and updates). The app is Arabic-only and right-to-left.
 
 ## MVP rules
 - **Payment:** cash on delivery only.
 - **Delivery area:** one area, one fee (10 EGP in the seed), with no per-address check: staff cancel the rare order from outside it. The area line is `DELIVERY_AREA` in `src/constants.ts`.
-- **Delivery settings:** the fee, the minutes a driver needs (15 in the seed) and a switch that pauses all ordering. Admins edit them under Delivery settings. Tracking shows the expected arrival: the shop's preparation minutes plus the delivery minutes, counted from when the shop confirms.
+- **Delivery settings:** the fee, a fee for each extra shop in an order, the minutes a driver needs (15 in the seed) and a switch that pauses all ordering. Admins edit them under Delivery settings. Tracking shows the expected arrival: the slowest shop's preparation minutes plus the delivery minutes, counted from when the order is confirmed.
 - **WhatsApp support:** set `SUPPORT_WHATSAPP` in `src/constants.ts`; while it is empty, the WhatsApp rows stay hidden.
-- **One shop per order:** the cart holds items from a single shop, and the server rejects orders that mix shops.
+- **Several shops per order:** the cart can hold items from any number of shops, and one driver collects them all. The delivery fee is the base fee plus the extra-shop fee for every shop after the first. Until the order leaves with the driver, an admin can remove a shop that can't prepare its part: its items come off, the totals are recalculated and the customer gets a push.
 - **Order statuses:** تم الإنشاء → مؤكد → مع المندوب → تم التسليم / مرتجع. An order can also be cancelled (ملغي) before it reaches the driver. Customers can cancel only while the order is still تم الإنشاء.
 - **Shop hours:** shops open and close automatically from their weekly hours in Cairo time. Admins can also pause a shop.
 

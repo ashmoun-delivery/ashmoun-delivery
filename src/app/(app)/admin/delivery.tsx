@@ -17,17 +17,19 @@ export default function DeliverySettings() {
   return (
     <ScrollView contentContainerStyle={[styles.content, adminPage]}>
       <AppText tone="muted">
-        {DELIVERY_AREA}. الرسوم والوقت بيتحسبوا على الطلبات الجديدة بس. الوقت المتوقع للعميل = وقت تحضير المحل + وقت
-        التوصيل، من لحظة تأكيد الطلب.
+        {DELIVERY_AREA}. الرسوم والوقت بيتحسبوا على الطلبات الجديدة بس. الطلب من أكتر من محل بيدفع رسوم التوصيل + رسوم كل محل
+        زيادة. الوقت المتوقع للعميل = وقت تحضير أبطأ محل + وقت التوصيل، من لحظة تأكيد الطلب.
       </AppText>
       <Settings {...delivery} />
     </ScrollView>
   );
 }
 
-type Change = { fee: number } | { minutes: number } | { paused: boolean };
+type Change = { fee: number } | { extraShopFee: number } | { minutes: number } | { paused: boolean };
 
-function Settings({ fee, minutes, paused }: { fee: number; minutes: number; paused: boolean }) {
+type SettingsProps = { fee: number; extraShopFee: number; minutes: number; paused: boolean };
+
+function Settings({ fee, extraShopFee, minutes, paused }: SettingsProps) {
   const update = useMutation(api.delivery.update);
   const [error, setError] = useState<string | null>(null);
 
@@ -48,6 +50,13 @@ function Settings({ fee, minutes, paused }: { fee: number; minutes: number; paus
         onValueChange={(on) => void save({ paused: !on })}
       />
       <NumberSetting key={`fee-${fee}`} label="رسوم التوصيل" unit="ج.م" value={fee} onSave={(next) => save({ fee: next })} />
+      <NumberSetting
+        key={`extra-${extraShopFee}`}
+        label="رسوم كل محل زيادة"
+        unit="ج.م"
+        value={extraShopFee}
+        onSave={(next) => save({ extraShopFee: next })}
+      />
       <NumberSetting
         key={`minutes-${minutes}`}
         label="وقت التوصيل"

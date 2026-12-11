@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
 import { api } from "@/convex/_generated/api";
 import type { Doc } from "@/convex/_generated/dataModel";
+import { shopNames } from "@/convex/lib/orders";
 import { AddressForm } from "@/components/address-form";
 import { AppText } from "@/components/app-text";
 import { Button } from "@/components/button";
@@ -14,23 +15,23 @@ import { FormScreen } from "@/components/form-screen";
 import { PriceSummary } from "@/components/price-summary";
 import { TextField } from "@/components/text-field";
 import { addressIcon } from "@/lib/address";
-import { cartProblem, useCart, useCartQuote } from "@/lib/cart";
+import { cartProblem, cartShops, useCart, useCartQuote } from "@/lib/cart";
 import { errorMessage } from "@/lib/errors";
 import { haptics } from "@/lib/haptics";
 import { showToast } from "@/lib/toast";
 import { useNow } from "@/lib/use-now";
-import { card, colors, formatPrice, itemCount, space } from "@/theme";
+import { card, colors, formatPrice, space } from "@/theme";
 
 const QUICK_NOTES = ["اتصل قبل ما توصل", "سيبه عند الباب", "معايا فكة"];
 const MAX_NOTE = 300;
 
 export default function Checkout() {
   const { isLoading, isAuthenticated } = useConvexAuth();
-  const { shop, lines } = useCart();
+  const lines = useCart((s) => s.lines);
   const me = useQuery(api.users.me, isAuthenticated ? {} : "skip");
   const addresses = useQuery(api.addresses.mine, isAuthenticated ? {} : "skip");
   const [placed, setPlaced] = useState(false);
-  const hasCart = Boolean(shop) && lines.length > 0;
+  const hasCart = lines.length > 0;
   const needsSignIn = hasCart && !isLoading && (!isAuthenticated || (me !== undefined && !me?.name));
   const signInOpened = useRef(false);
 
@@ -63,7 +64,7 @@ const openSignIn = () => router.push({ pathname: "/sign-in", params: { from: "ch
 
 function SignInStep() {
   const { isAuthenticated } = useConvexAuth();
-  const { shop, lines } = useCart();
+  const lines = useCart((s) => s.lines);
   const quote = useCartQuote();
   const priced = quote?.kind === "ok" ? quote : undefined;
 
@@ -73,7 +74,7 @@ function SignInStep() {
       <View style={styles.card}>
         <View style={styles.label}>
           <Ionicons name="storefront" size={20} color={colors.primary} />
-          <AppText variant="subtitle">{shop?.name}</AppText>
+          <AppText variant="subtitle">{shopNames(cartShops(lines).map((g) => g.shop))}</AppText>
         </View>
         {lines.map((line, index) => (
           <View key={line.key} style={styles.line}>
@@ -85,7 +86,11 @@ function SignInStep() {
           </View>
         ))}
       </View>
-      <PriceSummary subtotal={priced?.subtotal} deliveryFee={priced?.deliveryFee} />
+      <PriceSummary
+        subtotal={priced?.subtotal}
+        deliveryFee={priced?.deliveryFee}
+        extraShops={priced ? { count: priced.shops.length - 1, fee: priced.extraShopsFee } : undefined}
+      />
       <Pressable
         accessibilityRole="button"
         onPress={openSignIn}
@@ -113,7 +118,7 @@ function SignInStep() {
 }
 
 function Review({ address, onPlaced }: { address: Doc<"addresses">; onPlaced: () => void }) {
-  const { shop, lines, clear } = useCart();
+  const { lines, clear } = useCart();
   const place = useMutation(api.orders.place);
   const quote = useCartQuote();
   const priced = quote?.kind === "ok" ? quote : undefined;
@@ -122,7 +127,7 @@ function Review({ address, onPlaced }: { address: Doc<"addresses">; onPlaced: ()
   const [otherNote, setOtherNote] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [placing, setPlacing] = useState(false);
-  const total = priced ? priced.subtotal + priced.deliveryFee : undefined;
+  const total = priced?.total;
   const notedLines = lines.filter((l) => l.note);
 
   function toggleNote(note: string) {
@@ -130,12 +135,11 @@ function Review({ address, onPlaced }: { address: Doc<"addresses">; onPlaced: ()
   }
 
   async function submit() {
-    if (!shop || total === undefined || placing) return;
+    if (total === undefined || placing) return;
     setError(null);
     setPlacing(true);
     try {
       const orderId = await place({
-        shopId: shop.id,
         addressId: address._id,
         note: [...QUICK_NOTES.filter((n) => quickNotes.includes(n)), otherNote.trim()].filter(Boolean).join("، "),
         items: lines.map((l) => ({ productId: l.productId, quantity: l.quantity, selections: l.selections, note: l.note })),
@@ -146,7 +150,7 @@ function Review({ address, onPlaced }: { address: Doc<"addresses">; onPlaced: ()
       clear();
       router.dismissAll();
       router.push({ pathname: "/order/[id]", params: { id: orderId } });
-      showToast({ message: "طلبك وصل للمحل", icon: "checkmark-circle" });
+      showToast({ message: (priced?.shops.length ?? 0) > 1 ? "طلبك وصل للمحلات" : "طلبك وصل للمحل", icon: "checkmark-circle" });
     } catch (e) {
       setError(errorMessage(e));
       setPlacing(false);
@@ -199,7 +203,7 @@ function Review({ address, onPlaced }: { address: Doc<"addresses">; onPlaced: ()
           <AppText variant="caption" tone="muted">
             الوقت المتوقع
           </AppText>
-          <AppText variant="subtitle">{priced ? `حوالي ${priced.etaMinutes} دقيقة من تأكيد المحل` : "..."}</AppText>
+          <AppText variant="subtitle">{priced ? `حوالي ${priced.etaMinutes} دقيقة من تأكيد الطلب` : "..."}</AppText>
         </View>
       </View>
 
@@ -214,7 +218,7 @@ function Review({ address, onPlaced }: { address: Doc<"addresses">; onPlaced: ()
       </View>
 
       <View style={styles.card}>
-        <AppText variant="subtitle">ملاحظات للمحل أو المندوب</AppText>
+        <AppText variant="subtitle">ملاحظات للطلب أو المندوب</AppText>
         <View style={styles.chips}>
           {QUICK_NOTES.map((note) => (
             <Chip key={note} label={note} selected={quickNotes.includes(note)} onPress={() => toggleNote(note)} />
@@ -243,7 +247,11 @@ function Review({ address, onPlaced }: { address: Doc<"addresses">; onPlaced: ()
         </View>
       ) : null}
 
-      <PriceSummary subtotal={priced?.subtotal} deliveryFee={priced?.deliveryFee} />
+      <PriceSummary
+        subtotal={priced?.subtotal}
+        deliveryFee={priced?.deliveryFee}
+        extraShops={priced ? { count: priced.shops.length - 1, fee: priced.extraShopsFee } : undefined}
+      />
     </FormScreen>
   );
 }
