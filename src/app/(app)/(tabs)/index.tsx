@@ -4,7 +4,7 @@ import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { api } from "@/convex/_generated/api";
 import { AppText } from "@/components/app-text";
 import { CART_BAR_SPACE, CartBar } from "@/components/cart-bar";
-import { BannerCarousel } from "@/components/home/banner-carousel";
+import { BANNER_MAX_WIDTH, BANNER_PEEK, BannerCarousel } from "@/components/home/banner-carousel";
 import { DeliveryPausedBanner } from "@/components/home/delivery-paused-banner";
 import { HomeHeader, HomeStatusBar } from "@/components/home/home-header";
 import { LiveOrderBanner } from "@/components/home/live-order-banner";
@@ -70,7 +70,7 @@ export default function Home() {
 function HomeSkeleton() {
   return (
     <View style={[styles.list, styles.skeleton]} accessibilityLabel="بيحمل" aria-busy>
-      <Skeleton height={170} radius={radius.lg} />
+      <Skeleton width="auto" radius={radius.lg} style={styles.bannerSkeleton} />
       <View style={[styles.circles, styles.bleed]}>
         {[0, 1, 2, 3, 4].map((i) => (
           <View key={i} style={styles.category}>
@@ -81,15 +81,18 @@ function HomeSkeleton() {
       </View>
       {(["dish", "shop", "dish"] as const).map((kind, i) => (
         <View key={i} style={styles.railSkeleton}>
-          <Skeleton width={140} height={24} />
+          <View style={styles.railHeaderSkeleton}>
+            <Skeleton width={140} height={24} />
+            <Skeleton width={40} height={14} />
+          </View>
           <View style={[styles.circles, styles.bleed]}>
             {[0, 1, 2].map((j) =>
               kind === "dish" ? (
                 <View key={j} style={styles.dishSkeleton}>
                   <Skeleton height={112} radius={radius.md} />
-                  <Skeleton width="80%" height={14} />
-                  <Skeleton width="50%" height={12} />
-                  <Skeleton width={56} height={16} />
+                  <Skeleton width="80%" height={20} />
+                  <Skeleton width="50%" height={16} />
+                  <Skeleton width={56} height={20} />
                 </View>
               ) : (
                 <Skeleton key={j} width={260} height={210} radius={radius.lg} />
@@ -112,6 +115,8 @@ const styles = StyleSheet.create({
   category: { width: 72, alignItems: "center", gap: space.xs },
   circle: { borderRadius: 32 },
   skeleton: { flex: 1, overflow: "hidden" },
+  bannerSkeleton: { aspectRatio: 2, maxWidth: BANNER_MAX_WIDTH, marginEnd: BANNER_PEEK },
   railSkeleton: { gap: space.sm },
+  railHeaderSkeleton: { minHeight: 44, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   dishSkeleton: { width: 150, gap: space.xs },
 });
