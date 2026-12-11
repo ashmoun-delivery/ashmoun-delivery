@@ -49,6 +49,7 @@ export function PinPicker({ initial, onClose, onConfirm }: PickerProps) {
   const [autoLocate, setAutoLocate] = useState(initial === undefined);
   const [moving, setMoving] = useState(false);
   const [locating, setLocating] = useState(false);
+  const [lost, setLost] = useState(false);
   const granted = permission?.granted === true;
 
   function moveTo(point: Point) {
@@ -64,6 +65,7 @@ export function PinPicker({ initial, onClose, onConfirm }: PickerProps) {
       if (!live) return;
       setAutoLocate(false);
       if (point) moveTo(point);
+      else setLost(true);
     });
     return () => {
       live = false;
@@ -84,6 +86,7 @@ export function PinPicker({ initial, onClose, onConfirm }: PickerProps) {
         point = await phonePosition();
       }
       if (point) moveTo(point);
+      else setLost(true);
     } finally {
       setLocating(false);
     }
@@ -108,7 +111,7 @@ export function PinPicker({ initial, onClose, onConfirm }: PickerProps) {
           <View pointerEvents="none" style={styles.center}>
             <View style={styles.hint}>
               <AppText variant="caption" tone="onPrimary">
-                حرّك الخريطة لحد باب البيت
+                {lost && source === "town" ? "مقدرناش نحدد مكانك، حرّك الخريطة بإيدك" : "حرّك الخريطة لحد باب البيت"}
               </AppText>
             </View>
             <Ionicons name="location" size={48} color={colors.primary} />
@@ -204,7 +207,6 @@ function PinMap({ camera, showUserLocation, onMove, onIdle }: MapProps) {
 /** A still map of the chosen spot; pressing it reopens the picker. */
 export function PinPreview({ point, onPress }: { point: Point; onPress: () => void }) {
   const cameraPosition = { coordinates: toCoordinates(point), zoom: ZOOM };
-  const markers = [{ id: "pin", coordinates: toCoordinates(point) }];
   return (
     <Pressable
       accessibilityRole="button"
@@ -216,14 +218,12 @@ export function PinPreview({ point, onPress }: { point: Point; onPress: () => vo
           <AppleMaps.View
             style={StyleSheet.absoluteFill}
             cameraPosition={cameraPosition}
-            markers={[{ ...markers[0], tintColor: colors.primary }]}
             uiSettings={{ compassEnabled: false }}
           />
         ) : (
           <GoogleMaps.View
             style={StyleSheet.absoluteFill}
             cameraPosition={cameraPosition}
-            markers={markers}
             uiSettings={{
               compassEnabled: false,
               mapToolbarEnabled: false,
@@ -235,6 +235,9 @@ export function PinPreview({ point, onPress }: { point: Point; onPress: () => vo
             }}
           />
         )}
+        <View style={styles.center}>
+          <Ionicons name="location" size={32} color={colors.primary} />
+        </View>
       </View>
       <View style={styles.edit}>
         <Ionicons name="pencil" size={14} color={colors.primaryInk} />
@@ -276,7 +279,7 @@ const styles = StyleSheet.create({
   edit: {
     position: "absolute",
     end: space.sm,
-    bottom: space.sm,
+    top: space.sm,
     flexDirection: "row",
     alignItems: "center",
     gap: space.xs,
