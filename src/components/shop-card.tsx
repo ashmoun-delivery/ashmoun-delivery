@@ -3,7 +3,7 @@ import { router } from "expo-router";
 import { Pressable, StyleSheet, View } from "react-native";
 import type { Doc } from "@/convex/_generated/dataModel";
 import { useEtaMinutes } from "@/lib/eta";
-import { card, colors, formatPrice, radius, space } from "@/theme";
+import { card, colors, radius, space } from "@/theme";
 import { AppText } from "./app-text";
 import { PhotoBox } from "./photo-box";
 import { ShopStatusPill, shopState } from "./shop-status";
@@ -11,7 +11,6 @@ import { ShopStatusPill, shopState } from "./shop-status";
 export function ShopCard({ shop, now }: { shop: Doc<"shops">; now: number }) {
   const open = shopState(shop, now) === "open";
   const etaMinutes = useEtaMinutes(shop.prepMinutes);
-  const facts = [shop.description, shop.minOrder > 0 ? `أقل طلب ${formatPrice(shop.minOrder)}` : null].filter(Boolean);
   return (
     <Pressable
       accessibilityRole="link"
@@ -49,9 +48,11 @@ export function ShopCard({ shop, now }: { shop: Doc<"shops">; now: number }) {
             <ShopStatusPill shop={shop} now={now} />
           )}
         </View>
-        <AppText variant="caption" tone="muted" numberOfLines={1}>
-          {facts.join(" · ")}
-        </AppText>
+        {shop.description ? (
+          <AppText variant="caption" tone="muted" numberOfLines={1}>
+            {shop.description}
+          </AppText>
+        ) : null}
       </View>
     </Pressable>
   );
