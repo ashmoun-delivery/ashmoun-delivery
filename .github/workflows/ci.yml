@@ -26,11 +26,23 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm lint
       - run: pnpm test
+
+  bundle:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - uses: actions/cache@v6
+        with:
+          path: /tmp/metro-*
+          key: metro-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ github.sha }}
+          restore-keys: metro-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-
       - name: Bundle Android
         run: pnpm exec expo export --platform android --output-dir dist
 
   deploy:
-    needs: checks
+    needs: [checks, bundle]
     if: github.event_name == 'push'
     runs-on: ubuntu-24.04
     timeout-minutes: 60
@@ -47,9 +59,22 @@ jobs:
       - uses: ./.github/actions/setup
         with:
           expo-token: ${{ secrets.EXPO_TOKEN }}
+      - uses: actions/cache/restore@v6
+        with:
+          path: /tmp/metro-*
+          key: metro-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ github.sha }}
+          restore-keys: metro-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-
       - name: Find a ${{ env.PROFILE }} build with this fingerprint
         id: find
         run: .github/scripts/eas-find-build.sh "$PROFILE"
+      - if: steps.find.outputs.installable == ''
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ steps.find.outputs.fingerprint }}
+          restore-keys: gradle-${{ runner.os }}-
       - name: Build the APK on the runner (native layer changed)
         if: steps.find.outputs.installable == ''
         run: .github/scripts/eas-build-android.sh "$PROFILE" "${{ steps.find.outputs.fingerprint }}"
