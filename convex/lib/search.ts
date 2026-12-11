@@ -63,7 +63,7 @@ export function matchesAllTerms(normalized: string, terms: string[]) {
   return terms.every((term) => starts.some((start) => normalized.startsWith(term, start)));
 }
 
-/** The [start, end) ranges of `text` whose words start with a query term, for highlighting. */
+/** The [start, end) ranges of `text` whose words start with a query term, with the word's ال, for highlighting. */
 export function matchRanges(text: string, query: string) {
   const terms = searchTerms(query);
   const origin: number[] = [];
@@ -76,10 +76,11 @@ export function matchRanges(text: string, query: string) {
   const ranges: { start: number; end: number }[] = [];
   for (const start of wordStarts(normalized)) {
     const length = Math.max(0, ...terms.filter((term) => normalized.startsWith(term, start)).map((term) => term.length));
-    if (length === 0 || origin[start] < (ranges.at(-1)?.end ?? 0)) continue;
+    const from = normalized.startsWith("ال", start - 2) ? start - 2 : start;
+    if (length === 0 || origin[from] < (ranges.at(-1)?.end ?? 0)) continue;
     let end = origin[start + length - 1] + 1;
     while (end < text.length && normalizeChar(text[end]) === "") end++;
-    ranges.push({ start: origin[start], end });
+    ranges.push({ start: origin[from], end });
   }
   return ranges;
 }
