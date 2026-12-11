@@ -64,7 +64,7 @@ export function Sheet({ children, footer }: Props) {
     if (!web) return;
     const dialog = [...document.querySelectorAll<HTMLElement>('[role="dialog"]')].at(-1);
     const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    dialog?.focus();
+    if (!dialog?.contains(document.activeElement)) dialog?.focus();
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") return router.back();
       if (event.key === "Tab" && dialog) keepFocusInside(dialog, event);
