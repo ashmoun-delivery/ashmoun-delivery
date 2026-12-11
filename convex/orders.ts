@@ -59,8 +59,12 @@ async function priceCart(ctx: QueryCtx, lines: Infer<typeof cartItems>) {
   return { items, subtotal, shops: [...shops.values()], imageUrls };
 }
 
+/**
+ * `shopId` and the top-level `hours` and `paused` serve app builds from before carts could mix
+ * shops, which send the cart's one shop and read its state from the top of the answer.
+ */
 export const quote = query({
-  args: { items: cartItems },
+  args: { items: cartItems, shopId: v.optional(v.id("shops")) },
   handler: async (ctx, args) => {
     try {
       const { items, subtotal, shops, imageUrls } = await priceCart(ctx, args.items);
@@ -78,6 +82,7 @@ export const quote = query({
         shops: shops.map((shop) => ({ id: shop._id, name: shop.name, hours: shop.hours, paused: shop.paused })),
         deliveryPaused: delivery.paused,
         etaMinutes: etaMinutes(shops, delivery.minutes),
+        ...(args.shopId === undefined ? {} : { hours: shops[0].hours, paused: shops[0].paused }),
       };
     } catch (error) {
       if (error instanceof ConvexError && typeof error.data === "string") {
@@ -94,6 +99,8 @@ export const place = mutation({
     note: v.string(),
     items: cartItems,
     expectedTotal: v.number(),
+    /** Sent by app builds from before carts could mix shops; each item's product names its shop. */
+    shopId: v.optional(v.id("shops")),
   },
   handler: async (ctx, args) => {
     const user = await requireUser(ctx);

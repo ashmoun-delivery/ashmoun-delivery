@@ -58,6 +58,13 @@ describe("orders.quote", () => {
     });
   });
 
+  test("still answers app builds that send the cart's one shop", async () => {
+    const { asUser, market, milk } = await setup();
+    expect(await asUser.query(api.orders.quote, { shopId: market, items: [line(milk)] })).toMatchObject({
+      kind: "ok", paused: false, hours: expect.any(Array),
+    });
+  });
+
   test("explains a product removed from the menu", async () => {
     const { t, asUser, milk } = await setup();
     await t.run((ctx) => ctx.db.delete(milk));
