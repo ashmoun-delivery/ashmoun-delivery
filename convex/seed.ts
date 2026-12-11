@@ -25,7 +25,6 @@ export type SeedCatalog = {
     image?: string;
     hours: WeeklyHours;
     paused?: boolean;
-    minOrder: number;
     prepMinutes: number;
     rating: number;
     menu: { section: string; products: SeedProduct[] }[];
@@ -54,7 +53,6 @@ const catalog: SeedCatalog = {
       description: "مشويات وطواجن وأكل بيتي",
       image: "abu-ali-restaurant",
       hours: everyDay(h(11), h(24)),
-      minOrder: 100,
       prepMinutes: 30,
       rating: 4.8,
       menu: [
@@ -93,7 +91,6 @@ const catalog: SeedCatalog = {
       description: "بقالة جافة وألبان ومنظفات",
       image: "al-nour-supermarket",
       hours: everyDay(h(8), h(23)),
-      minOrder: 50,
       prepMinutes: 15,
       rating: 4.5,
       menu: [
@@ -127,7 +124,6 @@ const catalog: SeedCatalog = {
       description: "أدوية ومستلزمات طبية وأطفال",
       image: "al-shifa-pharmacy",
       hours: everyDay(0, 0),
-      minOrder: 0,
       prepMinutes: 10,
       rating: 4.9,
       menu: [
@@ -160,7 +156,6 @@ const catalog: SeedCatalog = {
       description: "فول وبيض وجبن وكل طلبات البيت",
       image: "al-amana-grocery",
       hours: everyDay(h(7), h(22)),
-      minOrder: 0,
       prepMinutes: 10,
       rating: 4.4,
       menu: [
@@ -188,7 +183,6 @@ const catalog: SeedCatalog = {
       description: "شاورما ووجبات سوري",
       image: "al-sham-al-aseel",
       hours: everyDay(h(12), h(1)),
-      minOrder: 80,
       prepMinutes: 25,
       rating: 4.6,
       menu: [
@@ -215,7 +209,6 @@ const catalog: SeedCatalog = {
       image: "al-baraka-bakery",
       hours: everyDay(h(6), h(14)),
       paused: true,
-      minOrder: 0,
       prepMinutes: 10,
       rating: 4.7,
       menu: [

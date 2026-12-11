@@ -53,7 +53,7 @@ describe("orders.quote", () => {
     const { t, asUser, market, milk } = await setup();
     await t.run((ctx) => ctx.db.patch(milk, { price: 50 }));
     expect(await asUser.query(api.orders.quote, { shopId: market, items: [line(milk, 2)] })).toMatchObject({
-      kind: "ok", unitPrices: [50], subtotal: 100, minOrder: 40, paused: false,
+      kind: "ok", unitPrices: [50], subtotal: 100, paused: false,
     });
   });
 
@@ -116,11 +116,10 @@ describe("orders.place", () => {
     ).rejects.toThrow("مقفول");
   });
 
-  test("rejects a subtotal under the shop's minimum order", async () => {
-    const { asUser, market, addressId, bread } = await setup();
-    await expect(
-      place(asUser, { shopId: market, addressId, note: "", items: [line(bread)] }),
-    ).rejects.toThrow("أقل طلب");
+  test("places an order under a shop's stored minimum", async () => {
+    const { t, asUser, market, addressId, bread } = await setup();
+    await t.run((ctx) => ctx.db.patch(market, { minOrder: 100 }));
+    await expect(place(asUser, { shopId: market, addressId, note: "", items: [line(bread)] })).resolves.toBeTruthy();
   });
 
   test("rejects someone else's address and bad quantities", async () => {

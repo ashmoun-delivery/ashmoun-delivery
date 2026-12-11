@@ -64,7 +64,6 @@ export const quote = query({
         kind: "ok" as const,
         unitPrices: items.map((i) => i.unitPrice),
         subtotal,
-        minOrder: shop.minOrder,
         // The client decides open/closed from these so the answer follows the clock.
         hours: shop.hours,
         paused: shop.paused,
@@ -106,7 +105,6 @@ export const place = mutation({
     if (note.length > MAX_NOTE) throw new ConvexError(`الملاحظات لازم تكون أقل من ${MAX_NOTE} حرف`);
 
     const { items, subtotal } = await priceCart(ctx, shop, args.items);
-    if (subtotal < shop.minOrder) throw new ConvexError(`أقل طلب من ${shop.name} هو ${shop.minOrder} ج.م`);
     const total = subtotal + delivery.fee;
     if (total !== args.expectedTotal) throw new ConvexError("الإجمالي اتغير، راجعه وأكد تاني");
 

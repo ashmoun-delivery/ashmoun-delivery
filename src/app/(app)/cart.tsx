@@ -16,7 +16,7 @@ import { PriceSummary } from "@/components/price-summary";
 import { cartProblem, useCart, useCartQuote } from "@/lib/cart";
 import { useToastClearance } from "@/lib/toast";
 import { useNow } from "@/lib/use-now";
-import { colors, fonts, formatPrice, radius, space } from "@/theme";
+import { colors, fonts, formatPrice, space } from "@/theme";
 
 const UPSELL_COUNT = 6;
 
@@ -45,7 +45,6 @@ export default function Cart() {
   }
 
   const priced = quote?.kind === "ok" ? quote : undefined;
-  const missing = priced ? Math.max(0, priced.minOrder - priced.subtotal) : 0;
   const problem = cartProblem(quote, now);
   const products = menu?.sections.flatMap((s) => s.products) ?? [];
   const photos = new Map(products.map((p) => [p._id, p.imageUrl]));
@@ -69,27 +68,6 @@ export default function Cart() {
             </AppText>
           </Pressable>
         </View>
-
-        {priced && missing > 0 ? (
-          <View style={styles.minimum}>
-            <View style={styles.minimumRow}>
-              <AppText variant="subtitle" tone="warningInk" style={styles.minimumText}>
-                فاضل {formatPrice(missing)} على أقل طلب
-              </AppText>
-              <AppText variant="caption" tone="warningInk" style={styles.numbers}>
-                {priced.subtotal} / {priced.minOrder}
-              </AppText>
-            </View>
-            <View
-              style={styles.track}
-              role="progressbar"
-              aria-valuemin={0}
-              aria-valuemax={priced.minOrder}
-              aria-valuenow={priced.subtotal}>
-              <View style={[styles.fill, { width: `${(priced.subtotal / priced.minOrder) * 100}%` }]} />
-            </View>
-          </View>
-        ) : null}
 
         <View>
           {lines.map((line, index) => (
@@ -146,14 +124,8 @@ export default function Cart() {
       <View style={styles.footer} onLayout={(e) => setFooterHeight(e.nativeEvent.layout.height)}>
         {problem ? <AppText tone="danger">{problem}</AppText> : null}
         <Button
-          label={
-            missing > 0
-              ? `ضيف ${formatPrice(missing)} كمان عشان تكمل`
-              : priced
-                ? `إتمام الطلب · ${formatPrice(priced.subtotal + priced.deliveryFee)}`
-                : "إتمام الطلب"
-          }
-          disabled={!priced || missing > 0 || problem !== null}
+          label={priced ? `إتمام الطلب · ${formatPrice(priced.subtotal + priced.deliveryFee)}` : "إتمام الطلب"}
+          disabled={!priced || problem !== null}
           onPress={() => router.push("/checkout")}
         />
       </View>
@@ -180,17 +152,6 @@ const styles = StyleSheet.create({
   link: { minHeight: 44, justifyContent: "center" },
   pressed: { opacity: 0.6 },
   bold: { fontFamily: fonts.bold },
-  minimum: {
-    gap: space.sm,
-    padding: space.md,
-    borderRadius: radius.md,
-    backgroundColor: colors.warningSoft,
-  },
-  minimumRow: { flexDirection: "row", alignItems: "center", gap: space.sm },
-  minimumText: { flex: 1 },
-  numbers: { fontVariant: ["tabular-nums"] },
-  track: { height: 8, borderRadius: 4, backgroundColor: colors.surface, overflow: "hidden" },
-  fill: { height: "100%", borderRadius: 4, backgroundColor: colors.warning },
   line: { flexDirection: "row", alignItems: "center", gap: space.md, paddingVertical: space.md },
   lineDivider: { borderTopWidth: 1, borderTopColor: colors.border },
   lineBody: { flex: 1, gap: 2 },

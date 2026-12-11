@@ -17,7 +17,7 @@ import { Skeleton } from "@/components/skeleton";
 import { Unavailable } from "@/components/unavailable";
 import { useEtaMinutes } from "@/lib/eta";
 import { useNow } from "@/lib/use-now";
-import { card, colors, formatPrice, radius, space, type IconName } from "@/theme";
+import { card, colors, radius, space, type IconName } from "@/theme";
 
 type Menu = NonNullable<FunctionReturnType<typeof api.catalog.shop>>;
 
@@ -111,8 +111,6 @@ function ShopMenu({ menu: { shop, sections }, focusDish }: { menu: Menu; focusDi
               <Stat icon="star" value={shop.rating.toFixed(1)} label="التقييم" />
               <View style={styles.divider} />
               <Stat value={etaMinutes === undefined ? "..." : `${etaMinutes} د`} label="التوصيل" />
-              <View style={styles.divider} />
-              <Stat value={shop.minOrder > 0 ? formatPrice(shop.minOrder) : "مفيش"} label="أقل طلب" />
             </View>
             {state === "open" ? null : (
               <View style={styles.notice}>

@@ -82,7 +82,7 @@ export default defineSchema({
     imageId: v.optional(v.id("_storage")),
     hours: weeklyHours,
     paused: v.boolean(),
-    minOrder: v.number(),
+    minOrder: v.optional(v.number()),
     prepMinutes: v.number(),
     rating: v.number(),
     ratingCount: v.optional(v.number()),
