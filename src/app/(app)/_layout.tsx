@@ -23,6 +23,7 @@ export default function AppLayout() {
         <Stack.Screen name="admin" options={{ headerShown: false }} />
       </Stack.Protected>
       <Stack.Screen name="product/[id]" options={sheetOptions} />
+      <Stack.Screen name="sign-in" options={sheetOptions} />
       <Stack.Protected guard={isAuthenticated}>
         <Stack.Screen name="addresses" options={sheetOptions} />
         <Stack.Screen name="address-new" />

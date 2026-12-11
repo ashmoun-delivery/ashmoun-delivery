@@ -1,7 +1,7 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useConvexAuth, useMutation, useQuery } from "convex/react";
 import { Redirect, router, Stack } from "expo-router";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
 import { api } from "@/convex/_generated/api";
 import type { Doc } from "@/convex/_generated/dataModel";
@@ -12,10 +12,9 @@ import { Chip } from "@/components/chip";
 import { DishNote } from "@/components/dish-note";
 import { FormScreen } from "@/components/form-screen";
 import { PriceSummary } from "@/components/price-summary";
-import { SignInForm } from "@/components/sign-in-form";
 import { TextField } from "@/components/text-field";
 import { addressIcon } from "@/lib/address";
-import { cartCount, cartProblem, useCart, useCartQuote } from "@/lib/cart";
+import { cartProblem, useCart, useCartQuote } from "@/lib/cart";
 import { errorMessage } from "@/lib/errors";
 import { haptics } from "@/lib/haptics";
 import { showToast } from "@/lib/toast";
@@ -31,8 +30,17 @@ export default function Checkout() {
   const me = useQuery(api.users.me, isAuthenticated ? {} : "skip");
   const addresses = useQuery(api.addresses.mine, isAuthenticated ? {} : "skip");
   const [placed, setPlaced] = useState(false);
+  const hasCart = Boolean(shop) && lines.length > 0;
+  const needsSignIn = hasCart && !isLoading && (!isAuthenticated || (me !== undefined && !me?.name));
+  const signInOpened = useRef(false);
 
-  if (!placed && (!shop || lines.length === 0)) return <Redirect href="/cart" />;
+  useEffect(() => {
+    if (!needsSignIn || signInOpened.current) return;
+    signInOpened.current = true;
+    openSignIn();
+  }, [needsSignIn]);
+
+  if (!placed && !hasCart) return <Redirect href="/cart" />;
   if (isLoading || (isAuthenticated && me === undefined)) return <Loading />;
   if (!isAuthenticated || !me?.name) return <SignInStep />;
   if (addresses === undefined) return <Loading />;
@@ -47,43 +55,59 @@ export default function Checkout() {
   return <Review address={addresses[0]} onPlaced={() => setPlaced(true)} />;
 }
 
-function itemCount(count: number) {
-  if (count === 1) return "صنف واحد";
-  if (count === 2) return "صنفين";
-  return count <= 10 ? `${count} أصناف` : `${count} صنف`;
-}
-
 function Loading() {
   return <ActivityIndicator style={styles.loading} color={colors.primary} />;
 }
+
+const openSignIn = () => router.push({ pathname: "/sign-in", params: { from: "checkout" } });
 
 function SignInStep() {
   const { isAuthenticated } = useConvexAuth();
   const { shop, lines } = useCart();
   const quote = useCartQuote();
+  const priced = quote?.kind === "ok" ? quote : undefined;
+
   return (
-    <FormScreen>
-      <Stack.Screen options={{ title: isAuthenticated ? "بياناتك" : "تسجيل الدخول" }} />
-      <View style={styles.saved}>
-        <Ionicons name="cart" size={28} color={colors.primary} />
+    <FormScreen footer={<Button label={isAuthenticated ? "اكتب اسمك وكمل" : "ادخل وكمل الطلب"} onPress={openSignIn} />}>
+      <Stack.Screen options={{ title: "إتمام الطلب" }} />
+      <View style={styles.card}>
+        <View style={styles.label}>
+          <Ionicons name="storefront" size={20} color={colors.primary} />
+          <AppText variant="subtitle">{shop?.name}</AppText>
+        </View>
+        {lines.map((line, index) => (
+          <View key={line.key} style={styles.line}>
+            <AppText style={styles.flex} numberOfLines={1}>
+              <AppText tone="primaryInk">{line.quantity}× </AppText>
+              {line.name}
+            </AppText>
+            <AppText tone="mutedInk">{formatPrice((priced?.unitPrices[index] ?? line.unitPrice) * line.quantity)}</AppText>
+          </View>
+        ))}
+      </View>
+      <PriceSummary subtotal={priced?.subtotal} deliveryFee={priced?.deliveryFee} />
+      <Pressable
+        accessibilityRole="button"
+        onPress={openSignIn}
+        style={({ pressed }) => [styles.card, styles.payment, pressed && styles.pressed]}>
+        <Ionicons name="location" size={22} color={colors.primary} />
         <View style={styles.flex}>
-          <AppText variant="subtitle">سلتك محفوظة</AppText>
+          <AppText variant="subtitle">التوصيل لفين؟</AppText>
           <AppText variant="caption" tone="muted">
-            {itemCount(cartCount(lines))} من {shop?.name}
+            اختار العنوان بعد الدخول
           </AppText>
         </View>
-        <AppText variant="subtitle">
-          {quote?.kind === "ok" ? formatPrice(quote.subtotal + quote.deliveryFee) : "..."}
-        </AppText>
+        <Ionicons name="chevron-back" size={18} color={colors.faint} />
+      </Pressable>
+      <View style={[styles.card, styles.payment]}>
+        <Ionicons name="cash" size={22} color={colors.primary} />
+        <View>
+          <AppText variant="subtitle">الدفع عند الاستلام</AppText>
+          <AppText variant="caption" tone="muted">
+            كاش للمندوب
+          </AppText>
+        </View>
       </View>
-      <SignInForm
-        intro={
-          <View>
-            <AppText variant="title">آخر خطوة قبل الطلب</AppText>
-            <AppText tone="muted">سجل الدخول برقمك عشان المندوب يكلمك ونبعتلك حالة الطلب.</AppText>
-          </View>
-        }
-      />
     </FormScreen>
   );
 }
@@ -227,19 +251,11 @@ function Review({ address, onPlaced }: { address: Doc<"addresses">; onPlaced: ()
 const styles = StyleSheet.create({
   loading: { marginTop: space.xxl },
   flex: { flex: 1 },
-  saved: {
-    ...card,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: space.md,
-    padding: space.lg,
-    backgroundColor: colors.primarySoft,
-    borderColor: colors.primarySoft,
-  },
   card: { ...card, gap: space.md, padding: space.lg },
   addressCard: { flexDirection: "row", alignItems: "flex-start", borderColor: colors.primary },
   payment: { flexDirection: "row", alignItems: "center" },
   label: { flexDirection: "row", alignItems: "center", gap: space.xs },
+  line: { flexDirection: "row", alignItems: "center", gap: space.md },
   change: { minHeight: 44, justifyContent: "center" },
   pressed: { opacity: 0.6 },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: space.sm },

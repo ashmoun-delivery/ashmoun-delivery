@@ -49,6 +49,7 @@ export function Sheet({ children, footer }: Props) {
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const keyboardHeight = keyboard?.height ?? 0;
   const [panelHeight, setPanelHeight] = useState(0);
+  const [opener] = useState(() => (web && document.activeElement instanceof HTMLElement ? document.activeElement : null));
   const androidKeyboard = android && panelHeight > 0 ? keyboard : null;
   // react-native-screens lifts an Android sheet by min(room above it, keyboard) minus the nav bar, and doesn't lift it
   // again after the sheet resizes.
@@ -63,8 +64,7 @@ export function Sheet({ children, footer }: Props) {
   useEffect(() => {
     if (!web) return;
     const dialog = [...document.querySelectorAll<HTMLElement>('[role="dialog"]')].at(-1);
-    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    dialog?.focus();
+    if (!dialog?.contains(document.activeElement)) dialog?.focus();
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") return router.back();
       if (event.key === "Tab" && dialog) keepFocusInside(dialog, event);
@@ -74,7 +74,7 @@ export function Sheet({ children, footer }: Props) {
       window.removeEventListener("keydown", onKey, true);
       if (opener?.isConnected) opener.focus();
     };
-  }, []);
+  }, [opener]);
 
   const panel = (
     <View
@@ -104,6 +104,9 @@ export function Sheet({ children, footer }: Props) {
         <ScrollView
           ref={scroll}
           keyboardShouldPersistTaps="handled"
+          onContentSizeChange={() => {
+            if (keyboardHeight > 0) scroll.current?.scrollToEnd();
+          }}
           style={{ flexGrow: 0, maxHeight: height * 0.7 - (ios ? keyboardHeight : 0) }}
           contentContainerStyle={styles.content}>
           {children}
