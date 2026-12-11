@@ -6,10 +6,9 @@ import { ActivityIndicator, Platform, Pressable, StyleSheet, TextInput, View } f
 import Animated, { css, Easing, FadeIn, FadeInLeft, FadeInRight, LayoutAnimationConfig, useReducedMotion } from "react-native-reanimated";
 import { api } from "@/convex/_generated/api";
 import { normalizePhone, toLatinDigits } from "@/convex/lib/phone";
-import { cartCount, useCart, useCartQuote } from "@/lib/cart";
 import { errorMessage } from "@/lib/errors";
 import { useNow } from "@/lib/use-now";
-import { colors, fonts, formatPrice, radius, space } from "@/theme";
+import { colors, fonts, radius, space } from "@/theme";
 import { AppText } from "./app-text";
 import { Button } from "./button";
 import { Sheet } from "./sheet";
@@ -119,7 +118,6 @@ function PhoneCodeForm({ checkout }: { checkout: boolean }) {
             {checkout ? "هنبعتلك كود في رسالة ونكمل طلبك على طول." : "هنبعتلك كود من 6 أرقام في رسالة. مفيش كلمة مرور."}
           </AppText>
         </View>
-        {checkout ? <SavedCart /> : null}
         <View style={[styles.phoneField, phoneFocused && styles.focused, error !== null && styles.invalid]}>
           <View style={styles.countryCode}>
             <AppText variant="subtitle" style={styles.ltr}>
@@ -175,7 +173,6 @@ function PhoneCodeForm({ checkout }: { checkout: boolean }) {
           </Pressable>
         </View>
       </View>
-      {checkout ? <SavedCart /> : null}
       <CodeBoxes
         value={code}
         invalid={error !== null}
@@ -214,26 +211,6 @@ function StepView({ step, back = false, children }: PropsWithChildren<{ step: nu
         style={styles.form}>
         {children}
       </Animated.View>
-    </View>
-  );
-}
-
-function SavedCart() {
-  const { shop, lines } = useCart();
-  const quote = useCartQuote();
-  const count = cartCount(lines);
-  return (
-    <View style={styles.saved}>
-      <Ionicons name="cart" size={24} color={colors.primary} />
-      <View style={styles.flex}>
-        <AppText variant="subtitle">سلتك محفوظة</AppText>
-        <AppText variant="caption" tone="mutedInk" numberOfLines={1}>
-          {count === 1 ? "صنف واحد" : count === 2 ? "صنفين" : count <= 10 ? `${count} أصناف` : `${count} صنف`} من {shop?.name}
-        </AppText>
-      </View>
-      <AppText variant="subtitle" tone="primaryInk">
-        {quote?.kind === "ok" ? formatPrice(quote.subtotal + quote.deliveryFee) : "..."}
-      </AppText>
     </View>
   );
 }
@@ -323,7 +300,6 @@ function NameForm({ checkout }: { checkout: boolean }) {
         <AppText variant="title">اسمك إيه؟</AppText>
         <AppText tone="muted">مرة واحدة بس، عشان المندوب يعرف يسأل عليك.</AppText>
       </View>
-      {checkout ? <SavedCart /> : null}
       <TextField
         label="الاسم"
         placeholder="اكتب اسمك"
@@ -357,14 +333,6 @@ const styles = StyleSheet.create({
   dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.border },
   dotDone: { backgroundColor: colors.primary, opacity: 0.45 },
   dotCurrent: { width: 20, backgroundColor: colors.primary },
-  saved: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: space.md,
-    padding: space.md,
-    borderRadius: radius.md,
-    backgroundColor: colors.primarySoft,
-  },
   phoneField: {
     direction: "ltr",
     flexDirection: "row",
