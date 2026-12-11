@@ -8,12 +8,17 @@ function shopsOf(order: Doc<"orders">) {
   throw new Error(`Order ${order._id} has no shops`);
 }
 
-/** Reads an order in its current shape, also when it was placed before orders could hold several shops. */
+/**
+ * Reads an order in its current shape, also when it was placed before orders could hold several shops.
+ * A one-shop order also carries `shopId`, `shopName` and `rating` for app builds from before then.
+ */
 export function normalizeOrder(order: Doc<"orders">) {
   const { shopId: _shopId, shopName: _shopName, rating: _rating, shops: _shops, ...rest } = order;
   const shops = shopsOf(order);
+  const [only] = shops.length === 1 ? shops : [];
   return {
     ...rest,
+    ...(only && { shopId: only.shopId, shopName: only.name, ...(only.rating !== undefined && { rating: only.rating }) }),
     shops,
     removedShops: order.removedShops ?? [],
     extraShopFee: order.extraShopFee ?? 0,

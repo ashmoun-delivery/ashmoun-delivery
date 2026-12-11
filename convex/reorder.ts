@@ -4,6 +4,7 @@ import { normalizeOrder } from "./lib/orders";
 import { priceLine } from "./lib/pricing";
 import { requireUser } from "./lib/session";
 
+/** `shop` is set for a one-shop order, for app builds from before carts could mix shops. */
 export const lines = query({
   args: { orderId: v.id("orders") },
   handler: async (ctx, { orderId }) => {
@@ -32,6 +33,7 @@ export const lines = query({
         quantity: item.quantity,
       });
     }
-    return { lines, leftOut, hadNotes: order.items.some((i) => i.note) };
+    const [only] = order.shops.length === 1 ? lines : [];
+    return { ...(only && { shop: only.shop }), lines, leftOut, hadNotes: order.items.some((i) => i.note) };
   },
 });
