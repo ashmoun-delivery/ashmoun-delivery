@@ -324,7 +324,7 @@ export default function OrderTracking() {
           <View style={styles.cancel}>
             <Button kind="danger" label="إلغاء الطلب" loading={cancelling} onPress={onCancel} />
             <AppText variant="caption" tone="muted" style={styles.centerText}>
-              تقدر تلغي لحد ما المحل يأكد
+              تقدر تلغي لحد ما الطلب يتأكد
             </AppText>
           </View>
         ) : null}

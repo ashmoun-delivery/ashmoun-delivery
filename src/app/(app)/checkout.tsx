@@ -218,7 +218,7 @@ function Review({ address, onPlaced }: { address: Doc<"addresses">; onPlaced: ()
       </View>
 
       <View style={styles.card}>
-        <AppText variant="subtitle">ملاحظات للمحل أو المندوب</AppText>
+        <AppText variant="subtitle">ملاحظات للطلب أو المندوب</AppText>
         <View style={styles.chips}>
           {QUICK_NOTES.map((note) => (
             <Chip key={note} label={note} selected={quickNotes.includes(note)} onPress={() => toggleNote(note)} />
