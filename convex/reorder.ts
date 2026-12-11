@@ -33,7 +33,12 @@ export const lines = query({
         quantity: item.quantity,
       });
     }
-    const [only] = order.shops.length === 1 ? lines : [];
-    return { ...(only && { shop: only.shop }), lines, leftOut, hadNotes: order.items.some((i) => i.note) };
+    const [only] = order.shops.length === 1 ? order.shops : [];
+    return {
+      ...(only && { shop: { id: only.shopId, name: only.name } }),
+      lines,
+      leftOut,
+      hadNotes: order.items.some((i) => i.note),
+    };
   },
 });
