@@ -28,14 +28,13 @@ export function normalizeSearch(text: string) {
 
 const WORD = /[\p{L}\p{N}]+/gu;
 const MIN_STEM = 2;
-const WORD_PREFIXES = ["وال", "بال", "ال", "و"];
+const WORD_PREFIXES = ["وبال", "وال", "بال", "ال", "و"];
 const QUERY_PREFIXES = ["وال", "بال", "ال"];
 
 function prefixLength(word: string, prefixes: string[], minStem: number) {
   return prefixes.find((prefix) => word.startsWith(prefix) && word.length - prefix.length >= minStem)?.length ?? 0;
 }
 
-/** Each word's start, plus where it starts again after و / ال / بال / وال, so «فراخ» finds «وفراخ» and «بالفراخ». */
 function wordStarts(text: string) {
   return Array.from(text.matchAll(WORD)).flatMap(({ 0: word, index }) => {
     const prefix = prefixLength(word, WORD_PREFIXES, MIN_STEM);
@@ -43,7 +42,7 @@ function wordStarts(text: string) {
   });
 }
 
-/** The normalized text plus each prefixed word without its prefix, since the search index only matches word starts. */
+/** The normalized text plus each word without a leading و / ال / بال / وال / وبال, since the index only matches word starts. */
 export function searchText({ name, description }: { name: string; description: string }) {
   const normalized = normalizeSearch(`${name} ${description}`);
   const stems = Array.from(normalized.matchAll(WORD)).flatMap(({ 0: word }) => {
@@ -55,7 +54,7 @@ export function searchText({ name, description }: { name: string; description: s
 
 /** The query's words; a leading ال is dropped, so «الفراخ» finds «فراخ». */
 export function searchTerms(query: string) {
-  return Array.from(normalizeSearch(query).matchAll(WORD), ({ 0: word }) => word.slice(prefixLength(word, QUERY_PREFIXES, MIN_STEM + 1)));
+  return Array.from(normalizeSearch(query).matchAll(WORD), ({ 0: word }) => word.slice(prefixLength(word, QUERY_PREFIXES, MIN_STEM)));
 }
 
 /** Every term starts a word of the already-normalized text, the way the search index matches the last term. */
@@ -74,11 +73,13 @@ export function matchRanges(text: string, query: string) {
     normalized += mapped;
     for (let k = 0; k < mapped.length; k++) origin.push(i);
   }
-  return wordStarts(normalized).flatMap((start) => {
+  const ranges: { start: number; end: number }[] = [];
+  for (const start of wordStarts(normalized)) {
     const length = Math.max(0, ...terms.filter((term) => normalized.startsWith(term, start)).map((term) => term.length));
-    if (length === 0) return [];
+    if (length === 0 || origin[start] < (ranges.at(-1)?.end ?? 0)) continue;
     let end = origin[start + length - 1] + 1;
     while (end < text.length && normalizeChar(text[end]) === "") end++;
-    return [{ start: origin[start], end }];
-  });
+    ranges.push({ start: origin[start], end });
+  }
+  return ranges;
 }
