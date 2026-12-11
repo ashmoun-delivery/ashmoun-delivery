@@ -28,6 +28,7 @@ jobs:
       - run: pnpm test
 
   bundle:
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -42,7 +43,7 @@ jobs:
         run: pnpm exec expo export --platform android --output-dir dist
 
   deploy:
-    needs: [checks, bundle]
+    needs: checks
     if: github.event_name == 'push'
     runs-on: ubuntu-24.04
     timeout-minutes: 60
@@ -59,7 +60,7 @@ jobs:
       - uses: ./.github/actions/setup
         with:
           expo-token: ${{ secrets.EXPO_TOKEN }}
-      - uses: actions/cache/restore@v6
+      - uses: actions/cache@v6
         with:
           path: /tmp/metro-*
           key: metro-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ github.sha }}
