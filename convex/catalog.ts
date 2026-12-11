@@ -1,5 +1,7 @@
 import { v } from "convex/values";
+import type { Doc, Id } from "./_generated/dataModel";
 import { query } from "./_generated/server";
+import { matchesAllTerms, searchTerms } from "./lib/search";
 
 export const categories = query({
   args: {},
@@ -73,4 +75,49 @@ export const product = query({
 export const dishes = query({
   args: {},
   handler: async (ctx) => await ctx.db.query("products").collect(),
+});
+
+const SEARCH_SHOPS = 20;
+const SEARCH_PRODUCTS = 100;
+const DISHES_PER_SHOP = 3;
+
+/**
+ * Shops whose name or description matches come first, then shops by their best-matching dish, each with up to
+ * three dishes (available first) and the ids of the rest. Every word of the query must start a word of the result.
+ */
+export const search = query({
+  args: { text: v.string() },
+  handler: async (ctx, { text }) => {
+    const terms = searchTerms(text);
+    if (terms.length === 0) return [];
+    const searchQuery = terms.join(" ");
+    const [shops, products] = await Promise.all([
+      ctx.db
+        .query("shops")
+        .withSearchIndex("search", (q) => q.search("searchText", searchQuery))
+        .take(SEARCH_SHOPS),
+      ctx.db
+        .query("products")
+        .withSearchIndex("search", (q) => q.search("searchText", searchQuery))
+        .take(SEARCH_PRODUCTS),
+    ]);
+    const matches = (doc: { searchText?: string }) => matchesAllTerms(doc.searchText ?? "", terms);
+
+    const dishesByShop = new Map<Id<"shops">, Doc<"products">[]>();
+    for (const shop of shops.filter(matches)) dishesByShop.set(shop._id, []);
+    for (const product of products.filter(matches)) {
+      dishesByShop.set(product.shopId, [...(dishesByShop.get(product.shopId) ?? []), product]);
+    }
+
+    const groups = await Promise.all(
+      [...dishesByShop].slice(0, SEARCH_SHOPS).map(async ([shopId, dishes]) => {
+        const shop = shops.find((s) => s._id === shopId) ?? (await ctx.db.get(shopId));
+        const ordered = dishes.toSorted((a, b) => Number(b.available) - Number(a.available));
+        return shop === null
+          ? null
+          : { shop, dishes: ordered.slice(0, DISHES_PER_SHOP), moreDishIds: ordered.slice(DISHES_PER_SHOP).map((d) => d._id) };
+      }),
+    );
+    return groups.filter((group) => group !== null);
+  },
 });

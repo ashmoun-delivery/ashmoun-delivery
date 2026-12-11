@@ -26,18 +26,36 @@ export function normalizeSearch(text: string) {
   return Array.from(text, normalizeChar).join("");
 }
 
-export function searchText({ name, description }: { name: string; description: string }) {
-  return normalizeSearch(`${name} ${description}`);
+const WORD = /[\p{L}\p{N}]+/gu;
+const MIN_STEM = 2;
+const WORD_PREFIXES = ["وال", "بال", "ال", "و"];
+const QUERY_PREFIXES = ["وال", "بال", "ال"];
+
+function prefixLength(word: string, prefixes: string[], minStem: number) {
+  return prefixes.find((prefix) => word.startsWith(prefix) && word.length - prefix.length >= minStem)?.length ?? 0;
 }
 
-export function searchTerms(query: string) {
-  return normalizeSearch(query)
-    .split(/[^\p{L}\p{N}]+/u)
-    .filter((term) => term !== "");
-}
-
+/** Each word's start, plus where it starts again after و / ال / بال / وال, so «فراخ» finds «وفراخ» and «بالفراخ». */
 function wordStarts(text: string) {
-  return Array.from(text.matchAll(/[\p{L}\p{N}]+/gu), (match) => match.index);
+  return Array.from(text.matchAll(WORD)).flatMap(({ 0: word, index }) => {
+    const prefix = prefixLength(word, WORD_PREFIXES, MIN_STEM);
+    return prefix === 0 ? [index] : [index, index + prefix];
+  });
+}
+
+/** The normalized text plus each prefixed word without its prefix, since the search index only matches word starts. */
+export function searchText({ name, description }: { name: string; description: string }) {
+  const normalized = normalizeSearch(`${name} ${description}`);
+  const stems = Array.from(normalized.matchAll(WORD)).flatMap(({ 0: word }) => {
+    const prefix = prefixLength(word, WORD_PREFIXES, MIN_STEM);
+    return prefix === 0 ? [] : [word.slice(prefix)];
+  });
+  return [normalized, ...stems].join(" ");
+}
+
+/** The query's words; a leading ال is dropped, so «الفراخ» finds «فراخ». */
+export function searchTerms(query: string) {
+  return Array.from(normalizeSearch(query).matchAll(WORD), ({ 0: word }) => word.slice(prefixLength(word, QUERY_PREFIXES, MIN_STEM + 1)));
 }
 
 /** Every term starts a word of the already-normalized text, the way the search index matches the last term. */
