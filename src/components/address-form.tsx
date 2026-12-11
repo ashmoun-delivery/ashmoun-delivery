@@ -10,10 +10,9 @@ import { errorMessage } from "@/lib/errors";
 import { colors, radius, space } from "@/theme";
 import { AppText } from "./app-text";
 import { Button } from "./button";
+import { canPickOnMap, PinPicker, PinPreview, type Point } from "./pin-map";
 import { Sheet } from "./sheet";
 import { TextField } from "./text-field";
-
-type Point = { lat: number; lng: number };
 
 type LocationState =
   | { kind: "none" }
@@ -39,6 +38,8 @@ export function AddressForm({ title, address, submitLabel, onSaved, onDelete }: 
   );
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [picking, setPicking] = useState(false);
+  const point = location.kind === "saved" || location.kind === "set" ? location.point : undefined;
 
   async function locate() {
     const failed: LocationState = address?.location
@@ -102,8 +103,44 @@ export function AddressForm({ title, address, submitLabel, onSaved, onDelete }: 
         multiline
         style={styles.multiline}
       />
-      <LocationButton state={location} onPress={() => void locate()} />
+      {!canPickOnMap ? (
+        <LocationButton state={location} onPress={() => void locate()} />
+      ) : point ? (
+        <PinPreview point={point} onPress={() => setPicking(true)} />
+      ) : (
+        <MapButton onPress={() => setPicking(true)} />
+      )}
+      {picking ? (
+        <PinPicker
+          initial={point}
+          onClose={() => setPicking(false)}
+          onConfirm={(picked) => {
+            setLocation({ kind: "set", point: picked, accuracy: null });
+            setPicking(false);
+          }}
+        />
+      ) : null}
     </Sheet>
+  );
+}
+
+function MapButton({ onPress }: { onPress: () => void }) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      onPress={onPress}
+      style={({ pressed }) => [styles.locate, styles.locateIdle, pressed && styles.pressed]}>
+      <Ionicons name="map" size={24} color={colors.primary} />
+      <View style={styles.locateText}>
+        <AppText variant="subtitle" tone="primaryInk">
+          حدد مكانك على الخريطة
+        </AppText>
+        <AppText variant="caption" tone="muted">
+          عشان المندوب يوصلك أسرع
+        </AppText>
+      </View>
+      <Ionicons name="chevron-back" size={18} color={colors.primary} />
+    </Pressable>
   );
 }
 
@@ -167,5 +204,6 @@ const styles = StyleSheet.create({
   locateDenied: { backgroundColor: colors.border },
   locateText: { flex: 1 },
   again: { minHeight: 44, justifyContent: "center", paddingHorizontal: space.sm },
+  pressed: { opacity: 0.6 },
   delete: { minHeight: 44, alignItems: "center", justifyContent: "center" },
 });
