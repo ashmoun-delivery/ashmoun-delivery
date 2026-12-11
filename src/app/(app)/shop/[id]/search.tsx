@@ -117,7 +117,7 @@ function DishRow({ product, caption, onPress }: { product: Doc<"products">; capt
           {product.name}
         </AppText>
         <AppText variant="caption" tone="muted" numberOfLines={1}>
-          {product.available ? caption : `${caption} · خلص النهارده`}
+          {product.available ? caption : `خلص النهارده · ${caption}`}
         </AppText>
       </View>
       <AppText variant="subtitle" tone={product.available ? "primary" : "muted"}>
