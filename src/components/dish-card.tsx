@@ -22,8 +22,12 @@ type Props = {
   /** Tapping the photo or name. Opens the dish sheet when left out. */
   onOpen?: () => void;
   highlighted?: boolean;
+  /** Lines the name may wrap to; the name keeps that height so cards in a row line up. */
+  nameLines?: number;
   style?: StyleProp<ViewStyle>;
 };
+
+const NAME_LINE_HEIGHT = 26;
 
 function fromPrice({ price, optionGroups }: Doc<"products">) {
   return optionGroups.reduce((total, group) => {
@@ -44,7 +48,7 @@ export function pairs<T>(items: T[]) {
   return rows;
 }
 
-export function DishCard({ product, shop, now, subtitle, showClosed = false, onOpen, highlighted = false, style }: Props) {
+export function DishCard({ product, shop, now, subtitle, showClosed = false, onOpen, highlighted = false, nameLines = 1, style }: Props) {
   const line = usePlainLine(product._id);
   const setQuantity = useCart((s) => s.setQuantity);
   const hasOptions = product.optionGroups.length > 0;
@@ -80,7 +84,11 @@ export function DishCard({ product, shop, now, subtitle, showClosed = false, onO
             imageUrl={product.imageUrl}
             style={[styles.photo, !product.available && styles.dimmed]}
           />
-          <AppText variant="subtitle" numberOfLines={1} tone={product.available ? "ink" : "muted"}>
+          <AppText
+            variant="subtitle"
+            numberOfLines={nameLines}
+            tone={product.available ? "ink" : "muted"}
+            style={{ minHeight: NAME_LINE_HEIGHT * nameLines }}>
             {product.name}
           </AppText>
           {(subtitle ?? product.description) ? (
