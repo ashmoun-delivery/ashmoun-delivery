@@ -3,8 +3,8 @@ import { useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
 import { StatusBar } from "expo-status-bar";
 import { router, Stack, useIsFocused, useLocalSearchParams } from "expo-router";
-import { useRef, useState, type ComponentRef } from "react";
-import { Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { useEffect, useEffectEvent, useRef, useState, type ComponentRef } from "react";
+import { Pressable, ScrollView, StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
 import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { api } from "@/convex/_generated/api";
@@ -23,6 +23,7 @@ type Menu = NonNullable<FunctionReturnType<typeof api.catalog.shop>>;
 
 const COVER_HEIGHT = 200;
 const INFO_OVERLAP = 48;
+const BUTTON_SIZE = 44;
 
 export default function Shop() {
   const { id, dish } = useLocalSearchParams<{ id: string; dish?: string }>();
@@ -48,22 +49,32 @@ function ShopMenu({ menu: { shop, sections }, focusDish }: { menu: Menu; focusDi
   const insets = useSafeAreaInsets();
   const screenFocused = useIsFocused();
   const [pastCover, setPastCover] = useState(false);
+  const [pastTopBar, setPastTopBar] = useState(false);
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const sectionTops = useRef(new Map<string, number>());
-  const focusRowTop = useRef<number | null>(null);
-  const focused = useRef(false);
+  const dishRowTops = useRef(new Map<string, number>());
   const tabsHeight = useRef(0);
   const [activeSection, setActiveSection] = useState(sections[0]?._id);
+  const [highlightedDish, setHighlightedDish] = useState(focusDish);
   const state = shopState(shop, now);
-  const focusSection = sections.find((s) => s.products.some((p) => p._id === focusDish));
   const statusBarOverlay = pastCover ? "backdrop" : shop.imageUrl ? "scrim" : null;
+  const openSearch = () => router.push({ pathname: "/shop/[id]/search", params: { id: shop._id } });
 
   function scrollToFocusedDish() {
-    const sectionTop = focusSection && sectionTops.current.get(focusSection._id);
-    if (focused.current || sectionTop === undefined || focusRowTop.current === null || tabsHeight.current === 0) return;
-    focused.current = true;
-    scroll.current?.scrollTo({ y: sectionTop + focusRowTop.current - tabsHeight.current - space.md, animated: false });
+    if (focusDish === undefined) return;
+    const section = sections.find((s) => s.products.some((p) => p._id === focusDish));
+    const sectionTop = section && sectionTops.current.get(section._id);
+    const rowTop = dishRowTops.current.get(focusDish);
+    if (!section || sectionTop === undefined || rowTop === undefined || tabsHeight.current === 0) return;
+    const inFirstRow = section.products.findIndex((p) => p._id === focusDish) < 2;
+    const y = inFirstRow ? sectionTop : sectionTop + rowTop - space.md;
+    scroll.current?.scrollTo({ y: y - tabsHeight.current, animated: false });
+    setHighlightedDish(focusDish);
+    router.setParams({ dish: undefined });
   }
+
+  const onFocusDish = useEffectEvent(scrollToFocusedDish);
+  useEffect(() => onFocusDish(), [focusDish]);
 
   return (
     <View style={styles.screen}>
@@ -76,6 +87,7 @@ function ShopMenu({ menu: { shop, sections }, focusDish }: { menu: Menu; focusDi
         onScroll={(event) => {
           const { contentOffset, layoutMeasurement, contentSize } = event.nativeEvent;
           setPastCover(contentOffset.y > COVER_HEIGHT - INFO_OVERLAP);
+          setPastTopBar(contentOffset.y > space.md + BUTTON_SIZE);
           const atEnd = contentOffset.y + layoutMeasurement.height >= contentSize.height - space.sm;
           const y = contentOffset.y + tabsHeight.current + space.lg;
           const current = atEnd ? sections.at(-1) : sections.filter((s) => (sectionTops.current.get(s._id) ?? Infinity) <= y).at(-1);
@@ -91,9 +103,10 @@ function ShopMenu({ menu: { shop, sections }, focusDish }: { menu: Menu; focusDi
               accessibilityRole="button"
               accessibilityLabel="رجوع"
               onPress={() => (router.canGoBack() ? router.back() : router.replace("/"))}
-              style={({ pressed }) => [styles.back, pressed && styles.pressed]}>
+              style={({ pressed }) => [styles.round, pressed && styles.pressed]}>
               <Ionicons name="chevron-forward" size={22} color={colors.ink} />
             </Pressable>
+            <SearchButton onPress={openSearch} style={styles.round} />
           </View>
           <View style={styles.info}>
             <View style={styles.titleRow}>
@@ -131,7 +144,11 @@ function ShopMenu({ menu: { shop, sections }, focusDish }: { menu: Menu; focusDi
             scrollToFocusedDish();
           }}>
           <View style={styles.tabsBar}>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tabs}>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              style={styles.tabsScroller}
+              contentContainerStyle={styles.tabs}>
               {sections.map((section) => {
                 const active = section._id === activeSection;
                 return (
@@ -151,6 +168,7 @@ function ShopMenu({ menu: { shop, sections }, focusDish }: { menu: Menu; focusDi
                 );
               })}
             </ScrollView>
+            {pastTopBar ? <SearchButton onPress={openSearch} /> : null}
           </View>
         </View>
 
@@ -168,8 +186,7 @@ function ShopMenu({ menu: { shop, sections }, focusDish }: { menu: Menu; focusDi
                 key={pair[0]._id}
                 style={styles.row}
                 onLayout={(e) => {
-                  if (!pair.some((p) => p._id === focusDish)) return;
-                  focusRowTop.current = e.nativeEvent.layout.y;
+                  for (const product of pair) dishRowTops.current.set(product._id, e.nativeEvent.layout.y);
                   scrollToFocusedDish();
                 }}>
                 {pair.map((product) => (
@@ -178,7 +195,7 @@ function ShopMenu({ menu: { shop, sections }, focusDish }: { menu: Menu; focusDi
                     product={product}
                     shop={shop}
                     now={now}
-                    highlighted={product._id === focusDish}
+                    highlighted={product._id === highlightedDish}
                     style={styles.cell}
                   />
                 ))}
@@ -201,6 +218,18 @@ function ShopMenu({ menu: { shop, sections }, focusDish }: { menu: Menu; focusDi
       ) : null}
       <CartBar overSafeArea />
     </View>
+  );
+}
+
+function SearchButton({ onPress, style }: { onPress: () => void; style?: StyleProp<ViewStyle> }) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel="دور في المنيو"
+      onPress={onPress}
+      style={({ pressed }) => [styles.searchButton, style, pressed && styles.pressed]}>
+      <Ionicons name="search" size={20} color={colors.ink} />
+    </Pressable>
   );
 }
 
@@ -241,15 +270,16 @@ const styles = StyleSheet.create({
   pressed: { opacity: 0.8 },
   cover: { borderRadius: 0 },
   // react-native-web turns start/end into physical left/right; a full-width row follows RTL on every platform.
-  topBar: { position: "absolute", left: space.lg, right: space.lg, flexDirection: "row" },
-  back: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
+  topBar: { position: "absolute", left: space.lg, right: space.lg, flexDirection: "row", justifyContent: "space-between" },
+  round: {
+    width: BUTTON_SIZE,
+    height: BUTTON_SIZE,
+    borderRadius: BUTTON_SIZE / 2,
     alignItems: "center",
     justifyContent: "center",
     backgroundColor: colors.surface,
   },
+  searchButton: { width: 48, height: 48, alignItems: "center", justifyContent: "center" },
   info: { marginTop: -INFO_OVERLAP, marginBottom: space.md, marginHorizontal: space.lg, padding: space.lg, gap: space.sm, ...card },
   titleRow: { flexDirection: "row", alignItems: "center", gap: space.sm },
   name: { flex: 1 },
@@ -269,10 +299,13 @@ const styles = StyleSheet.create({
   backdrop: { position: "absolute", top: 0, left: 0, right: 0, pointerEvents: "none", backgroundColor: colors.background },
   tabsSticky: { pointerEvents: "box-none" },
   tabsBar: {
+    flexDirection: "row",
+    alignItems: "center",
     backgroundColor: colors.background,
     borderBottomWidth: 1,
     borderBottomColor: colors.border,
   },
+  tabsScroller: { flex: 1 },
   tabs: { paddingHorizontal: space.lg, gap: space.lg },
   tab: { minHeight: 48, justifyContent: "center", borderBottomWidth: 3, borderBottomColor: "transparent" },
   tabActive: { borderBottomColor: colors.primary },
