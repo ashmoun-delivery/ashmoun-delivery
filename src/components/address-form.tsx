@@ -102,7 +102,10 @@ export function AddressForm({ title, address, submitLabel, onSaved, onDelete }: 
         label="العنوان"
         placeholder="مثلاً: آخر شارع المدرسة، قدام جامع النور، الدور التاني"
         value={street}
-        onChangeText={setStreet}
+        onChangeText={(text) => {
+          setStreet(text);
+          setError(null);
+        }}
         maxLength={300}
         multiline
         style={styles.multiline}
