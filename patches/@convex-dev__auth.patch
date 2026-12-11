@@ -1,0 +1,14 @@
+diff --git a/dist/server/implementation/signIn.js b/dist/server/implementation/signIn.js
+index 9b763107d094b5cf585c13fb4d8678d91657f04e..d3a593b037d21ec544e2c20263ea9832daffee2a 100644
+--- a/dist/server/implementation/signIn.js
++++ b/dist/server/implementation/signIn.js
+@@ -38,6 +38,9 @@ export async function signInImpl(ctx, provider, args, options) {
+     throw new Error(`Provider type ${provider.type} is not supported yet`);
+ }
+ async function handleEmailAndPhoneProvider(ctx, provider, args, options) {
++    if (provider.type === "phone" && args.params?.email !== undefined) {
++        throw new Error("A phone provider does not accept an `email` param");
++    }
+     if (args.params?.code !== undefined) {
+         const result = await callVerifyCodeAndSignIn(ctx, {
+             params: args.params,

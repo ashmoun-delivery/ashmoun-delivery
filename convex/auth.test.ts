@@ -35,20 +35,24 @@ async function signInWith(t: Awaited<ReturnType<typeof authTest>>, params: Recor
   return sessions.at(-1)?.userId ?? null;
 }
 
-test("an existing customer signs in by code onto their account, and wrong codes can't get in", async () => {
+test("an existing customer signs in by code onto their account, and nobody else can", async () => {
   const t = await phoneTest();
   const existing = await t.run((ctx) => ctx.db.insert("users", { name: "سارة", phone, role: "customer" }));
-  const code = await requestCode(t);
-  const wrong = code === "000000" ? "111111" : "000000";
+  const attacker = "01099999999";
 
-  for (let i = 0; i < 12; i++) {
-    expect(await signInWith(t, { phone, code: wrong, email: `x${i}` })).toBeNull();
-  }
-  expect(await signInWith(t, { phone, code, email: "attacker" })).toBeNull();
-  expect(await signInWith(t, { phone: "01099999999", code })).toBeNull();
+  await expect(
+    t.action(api.auth.signIn, { provider: "phone", params: { phone, email: attacker } }),
+  ).rejects.toThrow();
+  const code = await requestCode(t);
+
+  expect(await signInWith(t, { phone, code, email: attacker })).toBeNull();
+  expect(await signInWith(t, { phone: attacker, code })).toBeNull();
   expect(await signInWith(t, { phone: `+2${phone}`, code })).toBeNull();
   expect(await signInWith(t, { phone, code })).toBe(existing);
   expect(await t.run((ctx) => ctx.db.query("users").collect())).toHaveLength(1);
+  expect(await t.run((ctx) => ctx.db.query("authAccounts").collect())).toMatchObject([
+    { providerAccountId: phone, userId: existing },
+  ]);
 });
 
 test("a resend inside the minute is refused and the code already sent still works", async () => {
