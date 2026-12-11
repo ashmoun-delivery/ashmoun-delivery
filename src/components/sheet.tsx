@@ -104,6 +104,9 @@ export function Sheet({ children, footer }: Props) {
         <ScrollView
           ref={scroll}
           keyboardShouldPersistTaps="handled"
+          onContentSizeChange={() => {
+            if (keyboardHeight > 0) scroll.current?.scrollToEnd();
+          }}
           style={{ flexGrow: 0, maxHeight: height * 0.7 - (ios ? keyboardHeight : 0) }}
           contentContainerStyle={styles.content}>
           {children}
