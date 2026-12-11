@@ -11,7 +11,7 @@ import { matchRanges } from "@/convex/lib/search";
 import { AppText } from "@/components/app-text";
 import { Button } from "@/components/button";
 import { CART_BAR_SPACE, CartBar } from "@/components/cart-bar";
-import { DishAction, dishPrice } from "@/components/dish-card";
+import { DishAction, priceLabel } from "@/components/dish-card";
 import { PhotoBox } from "@/components/photo-box";
 import { SearchBox } from "@/components/search-box";
 import { ShopStatusPill } from "@/components/shop-status";
@@ -209,7 +209,7 @@ function DishRow({ product, shop, term, now, dimmed }: DishRowProps) {
             <Highlighted text={snippet} term={term} variant="caption" tone="muted" numberOfLines={1} />
           )}
           <AppText variant="caption" tone={muted ? "muted" : "mutedInk"}>
-            {dishPrice(product)}
+            {priceLabel(product)}
           </AppText>
         </View>
       </Pressable>

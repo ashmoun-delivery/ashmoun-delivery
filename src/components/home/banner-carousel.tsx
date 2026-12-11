@@ -8,8 +8,8 @@ import { colors, radius, space } from "@/theme";
 
 type Banner = FunctionReturnType<typeof api.home.home>["banners"][number];
 
-const MAX_WIDTH = 520;
-const PEEK = 28;
+export const BANNER_MAX_WIDTH = 520;
+export const BANNER_PEEK = 28;
 const WEB = Platform.OS === "web";
 
 function open({ link }: Banner) {
@@ -33,7 +33,7 @@ export function BannerCarousel({ banners }: { banners: Banner[] }) {
   if (banners.length === 0) return null;
   const inset = WEB ? 0 : space.lg;
   const width = measured ?? window.width;
-  const pageWidth = Math.min(MAX_WIDTH, width - inset * 2 - (banners.length > 1 ? PEEK : 0));
+  const pageWidth = Math.min(BANNER_MAX_WIDTH, width - inset * 2 - (banners.length > 1 ? BANNER_PEEK : 0));
   return (
     <ScrollView
       horizontal

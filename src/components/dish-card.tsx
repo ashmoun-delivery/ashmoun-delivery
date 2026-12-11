@@ -35,16 +35,15 @@ function fromPrice({ price, optionGroups }: Doc<"products">) {
   }, price);
 }
 
+export function priceLabel(product: Doc<"products">) {
+  return product.optionGroups.length > 0 ? `من ${formatPrice(fromPrice(product))}` : formatPrice(product.price);
+}
+
 /** Splits dishes into rows of two for the photo grid; a row's second cell is missing at an odd end. */
 export function pairs<T>(items: T[]) {
   const rows: [T, ...T[]][] = [];
   for (let i = 0; i < items.length; i += 2) rows.push([items[i], ...items.slice(i + 1, i + 2)]);
   return rows;
-}
-
-/** "35 ج.م", or "من 35 ج.م" when options change the price. */
-export function dishPrice(product: Doc<"products">) {
-  return product.optionGroups.length > 0 ? `من ${formatPrice(fromPrice(product))}` : formatPrice(product.price);
 }
 
 function openSheet(product: Doc<"products">) {
@@ -98,7 +97,7 @@ export function DishAction({ product, shop, now, showClosed = false, onPhoto = f
       ) : (
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={`ضيف ${product.name}، ${dishPrice(product)}`}
+          accessibilityLabel={`ضيف ${product.name}، ${priceLabel(product)}`}
           accessibilityState={{ disabled: !orderable }}
           disabled={!orderable}
           onPress={add}
@@ -140,7 +139,7 @@ export function DishCard({ product, shop, now, subtitle, showClosed = false, onO
         </View>
       </View>
       <AppText variant="subtitle" tone={product.available ? "primary" : "muted"}>
-        {dishPrice(product)}
+        {priceLabel(product)}
       </AppText>
     </View>
   );

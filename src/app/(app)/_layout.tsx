@@ -1,5 +1,6 @@
 import { useConvexAuth, useQuery } from "convex/react";
 import { Stack } from "expo-router";
+import { Platform } from "react-native";
 import { api } from "@/convex/_generated/api";
 import { sheetOptions } from "@/components/sheet";
 import { stackScreenOptions } from "@/theme";
@@ -13,7 +14,9 @@ export default function AppLayout() {
   return (
     <Stack screenOptions={stackScreenOptions}>
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-      <Stack.Screen name="shop/[id]" options={{ title: "" }} />
+      <Stack.Screen name="shop/[id]/index" options={{ title: "" }} />
+      {/* On web, any presentation but a transparent one hides the menu below with display: none, which resets its scroll. */}
+      <Stack.Screen name="shop/[id]/search" options={{ presentation: Platform.OS === "web" ? "transparentModal" : "fullScreenModal", headerShown: false }} />
       <Stack.Screen name="home-section/[id]" options={{ title: "" }} />
       <Stack.Screen name="order/[id]/index" options={{ title: "" }} />
       <Stack.Protected guard={me?.isAdmin ?? false}>
