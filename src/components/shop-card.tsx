@@ -3,58 +3,82 @@ import { router } from "expo-router";
 import { Pressable, StyleSheet, View } from "react-native";
 import type { Doc } from "@/convex/_generated/dataModel";
 import { useEtaMinutes } from "@/lib/eta";
-import { card, colors, radius, space } from "@/theme";
+import { card, colors, formatPrice, radius, space } from "@/theme";
 import { AppText } from "./app-text";
+import { DishCard } from "./dish-card";
 import { PhotoBox } from "./photo-box";
 import { ShopStatusPill, shopState } from "./shop-status";
 
-export function ShopCard({ shop, now }: { shop: Doc<"shops">; now: number }) {
+const DISH_COLUMNS = 3;
+
+type Props = {
+  shop: Doc<"shops">;
+  now: number;
+  /** Dishes to show under the shop, in order; only the first three fit. */
+  dishes?: Doc<"products">[];
+};
+
+export function ShopCard({ shop, now, dishes = [] }: Props) {
   const open = shopState(shop, now) === "open";
   const etaMinutes = useEtaMinutes(shop.prepMinutes);
+  const shown = dishes.slice(0, DISH_COLUMNS);
+  const details = [shop.minOrder ? `أقل طلب ${formatPrice(shop.minOrder)}` : "", shop.description].filter(Boolean).join(" · ");
   return (
-    <Pressable
-      accessibilityRole="link"
-      onPress={() => router.push({ pathname: "/shop/[id]", params: { id: shop._id } })}
-      style={({ pressed }) => [styles.card, pressed && styles.pressed]}>
-      <View>
-        <PhotoBox
-          imageUrl={shop.imageUrl}
-          style={[styles.cover, !open && styles.dimmed]}
-        />
-        {open && etaMinutes !== undefined ? (
-          <View style={styles.overlay}>
-            <View style={styles.time}>
-              <Ionicons name="time-outline" size={14} color={colors.ink} />
-              <AppText variant="caption" style={styles.timeText}>
-                {etaMinutes} د
-              </AppText>
+    <View style={styles.card}>
+      <Pressable
+        accessibilityRole="link"
+        onPress={() => router.push({ pathname: "/shop/[id]", params: { id: shop._id } })}
+        style={({ pressed }) => pressed && styles.pressed}>
+        <View>
+          <PhotoBox
+            imageUrl={shop.imageUrl}
+            style={[styles.cover, !open && styles.dimmed]}
+          />
+          {open && etaMinutes !== undefined ? (
+            <View style={styles.overlay}>
+              <View style={styles.time}>
+                <Ionicons name="time-outline" size={14} color={colors.ink} />
+                <AppText variant="caption" style={styles.timeText}>
+                  {etaMinutes} د
+                </AppText>
+              </View>
             </View>
-          </View>
-        ) : null}
-      </View>
-      <View style={styles.body}>
-        <View style={styles.titleRow}>
-          <AppText variant="subtitle" numberOfLines={1} style={styles.name}>
-            {shop.name}
-          </AppText>
-          {open ? (
-            <>
-              <Ionicons name="star" size={14} color={colors.warning} />
-              <AppText variant="caption" style={styles.rating}>
-                {shop.rating.toFixed(1)}
-              </AppText>
-            </>
-          ) : (
-            <ShopStatusPill shop={shop} now={now} />
-          )}
+          ) : null}
         </View>
-        {shop.description ? (
-          <AppText variant="caption" tone="muted" numberOfLines={1}>
-            {shop.description}
-          </AppText>
-        ) : null}
-      </View>
-    </Pressable>
+        <View style={styles.body}>
+          <View style={styles.titleRow}>
+            <AppText variant="subtitle" numberOfLines={1} style={styles.name}>
+              {shop.name}
+            </AppText>
+            {open ? (
+              <>
+                <Ionicons name="star" size={14} color={colors.warning} />
+                <AppText variant="caption" style={styles.rating}>
+                  {shop.rating.toFixed(1)}
+                </AppText>
+              </>
+            ) : (
+              <ShopStatusPill shop={shop} now={now} />
+            )}
+          </View>
+          {details ? (
+            <AppText variant="caption" tone="muted" numberOfLines={1}>
+              {details}
+            </AppText>
+          ) : null}
+        </View>
+      </Pressable>
+      {shown.length > 0 ? (
+        <View style={styles.dishes}>
+          {shown.map((product) => (
+            <DishCard key={product._id} product={product} shop={shop} now={now} subtitle="" style={styles.dish} />
+          ))}
+          {Array.from({ length: DISH_COLUMNS - shown.length }, (_, i) => (
+            <View key={i} style={styles.dish} />
+          ))}
+        </View>
+      ) : null}
+    </View>
   );
 }
 
@@ -90,4 +114,6 @@ const styles = StyleSheet.create({
   titleRow: { flexDirection: "row", alignItems: "center", gap: 4 },
   name: { flex: 1 },
   rating: { fontVariant: ["tabular-nums"] },
+  dishes: { flexDirection: "row", gap: space.sm, paddingHorizontal: space.md, paddingBottom: space.md },
+  dish: { flex: 1 },
 });
