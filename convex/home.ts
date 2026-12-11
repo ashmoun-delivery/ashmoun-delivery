@@ -153,7 +153,7 @@ export const addBanner = mutation({
       imageUrl: photo.url,
       link: { kind: "none" },
       sortOrder: nextSortOrder(banners),
-      visible: true,
+      visible: false,
     });
     return null;
   },
