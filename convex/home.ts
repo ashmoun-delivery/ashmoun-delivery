@@ -61,6 +61,13 @@ async function getSection(ctx: QueryCtx, sectionId: Id<"homeSections">) {
   return section;
 }
 
+async function liveContent(ctx: QueryCtx, sectionId: Id<"homeSections">) {
+  const { content } = await getSection(ctx, sectionId);
+  const docs = await Promise.all(content.ids.map((id) => ctx.db.get(id)));
+  const gone = new Set<string>(content.ids.filter((_, i) => docs[i] === null));
+  return editIds(content, (ids) => ids.filter((id) => !gone.has(id)));
+}
+
 async function resolveSection(ctx: QueryCtx, section: Doc<"homeSections">) {
   const { content } = section;
   switch (content.kind) {
@@ -219,7 +226,7 @@ export const addSectionEntry = mutation({
   args: { sectionId: v.id("homeSections"), id: v.string() },
   handler: async (ctx, { sectionId, id }) => {
     await requireAdmin(ctx);
-    const { content } = await getSection(ctx, sectionId);
+    const content = await liveContent(ctx, sectionId);
     if (content.ids.some((entry) => entry === id)) return;
     if (content.ids.length >= MAX_SECTION_ENTRIES) throw new ConvexError(`القسم ياخد ${MAX_SECTION_ENTRIES} بالكتير`);
     const next: SectionContent =
@@ -234,7 +241,7 @@ export const removeSectionEntry = mutation({
   args: { sectionId: v.id("homeSections"), id: v.string() },
   handler: async (ctx, { sectionId, id }) => {
     await requireAdmin(ctx);
-    const { content } = await getSection(ctx, sectionId);
+    const content = await liveContent(ctx, sectionId);
     await ctx.db.patch(sectionId, { content: editIds(content, (ids) => ids.filter((entry) => entry !== id)) });
   },
 });
@@ -243,7 +250,7 @@ export const moveSectionEntry = mutation({
   args: { sectionId: v.id("homeSections"), id: v.string(), step },
   handler: async (ctx, { sectionId, id, step: by }) => {
     await requireAdmin(ctx);
-    const { content } = await getSection(ctx, sectionId);
+    const content = await liveContent(ctx, sectionId);
     await ctx.db.patch(sectionId, { content: editIds(content, (ids) => swapIds({ ids, id, by })) });
   },
 });
