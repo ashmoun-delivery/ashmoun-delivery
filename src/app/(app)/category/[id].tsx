@@ -170,7 +170,7 @@ export default function CategoryShops() {
                 </Pressable>
               ) : null}
               {showClosed || searching || openResults.length === 0
-                ? closedResults.map((r) => <ShopCard key={r.shop._id} shop={r.shop} now={now} dishes={r.dishes} />)
+                ? closedResults.map((r) => <ShopCard key={r.shop._id} shop={r.shop} now={now} dishes={searching ? r.dishes : []} />)
                 : null}
             </>
           )}
