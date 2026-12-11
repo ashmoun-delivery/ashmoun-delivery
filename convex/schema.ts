@@ -68,9 +68,10 @@ export default defineSchema({
     .index("by_token", ["token"])
     .index("by_user", ["userId"]),
 
-  // One row: the single delivery fee, the minutes a driver needs, and the switch that pauses all ordering.
+  // One row: the base delivery fee, the fee for each extra shop in an order, the minutes a driver needs, and the switch that pauses all ordering.
   deliverySettings: defineTable({
     fee: v.number(),
+    extraShopFee: v.optional(v.number()),
     paused: v.boolean(),
     minutes: v.optional(v.number()),
   }),
