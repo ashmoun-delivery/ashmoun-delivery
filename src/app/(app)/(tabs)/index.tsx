@@ -3,7 +3,6 @@ import { useQuery } from "convex/react";
 import { router } from "expo-router";
 import { useMemo, useState } from "react";
 import { FlatList, Pressable, ScrollView, StyleSheet, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
 import { api } from "@/convex/_generated/api";
 import type { Doc } from "@/convex/_generated/dataModel";
 import { isShopOpen } from "@/convex/lib/hours";
@@ -11,7 +10,8 @@ import { AppText } from "@/components/app-text";
 import { Button } from "@/components/button";
 import { CART_BAR_SPACE, CartBar } from "@/components/cart-bar";
 import { Chip } from "@/components/chip";
-import { AddressLine } from "@/components/home/address-line";
+import { DeliveryPausedBanner } from "@/components/home/delivery-paused-banner";
+import { HomeHeader } from "@/components/home/home-header";
 import { LiveOrderBanner } from "@/components/home/live-order-banner";
 import { OrderAgainStrip } from "@/components/home/order-again-strip";
 import { PhotoBox } from "@/components/photo-box";
@@ -44,89 +44,82 @@ export default function Home() {
     return openFirst(compare ? filtered.sort(compare) : filtered, now);
   }, [shops, openOnly, sort, now]);
 
-  if (shops === undefined || categories === undefined) return <HomeSkeleton />;
-
   return (
-    <SafeAreaView style={styles.screen} edges={["top"]}>
-      <FlatList
-        data={visibleShops}
-        keyExtractor={(shop) => shop._id}
-        contentContainerStyle={styles.list}
-        renderItem={({ item }) => <ShopCard shop={item} now={now} />}
-        ListHeaderComponent={
-          <View style={styles.header}>
-            <AddressLine />
-            <LiveOrderBanner />
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="دور على أكلة أو محل"
-              onPress={() => router.navigate({ pathname: "/search", params: { focus: String(Date.now()) } })}
-              style={({ pressed }) => [styles.search, pressed && styles.pressed]}>
-              <Ionicons name="search" size={18} color={colors.muted} />
-              <AppText tone="muted">دور على أكلة أو محل</AppText>
-            </Pressable>
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={styles.circles}
-              style={styles.bleed}>
-              {categories.map((c) => (
-                <Pressable
-                  key={c._id}
-                  accessibilityRole="link"
-                  onPress={() => router.push({ pathname: "/category/[id]", params: { id: c._id } })}
-                  style={({ pressed }) => [styles.category, pressed && styles.pressed]}>
-                  <PhotoBox imageUrl={c.imageUrl} size={64} style={styles.circle} />
-                  <AppText variant="caption" numberOfLines={1}>
-                    {c.name}
-                  </AppText>
-                </Pressable>
-              ))}
-            </ScrollView>
-            <OrderAgainStrip />
-            <AppText variant="title">كل المحلات</AppText>
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={styles.chips}
-              style={styles.bleed}>
-              <Chip label="مفتوح دلوقتي" selected={openOnly} onPress={() => setOpenOnly(!openOnly)} />
-              {sorts.map(({ key, label }) => (
-                <Chip key={key} label={label} selected={sort === key} onPress={() => setSort(sort === key ? null : key)} />
-              ))}
-            </ScrollView>
-          </View>
-        }
-        ListEmptyComponent={
-          <View style={styles.empty}>
-            <Ionicons name="moon" size={40} color={colors.muted} />
-            <AppText tone="muted">{openOnly ? "مفيش محلات مفتوحة دلوقتي" : "مفيش محلات لسه"}</AppText>
-            {openOnly ? <Button kind="secondary" label="اعرض كل المحلات" onPress={() => setOpenOnly(false)} /> : null}
-          </View>
-        }
-      />
-      <CartBar />
-    </SafeAreaView>
+    <View style={styles.screen}>
+      <HomeHeader />
+      {shops === undefined || categories === undefined ? (
+        <HomeSkeleton />
+      ) : (
+        <>
+          <FlatList
+            data={visibleShops}
+            keyExtractor={(shop) => shop._id}
+            contentContainerStyle={styles.list}
+            renderItem={({ item }) => <ShopCard shop={item} now={now} />}
+            ListHeaderComponent={
+              <View style={styles.header}>
+                <DeliveryPausedBanner />
+                <LiveOrderBanner />
+                <ScrollView
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  contentContainerStyle={styles.circles}
+                  style={styles.bleed}>
+                  {categories.map((c) => (
+                    <Pressable
+                      key={c._id}
+                      accessibilityRole="link"
+                      onPress={() => router.push({ pathname: "/category/[id]", params: { id: c._id } })}
+                      style={({ pressed }) => [styles.category, pressed && styles.pressed]}>
+                      <PhotoBox imageUrl={c.imageUrl} size={64} style={styles.circle} />
+                      <AppText variant="caption" numberOfLines={1}>
+                        {c.name}
+                      </AppText>
+                    </Pressable>
+                  ))}
+                </ScrollView>
+                <OrderAgainStrip />
+                <AppText variant="title">كل المحلات</AppText>
+                <ScrollView
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  contentContainerStyle={styles.chips}
+                  style={styles.bleed}>
+                  <Chip label="مفتوح دلوقتي" selected={openOnly} onPress={() => setOpenOnly(!openOnly)} />
+                  {sorts.map(({ key, label }) => (
+                    <Chip key={key} label={label} selected={sort === key} onPress={() => setSort(sort === key ? null : key)} />
+                  ))}
+                </ScrollView>
+              </View>
+            }
+            ListEmptyComponent={
+              <View style={styles.empty}>
+                <Ionicons name="moon" size={40} color={colors.muted} />
+                <AppText tone="muted">{openOnly ? "مفيش محلات مفتوحة دلوقتي" : "مفيش محلات لسه"}</AppText>
+                {openOnly ? <Button kind="secondary" label="اعرض كل المحلات" onPress={() => setOpenOnly(false)} /> : null}
+              </View>
+            }
+          />
+          <CartBar />
+        </>
+      )}
+    </View>
   );
 }
 
 function HomeSkeleton() {
   return (
-    <SafeAreaView style={styles.screen} edges={["top"]}>
-      <View style={[styles.list, styles.header]} accessibilityLabel="بيحمل" aria-busy>
-        <Skeleton width={160} height={20} />
-        <Skeleton height={48} radius={radius.md} />
-        <View style={styles.circles}>
-          {[0, 1, 2, 3, 4].map((i) => (
-            <Skeleton key={i} width={64} height={64} radius={32} />
-          ))}
-        </View>
-        <Skeleton width={120} height={24} />
-        {[0, 1].map((i) => (
-          <Skeleton key={i} height={210} radius={radius.lg} />
+    <View style={[styles.list, styles.header]} accessibilityLabel="بيحمل" aria-busy>
+      <View style={styles.circles}>
+        {[0, 1, 2, 3, 4].map((i) => (
+          <Skeleton key={i} width={64} height={64} radius={32} />
         ))}
       </View>
-    </SafeAreaView>
+      <Skeleton width={120} height={24} />
+      {[0, 1].map((i) => (
+        <Skeleton key={i} height={210} radius={radius.lg} />
+      ))}
+    </View>
   );
 }
 
@@ -135,17 +128,6 @@ const styles = StyleSheet.create({
   list: { padding: space.lg, paddingBottom: CART_BAR_SPACE, gap: space.lg },
   header: { gap: space.lg },
   pressed: { opacity: 0.85 },
-  search: {
-    minHeight: 48,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: space.sm,
-    paddingHorizontal: space.md,
-    borderRadius: radius.md,
-    borderWidth: 1.5,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
-  },
   bleed: { marginHorizontal: -space.lg },
   circles: { flexDirection: "row", gap: space.md, paddingHorizontal: space.lg },
   category: { width: 72, alignItems: "center", gap: space.xs },

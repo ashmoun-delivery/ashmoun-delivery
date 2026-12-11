@@ -14,3 +14,7 @@ export function addressIcon(label: string): IconName {
 export function toAddress(label: string) {
   return label.startsWith("ال") ? `ل${label.slice(1)}` : "للعنوان ده";
 }
+
+export function addressName(address: { label: string; street: string }) {
+  return address.label === ADDRESS_LABELS[2].label ? address.street : address.label;
+}
