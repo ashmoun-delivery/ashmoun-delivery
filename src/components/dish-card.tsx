@@ -33,6 +33,10 @@ function fromPrice({ price, optionGroups }: Doc<"products">) {
   }, price);
 }
 
+export function priceLabel(product: Doc<"products">) {
+  return product.optionGroups.length > 0 ? `من ${formatPrice(fromPrice(product))}` : formatPrice(product.price);
+}
+
 /** Splits dishes into rows of two for the photo grid; a row's second cell is missing at an odd end. */
 export function pairs<T>(items: T[]) {
   const rows: [T, ...T[]][] = [];
@@ -46,7 +50,7 @@ export function DishCard({ product, shop, now, subtitle, showClosed = false, onO
   const hasOptions = product.optionGroups.length > 0;
   const orderable = product.available && isShopOpen(shop, now);
   const openSheet = () => router.push({ pathname: "/product/[id]", params: { id: product._id } });
-  const price = hasOptions ? `من ${formatPrice(fromPrice(product))}` : formatPrice(product.price);
+  const price = priceLabel(product);
 
   function add() {
     if (hasOptions) return openSheet();
