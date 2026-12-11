@@ -2,7 +2,7 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { useMutation } from "convex/react";
 import * as Location from "expo-location";
 import { useState } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import { Keyboard, Pressable, StyleSheet, View } from "react-native";
 import { api } from "@/convex/_generated/api";
 import type { Doc } from "@/convex/_generated/dataModel";
 import { DELIVERY_AREA } from "@/constants";
@@ -39,6 +39,10 @@ export function AddressForm({ title, address, submitLabel, onSaved, onDelete }: 
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [picking, setPicking] = useState(false);
+  const pick = () => {
+    Keyboard.dismiss();
+    setPicking(true);
+  };
   const point = location.kind === "saved" || location.kind === "set" ? location.point : undefined;
 
   async function locate() {
@@ -106,9 +110,9 @@ export function AddressForm({ title, address, submitLabel, onSaved, onDelete }: 
       {!canPickOnMap ? (
         <LocationButton state={location} onPress={() => void locate()} />
       ) : point ? (
-        <PinPreview point={point} onPress={() => setPicking(true)} />
+        <PinPreview point={point} onPress={pick} />
       ) : (
-        <MapButton onPress={() => setPicking(true)} />
+        <MapButton onPress={pick} />
       )}
       {picking ? (
         <PinPicker

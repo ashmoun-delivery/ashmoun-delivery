@@ -43,10 +43,11 @@ export default function Checkout() {
   }, [needsSignIn]);
 
   useEffect(() => {
+    if (addresses?.length) addressOpened.current = true;
     if (!focused || !needsAddress || addressOpened.current) return;
     addressOpened.current = true;
     openAddress();
-  }, [focused, needsAddress]);
+  }, [focused, needsAddress, addresses?.length]);
 
   if (!placed && !hasCart) return <Redirect href="/cart" />;
   if (isLoading || (isAuthenticated && me === undefined)) return <Loading />;
