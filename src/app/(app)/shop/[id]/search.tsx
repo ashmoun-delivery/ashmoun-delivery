@@ -2,8 +2,8 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
 import { router, useLocalSearchParams } from "expo-router";
-import { useState } from "react";
-import { FlatList, Pressable, StyleSheet, View } from "react-native";
+import { useRef, useState, type ComponentRef } from "react";
+import { FlatList, Pressable, StyleSheet, View, type TextInput } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { api } from "@/convex/_generated/api";
 import type { Doc } from "@/convex/_generated/dataModel";
@@ -22,6 +22,7 @@ export default function ShopSearch() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const menu = useQuery(api.catalog.shop, { shopId: id });
   const [query, setQuery] = useState("");
+  const input = useRef<ComponentRef<typeof TextInput>>(null);
   const insets = useSafeAreaInsets();
   const backToMenu = (dish?: string) => router.dismissTo({ pathname: "/shop/[id]", params: { id, dish } });
 
@@ -30,13 +31,14 @@ export default function ShopSearch() {
       <View style={styles.searchRow}>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="اقفل البحث"
+          accessibilityLabel="رجوع للمنيو"
           onPress={() => backToMenu()}
           style={({ pressed }) => [styles.close, pressed && styles.pressed]}>
-          <Ionicons name="close" size={22} color={colors.ink} />
+          <Ionicons name="chevron-forward" size={22} color={colors.ink} />
         </Pressable>
         <View style={styles.field}>
           <SearchBox
+            ref={input}
             autoFocus
             value={query}
             onChangeText={setQuery}
@@ -47,7 +49,10 @@ export default function ShopSearch() {
       {menu === null ? (
         <Unavailable message="المحل ده مش متاح دلوقتي" />
       ) : menu === undefined ? null : (
-        <Results menu={menu} query={query} onClear={() => setQuery("")} onPick={backToMenu} />
+        <Results menu={menu} query={query} onClear={() => {
+            setQuery("");
+            input.current?.focus();
+          }} onPick={backToMenu} />
       )}
     </View>
   );
@@ -70,7 +75,10 @@ function Results({ menu, query, onClear, onPick }: ResultsProps) {
     .flatMap((section) =>
       section.products
         .filter((product) => textMatches(section.name, query) || shopMatches(product, query))
-        .map((product) => ({ product, section: section.name })),
+        .map((product) => ({
+          product,
+          caption: textMatches(`${product.name} ${section.name}`, query) ? section.name : product.description,
+        })),
     )
     .sort((a, b) => Number(b.product.available) - Number(a.product.available));
 
@@ -97,7 +105,7 @@ function Results({ menu, query, onClear, onPick }: ResultsProps) {
   );
 }
 
-function DishRow({ product, section, onPress }: { product: Doc<"products">; section: string; onPress: () => void }) {
+function DishRow({ product, caption, onPress }: { product: Doc<"products">; caption: string; onPress: () => void }) {
   return (
     <Pressable
       accessibilityRole="link"
@@ -105,11 +113,11 @@ function DishRow({ product, section, onPress }: { product: Doc<"products">; sect
       style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
       <PhotoBox imageUrl={product.imageUrl} size={56} style={!product.available && styles.dimmed} />
       <View style={styles.rowBody}>
-        <AppText variant="subtitle" numberOfLines={1} tone={product.available ? "ink" : "muted"}>
+        <AppText variant="subtitle" numberOfLines={2} tone={product.available ? "ink" : "muted"}>
           {product.name}
         </AppText>
         <AppText variant="caption" tone="muted" numberOfLines={1}>
-          {product.available ? section : `${section} · خلص النهارده`}
+          {product.available ? caption : `${caption} · خلص النهارده`}
         </AppText>
       </View>
       <AppText variant="subtitle" tone={product.available ? "primary" : "muted"}>
