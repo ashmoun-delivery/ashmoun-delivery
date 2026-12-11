@@ -14,7 +14,7 @@ import { Pill } from "./pill";
 
 type Props = {
   product: Doc<"products">;
-  shop: Pick<Doc<"shops">, "_id" | "name" | "hours" | "paused">;
+  shop: DishShop;
   now: number;
   /** Second line under the name; the dish description when left out. */
   subtitle?: string;
@@ -26,6 +26,8 @@ type Props = {
   nameLines?: number;
   style?: StyleProp<ViewStyle>;
 };
+
+type DishShop = Pick<Doc<"shops">, "_id" | "name" | "hours" | "paused">;
 
 const NAME_LINE_HEIGHT = 26;
 
@@ -48,16 +50,21 @@ export function pairs<T>(items: T[]) {
   return rows;
 }
 
-export function DishCard({ product, shop, now, subtitle, showClosed = false, onOpen, highlighted = false, nameLines = 1, style }: Props) {
+function openSheet(product: Doc<"products">) {
+  router.push({ pathname: "/product/[id]", params: { id: product._id } });
+}
+
+type ActionProps = { product: Doc<"products">; shop: DishShop; now: number; showClosed?: boolean; onPhoto?: boolean };
+
+/** The dish's add button, its counter once it is in the cart, or why it can't be added. */
+export function DishAction({ product, shop, now, showClosed = false, onPhoto = false }: ActionProps) {
   const line = usePlainLine(product._id);
   const setQuantity = useCart((s) => s.setQuantity);
   const hasOptions = product.optionGroups.length > 0;
   const orderable = product.available && isShopOpen(shop, now);
-  const openSheet = () => router.push({ pathname: "/product/[id]", params: { id: product._id } });
-  const price = priceLabel(product);
 
   function add() {
-    if (hasOptions) return openSheet();
+    if (hasOptions) return openSheet(product);
     void addToCart(
       { id: shop._id, name: shop.name },
       {
@@ -72,13 +79,51 @@ export function DishCard({ product, shop, now, subtitle, showClosed = false, onO
   }
 
   return (
+    <LayoutAnimationConfig skipEntering>
+      {!product.available ? (
+        <View style={styles.soldOut}>
+          <Pill label="خلص النهارده" tone="muted" onSurface={onPhoto} />
+        </View>
+      ) : showClosed && !orderable ? (
+        <View style={styles.soldOut}>
+          <Pill label="مقفول دلوقتي" tone="muted" onSurface={onPhoto} />
+        </View>
+      ) : line && !hasOptions && orderable ? (
+        <Animated.View entering={ZoomIn.duration(160)}>
+          <Counter
+            value={line.quantity}
+            max={MAX_QUANTITY}
+            removable
+            onPhoto={onPhoto}
+            onChange={(next) => setQuantity(line.key, next)}
+          />
+        </Animated.View>
+      ) : (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`ضيف ${product.name}، ${priceLabel(product)}`}
+          accessibilityState={{ disabled: !orderable }}
+          disabled={!orderable}
+          onPress={add}
+          style={({ pressed }) => [styles.addTarget, pressed && styles.addPressed]}>
+          <View style={[styles.add, !onPhoto && styles.addInline, !orderable && styles.addDisabled]}>
+            <Ionicons name="add" size={22} color={orderable ? colors.primary : colors.faint} />
+          </View>
+        </Pressable>
+      )}
+    </LayoutAnimationConfig>
+  );
+}
+
+export function DishCard({ product, shop, now, subtitle, showClosed = false, onOpen, highlighted = false, nameLines = 1, style }: Props) {
+  return (
     <View style={[styles.card, highlighted && styles.highlighted, style]}>
       <View>
         <Pressable
           accessibilityRole="link"
           accessibilityLabel={product.name}
           disabled={onOpen === undefined && !product.available}
-          onPress={onOpen ?? openSheet}
+          onPress={onOpen ?? (() => openSheet(product))}
           style={({ pressed }) => [styles.top, pressed && styles.pressed]}>
           <PhotoBox
             imageUrl={product.imageUrl}
@@ -98,43 +143,11 @@ export function DishCard({ product, shop, now, subtitle, showClosed = false, onO
           ) : null}
         </Pressable>
         <View style={styles.overPhoto}>
-          <LayoutAnimationConfig skipEntering>
-            {!product.available ? (
-              <View style={styles.soldOut}>
-                <Pill label="خلص النهارده" tone="muted" onSurface />
-              </View>
-            ) : showClosed && !orderable ? (
-              <View style={styles.soldOut}>
-                <Pill label="مقفول دلوقتي" tone="muted" onSurface />
-              </View>
-            ) : line && !hasOptions && orderable ? (
-              <Animated.View entering={ZoomIn.duration(160)}>
-                <Counter
-                  value={line.quantity}
-                  max={MAX_QUANTITY}
-                  removable
-                  onPhoto
-                  onChange={(next) => setQuantity(line.key, next)}
-                />
-              </Animated.View>
-            ) : (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={`ضيف ${product.name}، ${price}`}
-                accessibilityState={{ disabled: !orderable }}
-                disabled={!orderable}
-                onPress={add}
-                style={({ pressed }) => [styles.addTarget, pressed && styles.addPressed]}>
-                <View style={[styles.add, !orderable && styles.addDisabled]}>
-                  <Ionicons name="add" size={22} color={orderable ? colors.primary : colors.faint} />
-                </View>
-              </Pressable>
-            )}
-          </LayoutAnimationConfig>
+          <DishAction product={product} shop={shop} now={now} showClosed={showClosed} onPhoto />
         </View>
       </View>
       <AppText variant="subtitle" tone={product.available ? "primary" : "muted"}>
-        {price}
+        {priceLabel(product)}
       </AppText>
     </View>
   );
@@ -176,5 +189,6 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     boxShadow: "0 2px 8px rgba(40, 20, 5, 0.22)",
   },
-  addDisabled: { boxShadow: "none" },
+  addInline: { width: 34, height: 34, borderRadius: 17, backgroundColor: colors.primarySoft, boxShadow: "none" },
+  addDisabled: { boxShadow: "none", backgroundColor: colors.border },
 });

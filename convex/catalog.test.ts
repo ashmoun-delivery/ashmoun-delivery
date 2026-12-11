@@ -23,3 +23,12 @@ test("missing or malformed ids return null instead of throwing", async () => {
   expect(await t.query(api.catalog.product, { productId: "not-an-id" })).toBeNull();
   expect(await t.query(api.catalog.shops, { categoryId: "not-an-id" })).toEqual([]);
 });
+
+test("search folds Arabic spelling variants, needs every word, and groups dishes under their shop", async () => {
+  const t = convexTest(schema, modules);
+  await t.run(seedTestCatalog);
+  const search = async (text: string) =>
+    (await t.query(api.catalog.search, { text })).map((g) => ({ shop: g.shop.name, dishes: g.dishes.map((d) => d.name), more: g.moreDishIds.length }));
+  expect(await search("مَشويه  فرخه")).toEqual([{ shop: "مشويات أبو علي", dishes: ["نص فرخة مشوية"], more: 0 }]);
+  expect(await search("فراخ مشويه")).toEqual([{ shop: "مشويات أبو علي", dishes: [], more: 0 }]);
+});

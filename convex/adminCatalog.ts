@@ -1,6 +1,7 @@
 import { ConvexError, v } from "convex/values";
 import type { Id } from "./_generated/dataModel";
 import { mutation, type MutationCtx } from "./_generated/server";
+import { searchText } from "./lib/search";
 import { requireAdmin } from "./lib/session";
 
 export const setShopPaused = mutation({
@@ -21,8 +22,9 @@ export const renameShop = mutation({
     if (trimmed === "" || trimmed.length > MAX_SHOP_NAME) {
       throw new ConvexError(`اسم المحل لازم يكون من حرف لـ ${MAX_SHOP_NAME} حرف`);
     }
-    if ((await ctx.db.get(shopId)) === null) throw new ConvexError("المحل غير موجود");
-    await ctx.db.patch(shopId, { name: trimmed });
+    const shop = await ctx.db.get(shopId);
+    if (shop === null) throw new ConvexError("المحل غير موجود");
+    await ctx.db.patch(shopId, { name: trimmed, searchText: searchText({ ...shop, name: trimmed }) });
   },
 });
 

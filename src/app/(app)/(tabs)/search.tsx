@@ -1,42 +1,63 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { useQuery } from "convex/react";
+import { useConvexConnectionState, useQuery } from "convex/react";
+import type { FunctionReturnType } from "convex/server";
 import { router, useLocalSearchParams, useNavigation } from "expo-router";
-import { useEffect, useRef, useState, type ComponentRef } from "react";
-import { FlatList, Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
+import { useEffect, useRef, useState, type ComponentProps, type ComponentRef } from "react";
+import { FlatList, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { api } from "@/convex/_generated/api";
-import type { Doc } from "@/convex/_generated/dataModel";
+import type { Doc, Id } from "@/convex/_generated/dataModel";
+import { isShopOpen } from "@/convex/lib/hours";
+import { matchRanges } from "@/convex/lib/search";
 import { AppText } from "@/components/app-text";
 import { Button } from "@/components/button";
 import { CART_BAR_SPACE, CartBar } from "@/components/cart-bar";
-import { DishCard, pairs } from "@/components/dish-card";
+import { DishAction, priceLabel } from "@/components/dish-card";
 import { PhotoBox } from "@/components/photo-box";
 import { SearchBox } from "@/components/search-box";
 import { ShopStatusPill } from "@/components/shop-status";
 import { Skeleton } from "@/components/skeleton";
-import { openFirst, shopMatches } from "@/lib/search";
 import { useEtaMinutes } from "@/lib/eta";
 import { useNow } from "@/lib/use-now";
-import { colors, radius, space } from "@/theme";
+import { card, colors, fonts, itemCount, radius, space } from "@/theme";
 
-const MAX_DISHES = 30;
+type Group = FunctionReturnType<typeof api.catalog.search>[number];
+
+const SEARCH_DELAY_MS = 250;
+const SNIPPET_LEAD = 16;
 
 export default function Search() {
   const [query, setQuery] = useState("");
+  const [term, setTerm] = useState("");
   const input = useRef<ComponentRef<typeof TextInput>>(null);
   const navigation = useNavigation();
   const { focus } = useLocalSearchParams<{ focus?: string }>();
-  const shops = useQuery(api.catalog.shops, {});
-  const dishes = useQuery(api.catalog.dishes);
+  const results = useQuery(api.catalog.search, term === "" ? "skip" : { text: term });
+  const [shown, setShown] = useState<{ term: string; groups: Group[] }>();
+  const connection = useConvexConnectionState();
+  const offline = !connection.isWebSocketConnected && connection.connectionRetries > 0;
+  const typing = query.trim() !== "";
+  if (!typing && shown !== undefined) setShown(undefined);
+  if (typing && results !== undefined && results !== shown?.groups) setShown({ term, groups: results });
+
+  function changeQuery(text: string) {
+    setQuery(text);
+    if (text.trim() === "") setTerm("");
+  }
 
   useEffect(() => {
     if (focus) input.current?.focus();
   }, [focus]);
 
+  useEffect(() => {
+    const id = setTimeout(() => setTerm(query.trim()), SEARCH_DELAY_MS);
+    return () => clearTimeout(id);
+  }, [query]);
+
   useEffect(
     () =>
       navigation.addListener("blur", () => {
         const tabs = navigation.getState();
-        if (tabs && tabs.routes[tabs.index]?.name !== "search") setQuery("");
+        if (tabs && tabs.routes[tabs.index]?.name !== "search") changeQuery("");
       }),
     [navigation],
   );
@@ -44,121 +65,180 @@ export default function Search() {
   return (
     <View style={styles.screen}>
       <View style={styles.searchRow}>
-        <SearchBox ref={input} value={query} onChangeText={setQuery} placeholder="دور على أكلة أو محل" />
+        <SearchBox ref={input} value={query} onChangeText={changeQuery} placeholder="دور على أكلة أو محل" />
       </View>
-      {query.trim() !== "" ? <Results query={query} onClear={() => setQuery("")} shops={shops} dishes={dishes} /> : <CategoryGrid />}
+      {!typing ? (
+        <CategoryGrid />
+      ) : shown === undefined ? (
+        offline ? (
+          <Offline />
+        ) : (
+          <ResultsSkeleton />
+        )
+      ) : (
+        <View style={[styles.grow, query.trim() !== shown.term && styles.stale]}>
+          <Results term={shown.term} groups={shown.groups} onClear={() => changeQuery("")} />
+        </View>
+      )}
       <CartBar />
     </View>
   );
 }
 
-type ResultsProps = {
-  query: string;
-  onClear: () => void;
-  shops: Doc<"shops">[] | undefined;
-  dishes: Doc<"products">[] | undefined;
-};
+function ResultsSkeleton() {
+  return (
+    <View style={styles.list} aria-busy>
+      {[0, 1].map((i) => (
+        <Skeleton key={i} height={200} radius={radius.lg} />
+      ))}
+    </View>
+  );
+}
 
-function Results({ query, onClear, shops, dishes }: ResultsProps) {
+function Offline() {
+  return (
+    <View style={styles.empty}>
+      <Ionicons name="cloud-offline-outline" size={40} color={colors.muted} />
+      <AppText tone="muted" style={styles.emptyText}>
+        مفيش إنترنت، هنكمل البحث أول ما النت يرجع
+      </AppText>
+    </View>
+  );
+}
+
+function Results({ term, groups, onClear }: { term: string; groups: Group[]; onClear: () => void }) {
   const now = useNow();
 
-  if (shops === undefined || dishes === undefined) {
-    return (
-      <View style={styles.list}>
-        <Skeleton height={64} radius={radius.lg} />
-        <View style={styles.row}>
-          <Skeleton width="48%" height={180} radius={radius.lg} />
-          <Skeleton width="48%" height={180} radius={radius.lg} />
-        </View>
-      </View>
-    );
-  }
-
-  const shopResults = openFirst(
-    shops.filter((s) => shopMatches(s, query)),
-    now,
-  );
-  const shopsById = new Map(shops.map((shop) => [shop._id, shop]));
-  const dishResults = dishes
-    .filter((product) => shopMatches(product, query))
-    .sort((a, b) => Number(b.available) - Number(a.available))
-    .flatMap((product) => {
-      const shop = shopsById.get(product.shopId);
-      return shop ? [{ product, shop }] : [];
-    })
-    .slice(0, MAX_DISHES);
-
-  if (shopResults.length === 0 && dishResults.length === 0) {
+  if (groups.length === 0) {
     return (
       <View style={styles.empty}>
         <Ionicons name="search" size={40} color={colors.muted} />
-        <AppText tone="muted">{`مفيش نتايج لـ "${query.trim()}"`}</AppText>
+        <AppText tone="muted" style={styles.emptyText}>{`مفيش نتايج لـ "${term}"`}</AppText>
         <Button kind="secondary" label="امسح البحث" onPress={onClear} />
       </View>
     );
   }
 
+  const openFirst = [...groups].sort((a, b) => Number(isShopOpen(b.shop, now)) - Number(isShopOpen(a.shop, now)));
   return (
     <ScrollView keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" contentContainerStyle={styles.list}>
-      {shopResults.length > 0 ? (
-        <View style={styles.section}>
-          <AppText variant="caption" tone="mutedInk">
-            محلات
-          </AppText>
-          {shopResults.map((shop) => (
-            <ShopRow key={shop._id} shop={shop} now={now} />
-          ))}
-        </View>
-      ) : null}
-      {dishResults.length > 0 ? (
-        <View style={styles.section}>
-          <AppText variant="caption" tone="mutedInk">
-            أطباق
-          </AppText>
-          {pairs(dishResults).map((pair) => (
-            <View key={pair[0].product._id} style={styles.row}>
-              {pair.map(({ product, shop }) => (
-                <DishCard
-                  key={product._id}
-                  product={product}
-                  shop={shop}
-                  now={now}
-                  subtitle={shop.name}
-                  onOpen={() => router.push({ pathname: "/shop/[id]", params: { id: shop._id, dish: product._id } })}
-                  style={styles.cell}
-                />
-              ))}
-              {pair.length === 1 ? <View style={styles.cell} /> : null}
-            </View>
-          ))}
-        </View>
-      ) : null}
+      {openFirst.map((group) => (
+        <ShopResult key={group.shop._id} group={group} term={term} now={now} />
+      ))}
     </ScrollView>
   );
 }
 
-function ShopRow({ shop, now }: { shop: Doc<"shops">; now: number }) {
+function openShop(shopId: Id<"shops">, dish?: Id<"products">, q?: string) {
+  router.push({ pathname: "/shop/[id]", params: { id: shopId, ...(dish && { dish }), ...(q && { q }) } });
+}
+
+function descriptionMatch({ name, description }: { name: string; description: string }, term: string) {
+  if (matchRanges(name, term).length > 0) return undefined;
+  const first = matchRanges(description, term)[0];
+  if (first === undefined) return undefined;
+  const cut = description.lastIndexOf(" ", first.start - SNIPPET_LEAD);
+  return first.start <= SNIPPET_LEAD || cut === -1 ? description : `…${description.slice(cut + 1)}`;
+}
+
+function ShopResult({ group: { shop, dishes, moreDishIds }, term, now }: { group: Group; term: string; now: number }) {
   const etaMinutes = useEtaMinutes(shop.prepMinutes);
+  const open = isShopOpen(shop, now);
+  const firstMore = moreDishIds[0];
+  const snippet = descriptionMatch(shop, term);
   return (
-    <Pressable
-      accessibilityRole="link"
-      onPress={() => router.push({ pathname: "/shop/[id]", params: { id: shop._id } })}
-      style={({ pressed }) => [styles.shopRow, pressed && styles.pressed]}>
-      <PhotoBox imageUrl={shop.imageUrl} size={56} />
-      <View style={styles.shopBody}>
-        <AppText variant="subtitle" numberOfLines={1}>
-          {shop.name}
-        </AppText>
-        <View style={styles.shopMeta}>
-          <Ionicons name="star" size={12} color={colors.warning} />
-          <AppText variant="caption" tone="muted">
-            {etaMinutes === undefined ? shop.rating.toFixed(1) : `${shop.rating.toFixed(1)} · ${etaMinutes} د`}
-          </AppText>
-          <ShopStatusPill shop={shop} now={now} />
+    <View style={styles.box}>
+      <Pressable
+        accessibilityRole="link"
+        onPress={() => openShop(shop._id)}
+        style={({ pressed }) => [styles.shopHeader, pressed && styles.pressed]}>
+        <PhotoBox imageUrl={shop.imageUrl} size={48} style={!open && styles.dimmed} />
+        <View style={styles.grow}>
+          <Highlighted text={shop.name} term={term} variant="subtitle" numberOfLines={1} style={styles.shopName} />
+          {snippet === undefined ? null : (
+            <Highlighted text={snippet} term={term} variant="caption" tone="muted" numberOfLines={1} />
+          )}
+          <View style={styles.shopMeta}>
+            <Ionicons name="star" size={12} color={colors.warning} />
+            <AppText variant="caption" tone="muted">
+              {etaMinutes === undefined ? shop.rating.toFixed(1) : `${shop.rating.toFixed(1)} · ${etaMinutes} د`}
+            </AppText>
+            <ShopStatusPill shop={shop} now={now} />
+          </View>
         </View>
-      </View>
-      <Ionicons name="chevron-back" size={18} color={colors.faint} />
-    </Pressable>
+        <View style={styles.shopLink}>
+          <AppText variant="caption" tone="primary">
+            المحل
+          </AppText>
+          <Ionicons name="chevron-back" size={14} color={colors.primary} />
+        </View>
+      </Pressable>
+      {dishes.map((product) => (
+        <DishRow key={product._id} product={product} shop={shop} term={term} now={now} dimmed={!open} />
+      ))}
+      {firstMore === undefined ? null : (
+        <Pressable
+          accessibilityRole="link"
+          onPress={() => openShop(shop._id, firstMore, term)}
+          style={({ pressed }) => [styles.more, pressed && styles.pressed]}>
+          <AppText variant="caption" tone="primary">
+            {`شوف ${itemCount(moreDishIds.length)} كمان`}
+          </AppText>
+        </Pressable>
+      )}
+    </View>
+  );
+}
+
+type DishRowProps = { product: Doc<"products">; shop: Doc<"shops">; term: string; now: number; dimmed: boolean };
+
+function DishRow({ product, shop, term, now, dimmed }: DishRowProps) {
+  const muted = dimmed || !product.available;
+  const snippet = descriptionMatch(product, term);
+  return (
+    <View style={styles.dishRow}>
+      <Pressable
+        accessibilityRole="link"
+        accessibilityLabel={product.name}
+        onPress={() => openShop(shop._id, product._id)}
+        style={({ pressed }) => [styles.dishMain, pressed && styles.pressed]}>
+        <PhotoBox imageUrl={product.imageUrl} size={56} style={muted && styles.dimmed} />
+        <View style={styles.grow}>
+          <Highlighted text={product.name} term={term} variant="subtitle" tone={muted ? "muted" : "ink"} numberOfLines={2} />
+          {snippet === undefined ? null : (
+            <Highlighted text={snippet} term={term} variant="caption" tone="muted" numberOfLines={1} />
+          )}
+          <AppText variant="caption" tone={muted ? "muted" : "mutedInk"}>
+            {priceLabel(product)}
+          </AppText>
+        </View>
+      </Pressable>
+      <DishAction product={product} shop={shop} now={now} />
+    </View>
+  );
+}
+
+type HighlightedProps = Omit<ComponentProps<typeof AppText>, "children"> & { text: string; term: string };
+
+function Highlighted({ text, term, ...props }: HighlightedProps) {
+  const ranges = matchRanges(text, term);
+  const parts = ranges.flatMap((range, i) => [
+    { key: `t${i}`, text: text.slice(ranges[i - 1]?.end ?? 0, range.start), match: false },
+    { key: `m${i}`, text: text.slice(range.start, range.end), match: true },
+  ]);
+  parts.push({ key: "end", text: text.slice(ranges.at(-1)?.end ?? 0), match: false });
+  return (
+    <AppText {...props}>
+      {parts.map((part) =>
+        part.match ? (
+          <Text key={part.key} style={styles.match}>
+            {part.text}
+          </Text>
+        ) : (
+          part.text
+        ),
+      )}
+    </AppText>
   );
 }
 
@@ -203,22 +283,31 @@ const styles = StyleSheet.create({
   screen: { flex: 1 },
   searchRow: { paddingHorizontal: space.lg, paddingTop: space.sm, paddingBottom: space.xs },
   list: { padding: space.lg, paddingBottom: CART_BAR_SPACE, gap: space.md },
-  section: { gap: space.md },
   row: { flexDirection: "row", gap: space.md },
-  cell: { flex: 1 },
   skeletonGrid: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between" },
   tile: { flex: 1, gap: space.xs },
   tilePhoto: { height: 110, borderRadius: radius.lg },
   pressed: { opacity: 0.85 },
-  shopRow: {
+  grow: { flex: 1 },
+  dimmed: { opacity: 0.45 },
+  stale: { opacity: 0.6 },
+  match: { color: colors.primary },
+  box: { ...card, overflow: "hidden" },
+  shopName: { fontFamily: fonts.bold },
+  shopHeader: { flexDirection: "row", alignItems: "center", gap: space.md, padding: space.md },
+  shopMeta: { flexDirection: "row", alignItems: "center", gap: 4, flexWrap: "wrap" },
+  shopLink: { flexDirection: "row", alignItems: "center", gap: 2 },
+  dishRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: space.md,
-    paddingBottom: space.md,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border,
+    gap: space.sm,
+    paddingVertical: space.sm,
+    paddingHorizontal: space.md,
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
   },
-  shopBody: { flex: 1, gap: 2 },
-  shopMeta: { flexDirection: "row", alignItems: "center", gap: 4, flexWrap: "wrap" },
-  empty: { alignItems: "center", gap: space.sm, paddingVertical: space.xl },
+  dishMain: { flex: 1, flexDirection: "row", alignItems: "center", gap: space.md },
+  more: { minHeight: 44, alignItems: "center", justifyContent: "center", borderTopWidth: 1, borderTopColor: colors.border },
+  empty: { alignItems: "center", gap: space.sm, paddingVertical: space.xl, paddingHorizontal: space.lg },
+  emptyText: { textAlign: "center" },
 });

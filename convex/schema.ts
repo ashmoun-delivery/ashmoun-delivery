@@ -103,7 +103,10 @@ export default defineSchema({
     prepMinutes: v.number(),
     rating: v.number(),
     ratingCount: v.optional(v.number()),
-  }).index("by_category", ["categoryId"]),
+    searchText: v.optional(v.string()),
+  })
+    .index("by_category", ["categoryId"])
+    .searchIndex("search", { searchField: "searchText" }),
 
   menuSections: defineTable({
     shopId: v.id("shops"),
@@ -121,9 +124,11 @@ export default defineSchema({
     imageId: v.optional(v.id("_storage")),
     available: v.boolean(),
     optionGroups: v.array(optionGroup),
+    searchText: v.optional(v.string()),
   })
     .index("by_shop", ["shopId"])
-    .index("by_section", ["sectionId"]),
+    .index("by_section", ["sectionId"])
+    .searchIndex("search", { searchField: "searchText" }),
 
   homeBanners: defineTable({
     imageId: v.id("_storage"),

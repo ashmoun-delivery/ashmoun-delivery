@@ -57,6 +57,12 @@ export function formatPrice(amount: number) {
   return `${Number.isInteger(amount) ? amount : amount.toFixed(2)}\u00A0ج.م`;
 }
 
+export function itemCount(count: number) {
+  if (count === 1) return "صنف واحد";
+  if (count === 2) return "صنفين";
+  return count <= 10 ? `${count} أصناف` : `${count} صنف`;
+}
+
 export const stackScreenOptions = {
   contentStyle: { backgroundColor: colors.background },
   headerShadowVisible: false,
