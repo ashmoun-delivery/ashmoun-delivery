@@ -71,7 +71,7 @@ export function ShopCard({ shop, now, dishes = [] }: Props) {
       {shown.length > 0 ? (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.dishes}>
           {shown.map((product) => (
-            <DishCard key={product._id} product={product} shop={shop} now={now} subtitle="" style={styles.dish} />
+            <DishCard key={product._id} product={product} shop={shop} now={now} subtitle="" nameLines={2} style={styles.dish} />
           ))}
         </ScrollView>
       ) : null}
