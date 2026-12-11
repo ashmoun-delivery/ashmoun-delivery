@@ -9,7 +9,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Path } from "react-native-svg";
 import { api } from "@/convex/_generated/api";
 import { AppText } from "@/components/app-text";
-import { DELIVERY_AREA } from "@/constants";
+import { DELIVERY_CITY } from "@/constants";
 import { addressName } from "@/lib/address";
 import { colors, fonts, radius, space } from "@/theme";
 
@@ -20,11 +20,11 @@ export function HomeHeader() {
   const addresses = useQuery(api.addresses.mine, isAuthenticated ? {} : "skip");
   const address = addresses?.[0];
 
-  const place = !isAuthenticated
-    ? DELIVERY_AREA
+  const [label, place] = !isAuthenticated
+    ? ["بنوصل داخل", DELIVERY_CITY]
     : address
-      ? `التوصيل إلى ${addressName(address)}`
-      : "حدد عنوان التوصيل";
+      ? ["التوصيل إلى", addressName(address)]
+      : ["التوصيل إلى", "حدد عنوانك"];
 
   return (
     <View>
@@ -35,10 +35,15 @@ export function HomeHeader() {
           accessibilityHint={isAuthenticated ? "يفتح عناوينك" : "يفتح تسجيل الدخول"}
           onPress={() => router.push(isAuthenticated ? "/addresses" : "/sign-in")}
           style={({ pressed }) => [styles.address, pressed && styles.pressed]}>
-          <AppText variant="title" tone="onPrimary" numberOfLines={1} style={styles.place}>
-            {place}
+          <AppText variant="caption" tone="onPrimary" style={styles.label}>
+            {label}
           </AppText>
-          <Ionicons name="chevron-down" size={20} color={colors.onPrimary} />
+          <View style={styles.placeRow}>
+            <AppText tone="onPrimary" numberOfLines={1} style={styles.place}>
+              {place}
+            </AppText>
+            <Ionicons name="chevron-down" size={16} color={colors.onPrimary} />
+          </View>
         </Pressable>
         <Pressable
           accessibilityRole="button"
@@ -111,8 +116,10 @@ function Wave() {
 
 const styles = StyleSheet.create({
   header: { backgroundColor: colors.primary, paddingHorizontal: space.lg, paddingBottom: space.md, gap: space.sm },
-  address: { minHeight: 44, flexDirection: "row", alignItems: "center", gap: space.xs, alignSelf: "flex-start", maxWidth: "100%" },
-  place: { flexShrink: 1 },
+  address: { minHeight: 44, justifyContent: "center", alignSelf: "flex-start", maxWidth: "100%" },
+  label: { fontSize: 12, lineHeight: 16, opacity: 0.82 },
+  placeRow: { flexDirection: "row", alignItems: "center", gap: space.xs },
+  place: { flexShrink: 1, fontFamily: fonts.bold },
   pressed: { opacity: 0.85 },
   search: {
     minHeight: 50,
