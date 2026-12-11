@@ -6,6 +6,7 @@ import { cartCount, cartShops, cartSubtotal, useCart, useCartQuote } from "@/lib
 import { useToastClearance } from "@/lib/toast";
 import { colors, formatPrice, radius, space } from "@/theme";
 import { AppText } from "./app-text";
+import { shopCount } from "./price-summary";
 
 // Lists that show the bar reserve this much bottom space so their last row stays reachable.
 export const CART_BAR_SPACE = 96;
@@ -37,7 +38,7 @@ export function CartBar({ overSafeArea = false }: { overSafeArea?: boolean }) {
                 عرض السلة
               </AppText>
               <AppText variant="caption" tone="onPrimary" numberOfLines={1}>
-                {shops.length === 1 ? shops[0].shop.name : `من ${shops.length} محلات`}
+                {shops.length === 1 ? shops[0].shop.name : `من ${shopCount(shops.length)}`}
               </AppText>
             </View>
             <AppText variant="subtitle" tone="onPrimary">

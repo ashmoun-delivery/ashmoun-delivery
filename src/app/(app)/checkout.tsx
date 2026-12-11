@@ -150,7 +150,7 @@ function Review({ address, onPlaced }: { address: Doc<"addresses">; onPlaced: ()
       clear();
       router.dismissAll();
       router.push({ pathname: "/order/[id]", params: { id: orderId } });
-      showToast({ message: "طلبك وصل للمحل", icon: "checkmark-circle" });
+      showToast({ message: (priced?.shops.length ?? 0) > 1 ? "طلبك وصل للمحلات" : "طلبك وصل للمحل", icon: "checkmark-circle" });
     } catch (e) {
       setError(errorMessage(e));
       setPlacing(false);

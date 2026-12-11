@@ -8,10 +8,10 @@ type Props = {
   extraShops: { count: number; fee: number } | undefined;
 };
 
-function extraShopsLabel(count: number) {
-  if (count === 1) return "محل زيادة";
-  if (count === 2) return "محلين زيادة";
-  return `${count} محلات زيادة`;
+export function shopCount(count: number) {
+  if (count === 1) return "محل";
+  if (count === 2) return "محلين";
+  return count <= 10 ? `${count} محلات` : `${count} محل`;
 }
 
 export function PriceSummary({ subtotal, deliveryFee, extraShops }: Props) {
@@ -21,7 +21,7 @@ export function PriceSummary({ subtotal, deliveryFee, extraShops }: Props) {
       <Row label="المجموع" value={subtotal === undefined ? "..." : formatPrice(subtotal)} />
       <Row label="التوصيل" value={deliveryFee === undefined ? "..." : formatPrice(deliveryFee)} />
       {extraShops && extraShops.count > 0 ? (
-        <Row label={extraShopsLabel(extraShops.count)} value={formatPrice(extraShops.fee)} />
+        <Row label={`${shopCount(extraShops.count)} زيادة`} value={formatPrice(extraShops.fee)} />
       ) : null}
       <View style={styles.divider} />
       <Row label="الإجمالي" value={known ? formatPrice(subtotal + deliveryFee + extraShops.fee) : "..."} strong />
