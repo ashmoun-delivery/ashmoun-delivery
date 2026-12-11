@@ -204,13 +204,23 @@ export default function OrderTracking() {
         ) : null}
 
         <View style={styles.card}>
-          {itemsByShop(order).map(({ shop, items }, shopIndex) => (
+          {order.shops.length > 1 ? (
+            <View style={styles.row}>
+              <AppText variant="subtitle" style={styles.grow}>
+                طلبك
+              </AppText>
+              <AppText variant="subtitle" tone="primary">
+                {formatPrice(order.total)}
+              </AppText>
+            </View>
+          ) : null}
+          {itemsByShop(order).map(({ shop, items }) => (
             <View key={shop.shopId} style={styles.shopItems}>
               <View style={styles.row}>
-                <AppText variant="subtitle" style={styles.grow}>
+                <AppText variant="subtitle" tone={order.shops.length > 1 ? "muted" : undefined} style={styles.grow}>
                   {shop.name}
                 </AppText>
-                {shopIndex === 0 ? (
+                {order.shops.length === 1 ? (
                   <AppText variant="subtitle" tone="primary">
                     {formatPrice(order.total)}
                   </AppText>
