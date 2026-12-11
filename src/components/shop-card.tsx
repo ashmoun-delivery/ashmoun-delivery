@@ -1,6 +1,6 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { router } from "expo-router";
-import { Pressable, StyleSheet, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import type { Doc } from "@/convex/_generated/dataModel";
 import { useEtaMinutes } from "@/lib/eta";
 import { card, colors, formatPrice, radius, space } from "@/theme";
@@ -9,19 +9,19 @@ import { DishCard } from "./dish-card";
 import { PhotoBox } from "./photo-box";
 import { ShopStatusPill, shopState } from "./shop-status";
 
-const DISH_COLUMNS = 3;
+const MAX_DISHES = 6;
 
 type Props = {
   shop: Doc<"shops">;
   now: number;
-  /** Dishes to show under the shop, in order; only the first three fit. */
+  /** Dishes to show in a row under the shop, in order; the first six are shown. */
   dishes?: Doc<"products">[];
 };
 
 export function ShopCard({ shop, now, dishes = [] }: Props) {
   const open = shopState(shop, now) === "open";
   const etaMinutes = useEtaMinutes(shop.prepMinutes);
-  const shown = dishes.slice(0, DISH_COLUMNS);
+  const shown = dishes.slice(0, MAX_DISHES);
   const details = [shop.minOrder ? `أقل طلب ${formatPrice(shop.minOrder)}` : "", shop.description].filter(Boolean).join(" · ");
   return (
     <View style={styles.card}>
@@ -69,14 +69,11 @@ export function ShopCard({ shop, now, dishes = [] }: Props) {
         </View>
       </Pressable>
       {shown.length > 0 ? (
-        <View style={styles.dishes}>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.dishes}>
           {shown.map((product) => (
             <DishCard key={product._id} product={product} shop={shop} now={now} subtitle="" style={styles.dish} />
           ))}
-          {Array.from({ length: DISH_COLUMNS - shown.length }, (_, i) => (
-            <View key={i} style={styles.dish} />
-          ))}
-        </View>
+        </ScrollView>
       ) : null}
     </View>
   );
@@ -115,5 +112,5 @@ const styles = StyleSheet.create({
   name: { flex: 1 },
   rating: { fontVariant: ["tabular-nums"] },
   dishes: { flexDirection: "row", gap: space.sm, paddingHorizontal: space.md, paddingBottom: space.md },
-  dish: { flex: 1 },
+  dish: { width: 128 },
 });
