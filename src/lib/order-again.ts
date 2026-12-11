@@ -3,8 +3,9 @@ import { router } from "expo-router";
 import { useState } from "react";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
-import { addToCart, useCart } from "./cart";
+import { useCart } from "./cart";
 import { errorMessage } from "./errors";
+import { haptics } from "./haptics";
 import { showToast } from "./toast";
 
 function leftOutNote(names: string[]) {
@@ -20,14 +21,13 @@ export function useOrderAgain() {
     if (pendingId !== null) return;
     setPendingId(orderId);
     try {
-      const { shop, lines, leftOut, hadNotes } = await convex.query(api.reorder.lines, { orderId });
-      const [first, ...rest] = lines;
-      if (first === undefined) {
-        showToast({ message: `مفيش حاجة من الطلب ده متاحة في ${shop.name} دلوقتي`, tone: "error" });
+      const { lines, leftOut, hadNotes } = await convex.query(api.reorder.lines, { orderId });
+      if (lines.length === 0) {
+        showToast({ message: "مفيش حاجة من الطلب ده متاحة دلوقتي", tone: "error" });
         return;
       }
-      if (!(await addToCart(shop, first))) return;
-      for (const line of rest) useCart.getState().add(shop, line);
+      haptics.tap();
+      for (const line of lines) useCart.getState().add(line);
       router.push("/cart");
       showToast({
         message: `اتضاف للسلة${leftOutNote(leftOut)}${hadNotes ? " · اكتب ملاحظات الأصناف تاني لو محتاجها" : ""}`,

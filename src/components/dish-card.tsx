@@ -65,17 +65,15 @@ export function DishAction({ product, shop, now, showClosed = false, onPhoto = f
 
   function add() {
     if (hasOptions) return openSheet(product);
-    void addToCart(
-      { id: shop._id, name: shop.name },
-      {
-        productId: product._id,
-        name: product.name,
-        optionsLabel: "",
-        selections: [],
-        unitPrice: product.price,
-        quantity: 1,
-      },
-    );
+    addToCart({
+      shop: { id: shop._id, name: shop.name },
+      productId: product._id,
+      name: product.name,
+      optionsLabel: "",
+      selections: [],
+      unitPrice: product.price,
+      quantity: 1,
+    });
   }
 
   return (

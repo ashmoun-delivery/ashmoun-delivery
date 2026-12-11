@@ -67,21 +67,18 @@ export default function Product() {
     });
   }
 
-  async function add() {
+  function add() {
     if (priced.kind !== "ok") return;
-    const added = await addToCart(
-      { id: shop._id, name: shop.name },
-      {
-        productId: product._id,
-        name: product.name,
-        optionsLabel: priced.optionsLabel,
-        selections: selections.filter((s) => s.optionKeys.length > 0),
-        note: note.trim() || undefined,
-        unitPrice: priced.unitPrice,
-        quantity,
-      },
-    );
-    if (!added) return;
+    addToCart({
+      shop: { id: shop._id, name: shop.name },
+      productId: product._id,
+      name: product.name,
+      optionsLabel: priced.optionsLabel,
+      selections: selections.filter((s) => s.optionKeys.length > 0),
+      note: note.trim() || undefined,
+      unitPrice: priced.unitPrice,
+      quantity,
+    });
     if (router.canGoBack()) router.back();
     else router.replace({ pathname: "/shop/[id]", params: { id: shop._id } });
   }
