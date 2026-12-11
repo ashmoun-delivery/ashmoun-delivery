@@ -136,7 +136,7 @@ function Resend({ sentAt, disabled, onPress }: { sentAt: number; disabled: boole
   if (left > 0) {
     return (
       <AppText variant="caption" tone="muted" style={styles.center}>
-        ابعت تاني بعد 0:{String(left).padStart(2, "0")}
+        ابعت تاني بعد {Math.floor(left / 60)}:{String(left % 60).padStart(2, "0")}
       </AppText>
     );
   }
