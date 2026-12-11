@@ -3,7 +3,7 @@ import { useConvexAuth, useQuery } from "convex/react";
 import { router, useIsFocused } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useEffect, useState } from "react";
-import { AccessibilityInfo, Pressable, StyleSheet, View } from "react-native";
+import { AccessibilityInfo, Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
 import Animated, { css } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Path } from "react-native-svg";
@@ -68,22 +68,22 @@ function useReduceMotion() {
 
 function SearchHint({ running }: { running: boolean }) {
   const reduceMotion = useReduceMotion();
+  const { fontScale } = useWindowDimensions();
   const [typed, setTyped] = useState({ word: 0, length: 0, deleting: false });
+  const holding = !typed.deleting && typed.length === WORDS[typed.word].length;
 
   useEffect(() => {
     if (!running || reduceMotion) return;
-    const word = WORDS[typed.word];
-    const full = !typed.deleting && typed.length === word.length;
     const empty = typed.deleting && typed.length === 0;
-    const next = full
+    const next = holding
       ? { ...typed, deleting: true }
       : empty
         ? { word: (typed.word + 1) % WORDS.length, length: 0, deleting: false }
         : { ...typed, length: typed.length + (typed.deleting ? -1 : 1) };
-    const delay = full ? 1400 : empty ? 250 : typed.deleting ? 55 : 110;
+    const delay = holding ? 1400 : empty ? 250 : typed.deleting ? 55 : 110;
     const timer = setTimeout(() => setTyped(next), delay);
     return () => clearTimeout(timer);
-  }, [running, reduceMotion, typed]);
+  }, [running, reduceMotion, typed, holding]);
 
   if (reduceMotion) return <AppText tone="muted">دور على أكلة أو محل</AppText>;
   return (
@@ -91,7 +91,9 @@ function SearchHint({ running }: { running: boolean }) {
       <AppText tone="muted">
         دور على <AppText style={styles.word}>{WORDS[typed.word].slice(0, typed.length)}</AppText>
       </AppText>
-      <Animated.View style={[caret.blink, { animationPlayState: running ? "running" : "paused" }]} />
+      <Animated.View
+        style={[caret.bar, { height: 18 * fontScale }, holding && caret.blink, { animationPlayState: running ? "running" : "paused" }]}
+      />
     </View>
   );
 }
@@ -127,11 +129,8 @@ const styles = StyleSheet.create({
 });
 
 const caret = css.create({
+  bar: { width: 2, borderRadius: 1, backgroundColor: colors.primary },
   blink: {
-    width: 2,
-    height: 18,
-    borderRadius: 1,
-    backgroundColor: colors.primary,
     animationName: { "0%": { opacity: 1 }, "50%": { opacity: 1 }, "51%": { opacity: 0 }, "100%": { opacity: 0 } },
     animationDuration: "1s",
     animationIterationCount: "infinite",
