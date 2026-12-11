@@ -116,8 +116,9 @@ describe("orders.place", () => {
     ).rejects.toThrow("مقفول");
   });
 
-  test("places an order of any size", async () => {
-    const { asUser, market, addressId, bread } = await setup();
+  test("places an order under a shop's stored minimum", async () => {
+    const { t, asUser, market, addressId, bread } = await setup();
+    await t.run((ctx) => ctx.db.patch(market, { minOrder: 100 }));
     await expect(place(asUser, { shopId: market, addressId, note: "", items: [line(bread)] })).resolves.toBeTruthy();
   });
 
