@@ -54,9 +54,13 @@ export default function Profile() {
     <ScrollView contentContainerStyle={styles.screen}>
       <View style={[styles.card, styles.header]}>
         <View style={styles.avatar}>
-          <AppText variant="title" tone="primaryInk">
-            {me?.name.slice(0, 1)}
-          </AppText>
+          {me?.name ? (
+            <AppText variant="title" tone="primaryInk">
+              {me.name.slice(0, 1)}
+            </AppText>
+          ) : (
+            <Ionicons name="person" size={22} color={colors.primaryInk} />
+          )}
         </View>
         <View style={styles.flex}>
           <AppText variant="subtitle">{me?.name}</AppText>
@@ -65,6 +69,12 @@ export default function Profile() {
           </AppText>
         </View>
       </View>
+
+      {me?.name === "" ? (
+        <View style={styles.group}>
+          <Row icon="person" title="اكتب اسمك" subtitle="عشان المندوب يعرف يسأل عليك" onPress={() => router.push("/sign-in")} />
+        </View>
+      ) : null}
 
       <View style={styles.group}>
         <Row
