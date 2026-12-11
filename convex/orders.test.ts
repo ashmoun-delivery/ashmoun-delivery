@@ -26,11 +26,12 @@ async function setup() {
     return {
       userId, addressId, otherAddressId,
       market: shop("ماركت البركة")._id,
+      burger: shop("برجر الميدان")._id,
       sweets: shop("حلواني الشروق")._id,
       milk: product("لبن كامل الدسم 1 لتر"),
       bread: product("عيش بلدي (5 أرغفة)"),
       basbousa: product("بسبوسة بالقشطة"),
-      fries: product("بطاطس"),
+      rings: product("حلقات بصل"),
     };
   });
   const asUser = t.withIdentity({ subject: `${ids.userId}|session` });
@@ -41,8 +42,8 @@ type Caller = Awaited<ReturnType<typeof setup>>["asUser"];
 type PlaceArgs = Omit<FunctionArgs<typeof api.orders.place>, "expectedTotal">;
 
 async function place(caller: Caller, args: PlaceArgs) {
-  const quote = await caller.query(api.orders.quote, { shopId: args.shopId, items: args.items });
-  const expectedTotal = quote.kind === "ok" ? quote.subtotal + quote.deliveryFee : 0;
+  const quote = await caller.query(api.orders.quote, { items: args.items });
+  const expectedTotal = quote.kind === "ok" ? quote.total : 0;
   return await caller.mutation(api.orders.place, { ...args, expectedTotal });
 }
 
@@ -52,15 +53,15 @@ describe("orders.quote", () => {
   test("prices the cart from current product data", async () => {
     const { t, asUser, market, milk } = await setup();
     await t.run((ctx) => ctx.db.patch(milk, { price: 50 }));
-    expect(await asUser.query(api.orders.quote, { shopId: market, items: [line(milk, 2)] })).toMatchObject({
-      kind: "ok", unitPrices: [50], subtotal: 100, paused: false,
+    expect(await asUser.query(api.orders.quote, { items: [line(milk, 2)] })).toMatchObject({
+      kind: "ok", unitPrices: [50], subtotal: 100, shops: [{ id: market, paused: false }],
     });
   });
 
-  test("explains a removed product instead of blaming the one-shop rule", async () => {
+  test("explains a product removed from the menu", async () => {
     const { t, asUser, market, milk } = await setup();
     await t.run((ctx) => ctx.db.delete(milk));
-    expect(await asUser.query(api.orders.quote, { shopId: market, items: [line(milk)] })).toMatchObject({
+    expect(await asUser.query(api.orders.quote, { items: [line(milk)] })).toMatchObject({
       kind: "invalid", message: expect.stringContaining("اتشال"),
     });
   });
@@ -69,7 +70,7 @@ describe("orders.quote", () => {
 describe("orders.place", () => {
   test("charges the single delivery fee, refuses while delivery is paused or the total moved", async () => {
     const { t, asUser, market, addressId, milk, bread } = await setup();
-    const args = { shopId: market, addressId, note: " بسرعة ", items: [line(milk, 2), line(bread)] };
+    const args = { addressId, note: " بسرعة ", items: [line(milk, 2), line(bread)] };
     const orderId = await place(asUser, args);
     const order = await asUser.query(api.orders.get, { orderId });
     expect(order).toMatchObject({
@@ -89,22 +90,37 @@ describe("orders.place", () => {
   test("keeps each dish's note on its own order item", async () => {
     const { asUser, market, addressId, milk } = await setup();
     const items = [{ ...line(milk), note: "  من غير سكر " }, line(milk, 2)];
-    const orderId = await place(asUser, { shopId: market, addressId, note: "", items });
+    const orderId = await place(asUser, { addressId, note: "", items });
     const order = await asUser.query(api.orders.get, { orderId });
     expect(order?.items.map((i) => [i.quantity, i.note])).toEqual([[1, "من غير سكر"], [2, undefined]]);
   });
 
-  test("rejects items from another shop", async () => {
-    const { asUser, market, addressId, milk, fries } = await setup();
-    await expect(
-      place(asUser, { shopId: market, addressId, note: "", items: [line(milk), line(fries)] }),
-    ).rejects.toThrow("محل واحد");
+  test("charges one extra-shop fee per shop after the first and keeps each item's shop", async () => {
+    const { t, asUser, market, burger, addressId, milk, rings } = await setup();
+    await t.run(async (ctx) => {
+      const settings = (await ctx.db.query("deliverySettings").first())!;
+      await ctx.db.patch(settings._id, { extraShopFee: 4 });
+      await ctx.db.patch(burger, { hours: (await ctx.db.get(market))!.hours });
+    });
+    const items = [line(milk, 2), line(rings)];
+    const orderId = await place(asUser, { addressId, note: "", items });
+    const order = await asUser.query(api.orders.get, { orderId });
+    expect(order).toMatchObject({
+      subtotal: 114, deliveryFee: 10, extraShopFee: 4, total: 128,
+      shops: [{ shopId: market }, { shopId: burger }],
+    });
+    expect(order?.items.map((i) => i.shopId)).toEqual([market, burger]);
+
+    await t.run(async (ctx) => ctx.db.patch((await ctx.db.query("deliverySettings").first())!._id, { extraShopFee: 6 }));
+    await expect(asUser.mutation(api.orders.place, { addressId, note: "", items, expectedTotal: order!.total })).rejects.toThrow(
+      "الإجمالي اتغير",
+    );
   });
 
   test("rejects a closed (paused) shop", async () => {
     const { asUser, sweets, addressId, basbousa } = await setup();
     await expect(
-      place(asUser, { shopId: sweets, addressId, note: "", items: [line(basbousa)] }),
+      place(asUser, { addressId, note: "", items: [line(basbousa)] }),
     ).rejects.toThrow("واقف");
   });
 
@@ -112,29 +128,29 @@ describe("orders.place", () => {
     const { t, asUser, market, addressId, milk } = await setup();
     await t.run((ctx) => ctx.db.patch(market, { hours: [] }));
     await expect(
-      place(asUser, { shopId: market, addressId, note: "", items: [line(milk)] }),
+      place(asUser, { addressId, note: "", items: [line(milk)] }),
     ).rejects.toThrow("مقفول");
   });
 
   test("places an order under a shop's stored minimum", async () => {
     const { t, asUser, market, addressId, bread } = await setup();
     await t.run((ctx) => ctx.db.patch(market, { minOrder: 100 }));
-    await expect(place(asUser, { shopId: market, addressId, note: "", items: [line(bread)] })).resolves.toBeTruthy();
+    await expect(place(asUser, { addressId, note: "", items: [line(bread)] })).resolves.toBeTruthy();
   });
 
   test("rejects someone else's address and bad quantities", async () => {
     const { asUser, market, addressId, otherAddressId, milk } = await setup();
     await expect(
-      place(asUser, { shopId: market, addressId: otherAddressId, note: "", items: [line(milk)] }),
+      place(asUser, { addressId: otherAddressId, note: "", items: [line(milk)] }),
     ).rejects.toThrow("العنوان");
     await expect(
-      place(asUser, { shopId: market, addressId, note: "", items: [line(milk, 0.5)] }),
+      place(asUser, { addressId, note: "", items: [line(milk, 0.5)] }),
     ).rejects.toThrow("كمية");
   });
 
   test("other users can't read the order", async () => {
     const { t, asUser, market, addressId, milk } = await setup();
-    const orderId = await place(asUser, { shopId: market, addressId, note: "", items: [line(milk)] });
+    const orderId = await place(asUser, { addressId, note: "", items: [line(milk)] });
     const otherId = await t.run(async (ctx) => (await ctx.db.query("users").collect())[1]._id);
     expect(await t.withIdentity({ subject: `${otherId}|s` }).query(api.orders.get, { orderId })).toBeNull();
   });
@@ -143,19 +159,19 @@ describe("orders.place", () => {
 describe("orders.cancel", () => {
   test("customers can cancel while the order is created, not after it's confirmed", async () => {
     const { t, asUser, market, addressId, milk } = await setup();
-    const first = await place(asUser, { shopId: market, addressId, note: "", items: [line(milk)] });
+    const first = await place(asUser, { addressId, note: "", items: [line(milk)] });
     await asUser.mutation(api.orders.cancel, { orderId: first });
     expect((await asUser.query(api.orders.get, { orderId: first }))?.status).toBe("cancelled");
     await expect(asUser.mutation(api.orders.cancel, { orderId: first })).rejects.toThrow("اتلغى قبل كده");
 
-    const second = await place(asUser, { shopId: market, addressId, note: "", items: [line(milk)] });
+    const second = await place(asUser, { addressId, note: "", items: [line(milk)] });
     await t.run((ctx) => ctx.db.patch(second, { status: "confirmed" }));
     await expect(asUser.mutation(api.orders.cancel, { orderId: second })).rejects.toThrow("مينفعش");
   });
 
   test("other users can't cancel someone's order", async () => {
     const { t, asUser, market, addressId, milk } = await setup();
-    const orderId = await place(asUser, { shopId: market, addressId, note: "", items: [line(milk)] });
+    const orderId = await place(asUser, { addressId, note: "", items: [line(milk)] });
     const otherId = await t.run(async (ctx) => (await ctx.db.query("users").collect())[1]._id);
     await expect(
       t.withIdentity({ subject: `${otherId}|s` }).mutation(api.orders.cancel, { orderId }),

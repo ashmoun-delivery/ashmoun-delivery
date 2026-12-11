@@ -1,8 +1,8 @@
 import { getAuthUserId } from "@convex-dev/auth/server";
 import { ConvexError, v, type Infer } from "convex/values";
-import type { Doc } from "./_generated/dataModel";
+import type { Doc, Id } from "./_generated/dataModel";
 import { mutation, query, type QueryCtx } from "./_generated/server";
-import { readDelivery } from "./lib/delivery";
+import { etaMinutes, extraShopsCharge, readDelivery } from "./lib/delivery";
 import { normalizeOrder } from "./lib/orders";
 import { isShopOpen } from "./lib/hours";
 import { canCustomerCancel } from "./lib/orderStatus";
@@ -23,9 +23,10 @@ const cartItems = v.array(
 );
 
 // The one place cart lines are priced, shared by the live quote and by place().
-async function priceCart(ctx: QueryCtx, shop: Doc<"shops">, lines: Infer<typeof cartItems>) {
+async function priceCart(ctx: QueryCtx, lines: Infer<typeof cartItems>) {
   if (lines.length === 0) throw new ConvexError("السلة فاضية");
   if (lines.length > MAX_LINES) throw new ConvexError("الطلب كبير، قسمه على أكتر من طلب");
+  const shops = new Map<Id<"shops">, Doc<"shops">>();
   const items = [];
   for (const line of lines) {
     if (!Number.isInteger(line.quantity) || line.quantity < 1 || line.quantity > MAX_QUANTITY) {
@@ -33,7 +34,9 @@ async function priceCart(ctx: QueryCtx, shop: Doc<"shops">, lines: Infer<typeof 
     }
     const product = await ctx.db.get(line.productId);
     if (product === null) throw new ConvexError("فيه منتج في السلة اتشال من المنيو، شيله وكمل");
-    if (product.shopId !== shop._id) throw new ConvexError("كل الطلب لازم يكون من محل واحد");
+    const shop = shops.get(product.shopId) ?? (await ctx.db.get(product.shopId));
+    if (shop === null) throw new ConvexError(`المحل بتاع ${product.name} مش متاح دلوقتي، شيله وكمل`);
+    shops.set(shop._id, shop);
     if (!product.available) throw new ConvexError(`${product.name} مش متاح دلوقتي`);
     const priced = priceLine(product, line.selections);
     if (priced.kind === "invalid") throw new ConvexError(`اختيارات ${product.name} اتغيرت، شيله وضيفه تاني`);
@@ -41,6 +44,7 @@ async function priceCart(ctx: QueryCtx, shop: Doc<"shops">, lines: Infer<typeof 
     if (note.length > MAX_DISH_NOTE) throw new ConvexError(`ملاحظة ${product.name} لازم تكون أقل من ${MAX_DISH_NOTE} حرف`);
     items.push({
       productId: product._id,
+      shopId: shop._id,
       name: product.name,
       optionsLabel: priced.optionsLabel,
       unitPrice: priced.unitPrice,
@@ -50,27 +54,27 @@ async function priceCart(ctx: QueryCtx, shop: Doc<"shops">, lines: Infer<typeof 
     });
   }
   const subtotal = items.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0);
-  return { items, subtotal };
+  return { items, subtotal, shops: [...shops.values()] };
 }
 
 export const quote = query({
-  args: { shopId: v.id("shops"), items: cartItems },
+  args: { items: cartItems },
   handler: async (ctx, args) => {
-    const shop = await ctx.db.get(args.shopId);
-    if (shop === null) return { kind: "invalid" as const, message: "المحل ده مش متاح دلوقتي" };
     try {
-      const { items, subtotal } = await priceCart(ctx, shop, args.items);
+      const { items, subtotal, shops } = await priceCart(ctx, args.items);
       const delivery = await readDelivery(ctx);
+      const extraShopsFee = extraShopsCharge(delivery.extraShopFee, shops.length);
       return {
         kind: "ok" as const,
         unitPrices: items.map((i) => i.unitPrice),
         subtotal,
-        // The client decides open/closed from these so the answer follows the clock.
-        hours: shop.hours,
-        paused: shop.paused,
         deliveryFee: delivery.fee,
+        extraShopsFee,
+        total: subtotal + delivery.fee + extraShopsFee,
+        // The client decides open/closed from these so the answer follows the clock.
+        shops: shops.map((shop) => ({ id: shop._id, name: shop.name, hours: shop.hours, paused: shop.paused })),
         deliveryPaused: delivery.paused,
-        etaMinutes: shop.prepMinutes + delivery.minutes,
+        etaMinutes: etaMinutes(shops, delivery.minutes),
       };
     } catch (error) {
       if (error instanceof ConvexError && typeof error.data === "string") {
@@ -83,7 +87,6 @@ export const quote = query({
 
 export const place = mutation({
   args: {
-    shopId: v.id("shops"),
     addressId: v.id("addresses"),
     note: v.string(),
     items: cartItems,
@@ -97,22 +100,22 @@ export const place = mutation({
     const delivery = await readDelivery(ctx);
     if (delivery.paused) throw new ConvexError("التوصيل واقف دلوقتي");
 
-    const shop = await ctx.db.get(args.shopId);
-    if (shop === null) throw new ConvexError("المحل غير موجود");
-    const now = Date.now();
-    if (shop.paused) throw new ConvexError("المحل واقف استقبال طلبات مؤقتاً");
-    if (!isShopOpen(shop, now)) throw new ConvexError("المحل مقفول دلوقتي");
-
     const note = args.note.trim();
     if (note.length > MAX_NOTE) throw new ConvexError(`الملاحظات لازم تكون أقل من ${MAX_NOTE} حرف`);
 
-    const { items, subtotal } = await priceCart(ctx, shop, args.items);
-    const total = subtotal + delivery.fee;
+    const { items, subtotal, shops } = await priceCart(ctx, args.items);
+    const now = Date.now();
+    for (const shop of shops) {
+      if (shop.paused) throw new ConvexError(`${shop.name} واقف استقبال طلبات مؤقتاً`);
+      if (!isShopOpen(shop, now)) throw new ConvexError(`${shop.name} مقفول دلوقتي`);
+    }
+    const total = subtotal + delivery.fee + extraShopsCharge(delivery.extraShopFee, shops.length);
     if (total !== args.expectedTotal) throw new ConvexError("الإجمالي اتغير، راجعه وأكد تاني");
 
     return await ctx.db.insert("orders", {
       userId: user._id,
-      shops: [{ shopId: shop._id, name: shop.name }],
+      shops: shops.map((shop) => ({ shopId: shop._id, name: shop.name })),
+      removedShops: [],
       address: {
         label: address.label,
         street: address.street,
@@ -125,7 +128,8 @@ export const place = mutation({
       note,
       subtotal,
       deliveryFee: delivery.fee,
-      etaMinutes: shop.prepMinutes + delivery.minutes,
+      extraShopFee: delivery.extraShopFee,
+      etaMinutes: etaMinutes(shops, delivery.minutes),
       total,
       payment: "cod",
       status: "created",

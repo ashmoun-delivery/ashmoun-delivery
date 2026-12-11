@@ -21,3 +21,7 @@ export async function readDelivery(ctx: QueryCtx) {
 export function extraShopsCharge(extraShopFee: number, shopCount: number) {
   return extraShopFee * Math.max(0, shopCount - 1);
 }
+
+export function etaMinutes(shops: { prepMinutes: number }[], deliveryMinutes: number) {
+  return Math.max(0, ...shops.map((s) => s.prepMinutes)) + deliveryMinutes;
+}

@@ -30,7 +30,7 @@ async function setup() {
   const asCustomer = t.withIdentity({ subject: `${ids.customerId}|s` });
   const asAdmin = t.withIdentity({ subject: `${ids.adminId}|s` });
   const orderId = await asCustomer.mutation(api.orders.place, {
-    shopId: ids.market, addressId: ids.addressId, note: "", items: [{ productId: ids.milk, quantity: 1, selections: [] }],
+    addressId: ids.addressId, note: "", items: [{ productId: ids.milk, quantity: 1, selections: [] }],
     expectedTotal: ids.milkTotal,
   });
   return { t, asCustomer, asAdmin, orderId, ...ids };
