@@ -20,22 +20,29 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
-      - uses: actions/cache@v6
-        with:
-          path: /tmp/metro-*
-          key: metro-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ github.sha }}
-          restore-keys: metro-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-
       # Typed routes come from `expo start`; without them tsc types every href as a plain string.
       - name: Generate typed routes
         run: pnpm exec expo customize tsconfig.json
       - run: pnpm typecheck
       - run: pnpm lint
       - run: pnpm test
+
+  bundle:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - uses: actions/cache@v6
+        with:
+          path: /tmp/metro-*
+          key: metro-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ github.sha }}
+          restore-keys: metro-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-
       - name: Bundle Android
         run: pnpm exec expo export --platform android --output-dir dist
 
   deploy:
-    needs: checks
+    needs: [checks, bundle]
     if: github.event_name == 'push'
     runs-on: ubuntu-24.04
     timeout-minutes: 60
