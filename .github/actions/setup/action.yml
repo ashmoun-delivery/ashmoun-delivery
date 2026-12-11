@@ -1,5 +1,5 @@
 name: Setup
-description: Installs pnpm, Node and the dependencies, and eas-cli logged in when expo-token is set.
+description: Installs pnpm, Node and the dependencies (node_modules is cached by lockfile), and eas-cli logged in when expo-token is set.
 
 inputs:
   expo-token:
@@ -15,8 +15,13 @@ runs:
     - uses: actions/setup-node@v7
       with:
         node-version: 22
-        cache: pnpm
-    - run: pnpm install --frozen-lockfile
+    - id: modules
+      uses: actions/cache@v6
+      with:
+        path: node_modules
+        key: node-modules-${{ runner.os }}-node22-${{ hashFiles('pnpm-lock.yaml') }}
+    - if: steps.modules.outputs.cache-hit != 'true'
+      run: pnpm install --frozen-lockfile
       shell: bash
     - if: inputs.expo-token != ''
       uses: expo/expo-github-action@v9
