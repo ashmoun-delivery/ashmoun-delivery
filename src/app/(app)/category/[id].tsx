@@ -40,6 +40,12 @@ function previewDishes(products: Doc<"products">[]) {
   return [...products].sort((a, b) => Number(b.available) - Number(a.available) || Number(b.imageUrl !== undefined) - Number(a.imageUrl !== undefined));
 }
 
+function summary(total: number, open: number) {
+  const shops = total === 1 ? "محل واحد" : total === 2 ? "محلين" : total <= 10 ? `${total} محلات` : `${total} محل`;
+  const status = open === 0 ? (total === 1 ? "مقفول دلوقتي" : "كلهم مقفولين دلوقتي") : open === 1 ? "واحد مفتوح دلوقتي" : `${open} مفتوحين دلوقتي`;
+  return `${shops} · ${status}`;
+}
+
 export default function CategoryShops() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const now = useNow();
@@ -94,7 +100,7 @@ export default function CategoryShops() {
               {category?.name ?? ""}
             </AppText>
             <AppText variant="caption" tone="onPrimary">
-              {shops === undefined ? " " : `${shops.length} محل · ${openCount} مفتوحين دلوقتي`}
+              {shops === undefined ? " " : summary(shops.length, openCount)}
             </AppText>
           </View>
         </View>
