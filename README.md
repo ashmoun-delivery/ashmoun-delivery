@@ -2,7 +2,7 @@
 
 Order-delivery app for the city of Birket El Sab (Menoufia). Customers order from local shops and pay cash on delivery. Admins run orders, drivers, delivery settings and menus from the same app.
 
-The customer flow: anyone can browse shops and fill a cart; sign-in (phone and password) is asked at checkout, the address only when ordering, and placing an order opens its tracking page. Customers can add a note to each dish, rate a delivered order and order it again.
+The customer flow: anyone can browse shops and fill a cart; sign-in (phone, then a 6-digit code, then a name the first time) is asked at checkout, the address only when ordering, and placing an order opens its tracking page. Customers can add a note to each dish, rate a delivered order and order it again.
 
 Expo SDK 58 (Expo Router, TypeScript), Convex (database, functions, auth), and EAS (builds and updates). The app is Arabic-only and right-to-left.
 

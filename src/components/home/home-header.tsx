@@ -20,20 +20,17 @@ export function HomeHeader() {
   const addresses = useQuery(api.addresses.mine, isAuthenticated ? {} : "skip");
   const address = addresses?.[0];
 
-  const [label, place] = !isAuthenticated
-    ? ["بنوصل داخل", DELIVERY_CITY]
-    : address
-      ? ["التوصيل إلى", addressName(address)]
-      : ["التوصيل إلى", "حدد عنوانك"];
+  const [label, place] = address ? ["التوصيل إلى", addressName(address)] : ["بنوصل داخل", DELIVERY_CITY];
 
   return (
     <View>
       {focused ? <StatusBar style="light" /> : null}
       <View style={[styles.header, { paddingTop: insets.top + space.sm }]}>
         <Pressable
-          accessibilityRole="button"
-          accessibilityHint={isAuthenticated ? "يفتح عناوينك" : "يفتح تسجيل الدخول"}
-          onPress={() => router.push(isAuthenticated ? "/addresses" : "/sign-in")}
+          accessibilityRole={isAuthenticated ? "button" : "text"}
+          accessibilityHint={isAuthenticated ? "يفتح عناوينك" : undefined}
+          disabled={!isAuthenticated}
+          onPress={() => router.push("/addresses")}
           style={({ pressed }) => [styles.address, pressed && styles.pressed]}>
           <AppText variant="caption" tone="onPrimary" style={styles.label}>
             {label}
@@ -42,7 +39,7 @@ export function HomeHeader() {
             <AppText tone="onPrimary" numberOfLines={1} style={styles.place}>
               {place}
             </AppText>
-            <Ionicons name="chevron-down" size={16} color={colors.onPrimary} />
+            {isAuthenticated ? <Ionicons name="chevron-down" size={16} color={colors.onPrimary} /> : null}
           </View>
         </Pressable>
         <Pressable

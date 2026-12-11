@@ -18,6 +18,16 @@ export const me = query({
   },
 });
 
+export const setName = mutation({
+  args: { name: v.string() },
+  handler: async (ctx, args) => {
+    const user = await requireUser(ctx);
+    const name = args.name.trim();
+    if (name.length < 2 || name.length > 50) throw new ConvexError("اكتب اسمك");
+    await ctx.db.patch(user._id, { name });
+  },
+});
+
 const pushToken = /^Expo(nent)?PushToken\[.+\]$/;
 const MAX_PUSH_TOKENS = 5;
 

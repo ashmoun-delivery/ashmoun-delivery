@@ -4,6 +4,9 @@ settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
 
+patchedDependencies:
+  '@convex-dev/auth': d44a780b33bd7179454b812a0d7c576ce0bdb209ac12afbee6758f5780dcccaf
+
 importers:
 
   .:
@@ -13,7 +16,7 @@ importers:
         version: 0.41.3
       '@convex-dev/auth':
         specifier: ^0.0.96
-        version: 0.0.96(@auth/core@0.41.3)(convex@1.48.0(react@19.3.0))(react@19.3.0)
+        version: 0.0.96(patch_hash=d44a780b33bd7179454b812a0d7c576ce0bdb209ac12afbee6758f5780dcccaf)(@auth/core@0.41.3)(convex@1.48.0(react@19.3.0))(react@19.3.0)
       '@expo-google-fonts/cairo':
         specifier: ^0.4.2
         version: 0.4.2
@@ -5103,7 +5106,7 @@ snapshots:
       '@babel/helper-string-parser': 7.29.11
       '@babel/helper-validator-identifier': 7.29.7
 
-  '@convex-dev/auth@0.0.96(@auth/core@0.41.3)(convex@1.48.0(react@19.3.0))(react@19.3.0)':
+  '@convex-dev/auth@0.0.96(patch_hash=d44a780b33bd7179454b812a0d7c576ce0bdb209ac12afbee6758f5780dcccaf)(@auth/core@0.41.3)(convex@1.48.0(react@19.3.0))(react@19.3.0)':
     dependencies:
       '@auth/core': 0.41.3
       '@oslojs/crypto': 1.0.1

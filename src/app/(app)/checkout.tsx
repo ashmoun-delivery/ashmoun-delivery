@@ -28,12 +28,13 @@ const MAX_NOTE = 300;
 export default function Checkout() {
   const { isLoading, isAuthenticated } = useConvexAuth();
   const { shop, lines } = useCart();
+  const me = useQuery(api.users.me, isAuthenticated ? {} : "skip");
   const addresses = useQuery(api.addresses.mine, isAuthenticated ? {} : "skip");
   const [placed, setPlaced] = useState(false);
 
   if (!placed && (!shop || lines.length === 0)) return <Redirect href="/cart" />;
-  if (isLoading) return <Loading />;
-  if (!isAuthenticated) return <SignInStep />;
+  if (isLoading || (isAuthenticated && me === undefined)) return <Loading />;
+  if (!isAuthenticated || !me?.name) return <SignInStep />;
   if (addresses === undefined) return <Loading />;
   if (addresses.length === 0) {
     return (
@@ -57,11 +58,12 @@ function Loading() {
 }
 
 function SignInStep() {
+  const { isAuthenticated } = useConvexAuth();
   const { shop, lines } = useCart();
   const quote = useCartQuote();
   return (
     <FormScreen>
-      <Stack.Screen options={{ title: "تسجيل الدخول" }} />
+      <Stack.Screen options={{ title: isAuthenticated ? "بياناتك" : "تسجيل الدخول" }} />
       <View style={styles.saved}>
         <Ionicons name="cart" size={28} color={colors.primary} />
         <View style={styles.flex}>
@@ -74,11 +76,14 @@ function SignInStep() {
           {quote?.kind === "ok" ? formatPrice(quote.subtotal + quote.deliveryFee) : "..."}
         </AppText>
       </View>
-      <View>
-        <AppText variant="title">آخر خطوة قبل الطلب</AppText>
-        <AppText tone="muted">سجل الدخول برقمك عشان المندوب يكلمك ونبعتلك حالة الطلب.</AppText>
-      </View>
-      <SignInForm />
+      <SignInForm
+        intro={
+          <View>
+            <AppText variant="title">آخر خطوة قبل الطلب</AppText>
+            <AppText tone="muted">سجل الدخول برقمك عشان المندوب يكلمك ونبعتلك حالة الطلب.</AppText>
+          </View>
+        }
+      />
     </FormScreen>
   );
 }

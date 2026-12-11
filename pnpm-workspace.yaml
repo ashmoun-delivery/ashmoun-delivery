@@ -1,3 +1,5 @@
 allowBuilds:
   esbuild: true
   unrs-resolver: true
+patchedDependencies:
+  '@convex-dev/auth': patches/@convex-dev__auth.patch
