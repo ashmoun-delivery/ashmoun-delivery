@@ -1,6 +1,6 @@
 import { useAuthActions } from "@convex-dev/auth/react";
 import { useConvexAuth, useMutation, useQuery } from "convex/react";
-import { type ReactNode, useState } from "react";
+import { useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
 import { api } from "@/convex/_generated/api";
 import { normalizePhone, toLatinDigits } from "@/convex/lib/phone";
@@ -8,24 +8,27 @@ import { errorMessage } from "@/lib/errors";
 import { useNow } from "@/lib/use-now";
 import { colors, fonts, space } from "@/theme";
 import { AppText } from "./app-text";
+import { Sheet } from "./sheet";
 import { Button } from "./button";
 import { TextField } from "./text-field";
 
 const CODE_LENGTH = 6;
 const RESEND_AFTER_S = 60;
 
-export function SignInForm({ intro }: { intro?: ReactNode }) {
+export function SignInForm({ checkout }: { checkout: boolean }) {
   const { isAuthenticated } = useConvexAuth();
   const me = useQuery(api.users.me, isAuthenticated ? {} : "skip");
-  if (!isAuthenticated) return <PhoneCodeForm intro={intro} />;
-  if (me?.name === "") return <NameForm />;
-  return <ActivityIndicator color={colors.primary} />;
+  return (
+    <Sheet>
+      {!isAuthenticated ? <PhoneCodeForm checkout={checkout} /> : me?.name === "" ? <NameForm /> : <ActivityIndicator color={colors.primary} />}
+    </Sheet>
+  );
 }
 
 type Sent = { phone: string; sentAt: number };
 type Step = { kind: "phone"; sent?: Sent } | ({ kind: "code"; resent: boolean } & Sent);
 
-function PhoneCodeForm({ intro }: { intro?: ReactNode }) {
+function PhoneCodeForm({ checkout }: { checkout: boolean }) {
   const { signIn } = useAuthActions();
   const [step, setStep] = useState<Step>({ kind: "phone" });
   const [phone, setPhone] = useState("");
@@ -72,7 +75,10 @@ function PhoneCodeForm({ intro }: { intro?: ReactNode }) {
   if (step.kind === "phone") {
     return (
       <View style={styles.form}>
-        {intro}
+        <View>
+          <AppText variant="title">ادخل برقم موبايلك</AppText>
+          <AppText tone="muted">{checkout ? "سلتك محفوظة. هنبعتلك كود ونكمل الطلب." : "هنبعتلك كود من 6 أرقام في رسالة."}</AppText>
+        </View>
         <TextField
           label="رقم الموبايل"
           placeholder="01xxxxxxxxx"
