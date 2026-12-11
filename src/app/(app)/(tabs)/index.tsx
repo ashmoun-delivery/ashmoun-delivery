@@ -69,19 +69,35 @@ export default function Home() {
 
 function HomeSkeleton() {
   return (
-    <View style={styles.list} accessibilityLabel="بيحمل" aria-busy>
-      <Skeleton height={160} radius={radius.lg} />
-      <View style={styles.circles}>
+    <View style={[styles.list, styles.skeleton]} accessibilityLabel="بيحمل" aria-busy>
+      <Skeleton height={170} radius={radius.lg} />
+      <View style={[styles.circles, styles.bleed]}>
         {[0, 1, 2, 3, 4].map((i) => (
-          <Skeleton key={i} width={64} height={64} radius={32} />
+          <View key={i} style={styles.category}>
+            <Skeleton width={64} height={64} radius={32} />
+            <Skeleton width={48} height={12} />
+          </View>
         ))}
       </View>
-      <Skeleton width={120} height={24} />
-      <View style={styles.circles}>
-        {[0, 1].map((i) => (
-          <Skeleton key={i} width={150} height={150} radius={radius.md} />
-        ))}
-      </View>
+      {(["dish", "shop", "dish"] as const).map((kind, i) => (
+        <View key={i} style={styles.railSkeleton}>
+          <Skeleton width={140} height={24} />
+          <View style={[styles.circles, styles.bleed]}>
+            {[0, 1, 2].map((j) =>
+              kind === "dish" ? (
+                <View key={j} style={styles.dishSkeleton}>
+                  <Skeleton height={112} radius={radius.md} />
+                  <Skeleton width="80%" height={14} />
+                  <Skeleton width="50%" height={12} />
+                  <Skeleton width={56} height={16} />
+                </View>
+              ) : (
+                <Skeleton key={j} width={260} height={210} radius={radius.lg} />
+              ),
+            )}
+          </View>
+        </View>
+      ))}
     </View>
   );
 }
@@ -95,4 +111,7 @@ const styles = StyleSheet.create({
   circles: { flexDirection: "row", gap: space.md, paddingHorizontal: space.lg },
   category: { width: 72, alignItems: "center", gap: space.xs },
   circle: { borderRadius: 32 },
+  skeleton: { flex: 1, overflow: "hidden" },
+  railSkeleton: { gap: space.sm },
+  dishSkeleton: { width: 150, gap: space.xs },
 });
