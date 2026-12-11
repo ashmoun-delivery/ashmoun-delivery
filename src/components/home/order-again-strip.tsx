@@ -22,7 +22,7 @@ function since(at: number, now: number) {
 function latestPerShops(orders: Order[]) {
   const seen = new Set<string>();
   return orders.filter((o) => {
-    const shops = o.shops.map((s) => s.shopId).join();
+    const shops = o.shops.map((s) => s.shopId).sort().join();
     if (o.status !== "delivered" || seen.has(shops)) return false;
     seen.add(shops);
     return true;
