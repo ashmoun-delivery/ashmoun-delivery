@@ -12,7 +12,7 @@ import { canCustomerCancel, expectedArrival } from "@/convex/lib/orderStatus";
 import { AppText } from "@/components/app-text";
 import { Button } from "@/components/button";
 import { DishNote } from "@/components/dish-note";
-import { isActive, OrderSteps, statusLook } from "@/components/order-status";
+import { isActive, OrderSteps, orderSteps, statusLook } from "@/components/order-status";
 import { SignedOut } from "@/components/signed-out";
 import { StarRating } from "@/components/star-rating";
 import { Unavailable } from "@/components/unavailable";
@@ -20,6 +20,7 @@ import { SUPPORT_WHATSAPP } from "@/constants";
 import { confirm } from "@/lib/confirm";
 import { errorMessage } from "@/lib/errors";
 import { arrivalLabel } from "@/lib/eta";
+import { callPhone } from "@/lib/links";
 import { useOrderAgain } from "@/lib/order-again";
 import { orderCode } from "@/lib/order-code";
 import { showToast } from "@/lib/toast";
@@ -85,6 +86,7 @@ export default function OrderTracking() {
   const { isLoading, isAuthenticated } = useConvexAuth();
   const order = useQuery(api.orders.get, isAuthenticated ? { orderId: id } : "skip");
   const cancel = useMutation(api.orders.cancel);
+  const rate = useMutation(api.ratings.rate);
   const { orderAgain, pendingId } = useOrderAgain();
   const [cancelling, setCancelling] = useState(false);
   const insets = useSafeAreaInsets();
@@ -122,12 +124,6 @@ export default function OrderTracking() {
     }
   }
 
-  function call(phone: string) {
-    Linking.openURL(`tel:${phone}`).catch(() =>
-      showToast({ message: `الجهاز ده مش بيدعم الاتصال، رقم المندوب ${phone}`, tone: "error" }),
-    );
-  }
-
   return (
     <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + space.xl }}>
       <Stack.Screen
@@ -152,7 +148,7 @@ export default function OrderTracking() {
       </View>
 
       <View style={styles.body}>
-        {isActive(order.status) ? <OrderSteps status={order.status} /> : null}
+        {isActive(order.status) ? <OrderSteps status={order.status} steps={orderSteps} /> : null}
 
         {order.status === "delivered" ? (
           <>
@@ -165,7 +161,7 @@ export default function OrderTracking() {
                       {shop.name}
                     </AppText>
                   ) : null}
-                  <StarRating orderId={order._id} shopId={shop.shopId} rating={shop.rating} />
+                  <StarRating rating={shop.rating} onRate={(stars) => rate({ orderId: order._id, shopId: shop.shopId, stars })} />
                 </View>
               ))}
             </View>
@@ -196,7 +192,7 @@ export default function OrderTracking() {
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={`اتصل بالمندوب ${driver.name}`}
-              onPress={() => call(driver.phone)}
+              onPress={() => callPhone(driver.phone, "المندوب")}
               style={({ pressed }) => [styles.callButton, pressed && styles.pressed]}>
               <Ionicons name="call" size={20} color={colors.onPrimary} />
             </Pressable>
