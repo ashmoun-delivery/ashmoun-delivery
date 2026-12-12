@@ -1,6 +1,7 @@
 import { ConvexError, v } from "convex/values";
 import type { Id } from "./_generated/dataModel";
 import { mutation, type MutationCtx } from "./_generated/server";
+import { isFileOf, photoRejected } from "./lib/files";
 import { searchText } from "./lib/search";
 import { requireAdmin } from "./lib/session";
 
@@ -55,8 +56,6 @@ export const updateProduct = mutation({
   },
 });
 
-const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
-
 export const generatePhotoUploadUrl = mutation({
   args: {},
   handler: async (ctx) => {
@@ -68,12 +67,11 @@ export const generatePhotoUploadUrl = mutation({
 type PhotoCheck = { kind: "ok"; url: string } | { kind: "rejected"; message: string };
 
 export async function checkPhoto(ctx: MutationCtx, storageId: Id<"_storage">): Promise<PhotoCheck> {
-  const file = await ctx.db.system.get(storageId);
   const url = await ctx.storage.getUrl(storageId);
-  if (file === null || url === null) return { kind: "rejected", message: "الصورة مش موجودة، جرب ترفعها تاني" };
-  if (!file.contentType?.startsWith("image/") || file.size > MAX_PHOTO_BYTES) {
+  if (url === null) return { kind: "rejected", message: "الصورة مش موجودة، جرب ترفعها تاني" };
+  if (!(await isFileOf(ctx, storageId, "image"))) {
     await ctx.storage.delete(storageId);
-    return { kind: "rejected", message: "لازم تكون صورة أصغر من 5 ميجا" };
+    return { kind: "rejected", message: photoRejected };
   }
   return { kind: "ok", url };
 }

@@ -4,13 +4,10 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useToastClearance } from "@/lib/toast";
 import { colors, space } from "@/theme";
 
-type Props = PropsWithChildren<{ footer?: ReactNode }>;
-
-export function FormScreen({ children, footer }: Props) {
-  const [footerHeight, setFooterHeight] = useState(0);
+/** Fills a screen and shrinks above the keyboard, so a fixed footer stays in view. */
+export function KeyboardFrame({ children }: PropsWithChildren) {
   const frame = useRef<ComponentRef<typeof View>>(null);
   const [windowTop, setWindowTop] = useState(0);
-  useToastClearance(footer ? footerHeight + space.sm : 0);
   return (
     <View ref={frame} style={styles.safe} onLayout={() => frame.current?.measureInWindow((_x, y) => setWindowTop(y))}>
       <SafeAreaView style={styles.safe} edges={["bottom"]}>
@@ -19,21 +16,33 @@ export function FormScreen({ children, footer }: Props) {
           style={styles.safe}
           behavior="padding"
           keyboardVerticalOffset={windowTop}>
-          <ScrollView
-            style={styles.safe}
-            contentContainerStyle={styles.content}
-            contentInsetAdjustmentBehavior="automatic"
-            keyboardShouldPersistTaps="handled">
-            {children}
-          </ScrollView>
-          {footer ? (
-            <View style={styles.footer} onLayout={(e) => setFooterHeight(e.nativeEvent.layout.height)}>
-              {footer}
-            </View>
-          ) : null}
+          {children}
         </KeyboardAvoidingView>
       </SafeAreaView>
     </View>
+  );
+}
+
+type Props = PropsWithChildren<{ footer?: ReactNode }>;
+
+export function FormScreen({ children, footer }: Props) {
+  const [footerHeight, setFooterHeight] = useState(0);
+  useToastClearance(footer ? footerHeight + space.sm : 0);
+  return (
+    <KeyboardFrame>
+      <ScrollView
+        style={styles.safe}
+        contentContainerStyle={styles.content}
+        contentInsetAdjustmentBehavior="automatic"
+        keyboardShouldPersistTaps="handled">
+        {children}
+      </ScrollView>
+      {footer ? (
+        <View style={styles.footer} onLayout={(e) => setFooterHeight(e.nativeEvent.layout.height)}>
+          {footer}
+        </View>
+      ) : null}
+    </KeyboardFrame>
   );
 }
 

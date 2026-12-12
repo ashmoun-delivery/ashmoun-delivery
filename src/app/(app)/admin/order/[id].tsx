@@ -1,17 +1,17 @@
 import { useMutation, useQuery } from "convex/react";
 import { Stack, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
-import { ActivityIndicator, Linking, Pressable, ScrollView, Share, StyleSheet, useWindowDimensions, View } from "react-native";
+import { ActivityIndicator, Linking, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import { extraShopsCharge } from "@/convex/lib/delivery";
 import { itemsByShop, shopNames, type Order } from "@/convex/lib/orders";
 import { expectedArrival, nextStatuses, statusLabels, type OrderStatus } from "@/convex/lib/orderStatus";
-import { normalizePhone } from "@/convex/lib/phone";
 import { ADMIN_MAX_WIDTH, adminPage } from "@/components/admin-grid";
 import { AppText } from "@/components/app-text";
 import { Button } from "@/components/button";
+import { DriverPicker, useDriverChoice } from "@/components/driver-picker";
 import { DishNote } from "@/components/dish-note";
 import { OrderTimeline, StatusPill } from "@/components/order-status";
 import { PriceSummary } from "@/components/price-summary";
@@ -20,6 +20,7 @@ import { confirm } from "@/lib/confirm";
 import { errorMessage } from "@/lib/errors";
 import { cairoFormat } from "@/lib/cairo-time";
 import { arrivalLabel } from "@/lib/eta";
+import { mapLink, sendToDriver } from "@/lib/links";
 import { useNow } from "@/lib/use-now";
 import { orderCode } from "@/lib/order-code";
 import { card, colors, formatPrice, radius, space } from "@/theme";
@@ -34,10 +35,6 @@ const actionLabels: Record<OrderStatus, string> = {
   returned: "مرتجع",
   cancelled: "إلغاء الطلب",
 };
-
-function mapLink(point: { lat: number; lng: number } | undefined) {
-  return point ? `https://maps.google.com/?q=${point.lat},${point.lng}` : "";
-}
 
 function addressMessage(order: Order) {
   const { street, location } = order.address;
@@ -55,11 +52,10 @@ function addressMessage(order: Order) {
 export default function AdminOrder() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const order = useQuery(api.admin.order, { orderId: id });
-  const drivers = useQuery(api.admin.drivers);
+  const driverChoice = useDriverChoice();
   const setStatus = useMutation(api.admin.setStatus);
   const removeShop = useMutation(api.admin.removeShop);
   const [removingId, setRemovingId] = useState<Id<"shops"> | null>(null);
-  const [driverId, setDriverId] = useState<Id<"drivers"> | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<OrderStatus | null>(null);
   const wide = useWindowDimensions().width >= 900;
@@ -70,12 +66,7 @@ export default function AdminOrder() {
 
   const next = nextStatuses[order.status];
   const arrival = expectedArrival(order);
-  const activeDrivers = drivers?.filter((d) => d.active) ?? [];
-  const selectedDriverId = activeDrivers.some((d) => d._id === driverId)
-    ? driverId
-    : activeDrivers.length === 1
-      ? activeDrivers[0]._id
-      : null;
+  const { location } = order.address;
   const forward = next.filter((s) => s !== "cancelled" && s !== "returned");
   const destructive = next.filter((s) => s === "cancelled" || s === "returned");
 
@@ -92,7 +83,7 @@ export default function AdminOrder() {
     setError(null);
     setBusy(status);
     try {
-      await setStatus({ orderId: order._id, status, driverId: status === "with_driver" ? (selectedDriverId ?? undefined) : undefined });
+      await setStatus({ orderId: order._id, status, driverId: status === "with_driver" ? driverChoice.selected?._id : undefined });
     } catch (e) {
       setError(errorMessage(e));
     } finally {
@@ -124,44 +115,11 @@ export default function AdminOrder() {
   const driverPicker = next.includes("with_driver") ? (
     <View style={styles.card}>
       <AppText variant="subtitle">اختار المندوب</AppText>
-      {activeDrivers.length === 0 ? <AppText tone="muted">مفيش مندوبين متاحين</AppText> : null}
-      {activeDrivers.map((driver) => {
-        const selected = driver._id === selectedDriverId;
-        return (
-          <Pressable
-            key={driver._id}
-            accessibilityRole="radio"
-            accessibilityState={{ selected }}
-            onPress={() => setDriverId(driver._id)}
-            style={[styles.option, selected && styles.optionOn]}>
-            <View style={[styles.radio, selected && styles.radioOn]} />
-            <View style={styles.flex}>
-              <AppText variant="subtitle">{driver.name}</AppText>
-              <AppText variant="caption" tone="muted">
-                {driver.phone}
-              </AppText>
-            </View>
-          </Pressable>
-        );
-      })}
+      <DriverPicker choice={driverChoice} />
     </View>
   ) : null;
 
   const openUrl = (url: string, failure: string) => Linking.openURL(url).catch(() => setError(failure));
-
-  async function sendAddress(current: Order) {
-    const message = addressMessage(current);
-    const driverPhone = current.driver ? normalizePhone(current.driver.phone) : null;
-    if (driverPhone) {
-      return openUrl(`https://wa.me/2${driverPhone}?text=${encodeURIComponent(message)}`, "مقدرناش نفتح واتساب");
-    }
-    try {
-      await Share.share({ message });
-    } catch (e) {
-      if (e instanceof Error && e.name === "AbortError") return;
-      await openUrl(`https://wa.me/?text=${encodeURIComponent(message)}`, "مقدرناش نفتح واتساب");
-    }
-  }
 
   return (
     <SafeAreaView style={styles.screen} edges={["bottom"]}>
@@ -198,13 +156,15 @@ export default function AdminOrder() {
               <Button
                 kind="secondary"
                 label={order.driver ? `ابعت العنوان لـ${order.driver.name}` : "ابعت العنوان للمندوب"}
-                onPress={() => void sendAddress(order)}
+                onPress={() =>
+                  void sendToDriver(order.driver?.phone, addressMessage(order)).catch(() => setError("مقدرناش نفتح واتساب"))
+                }
               />
-              {order.address.location ? (
+              {location ? (
                 <Button
                   kind="secondary"
                   label="افتح الموقع على الخريطة"
-                  onPress={() => void openUrl(mapLink(order.address.location), "مقدرناش نفتح الخريطة")}
+                  onPress={() => void openUrl(mapLink(location), "مقدرناش نفتح الخريطة")}
                 />
               ) : null}
               {order.driver ? (
@@ -301,7 +261,7 @@ export default function AdminOrder() {
         <View style={styles.footer}>
           <View style={[styles.footerInner, adminPage, { maxWidth: ADMIN_MAX_WIDTH - space.lg * 2 }]}>
             {error ? <AppText tone="danger">{error}</AppText> : null}
-            {forward.includes("with_driver") && selectedDriverId === null ? (
+            {forward.includes("with_driver") && driverChoice.selected === undefined ? (
               <AppText variant="caption" tone="mutedInk" style={wide ? styles.footerHint : undefined}>
                 اختار مندوب الأول
               </AppText>
@@ -312,7 +272,7 @@ export default function AdminOrder() {
                 style={wide ? styles.footerButton : undefined}
                 label={actionLabels[status]}
                 loading={busy === status}
-                disabled={busy !== null || (status === "with_driver" && selectedDriverId === null)}
+                disabled={busy !== null || (status === "with_driver" && driverChoice.selected === undefined)}
                 onPress={() => void move(status)}
               />
             ))}
@@ -340,19 +300,6 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   struck: { textDecorationLine: "line-through" },
   link: { minHeight: 44, justifyContent: "center" },
-  option: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: space.md,
-    padding: space.md,
-    borderRadius: radius.md,
-    borderWidth: 1.5,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
-  },
-  optionOn: { borderColor: colors.primary, backgroundColor: colors.primarySoft },
-  radio: { width: 20, height: 20, borderRadius: 10, borderWidth: 2, borderColor: colors.faint },
-  radioOn: { borderColor: colors.primary, backgroundColor: colors.primary },
   footerInner: { gap: space.sm },
   footerButton: { alignSelf: "flex-end", width: 360 },
   footerHint: { alignSelf: "flex-end", width: 360 },

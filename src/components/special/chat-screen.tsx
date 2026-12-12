@@ -1,0 +1,48 @@
+import { useRef, useState, type ComponentRef, type PropsWithChildren, type ReactNode } from "react";
+import { ScrollView, StyleSheet, View } from "react-native";
+import { KeyboardFrame } from "@/components/form-screen";
+import { useToastClearance } from "@/lib/toast";
+import { colors, space } from "@/theme";
+
+/** A chat held at its newest message, between a `bar` that never scrolls away and a `footer`. */
+export function ChatScreen({ bar, footer, children }: PropsWithChildren<{ bar: ReactNode; footer: ReactNode }>) {
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
+  const [footerHeight, setFooterHeight] = useState(0);
+  useToastClearance(footerHeight + space.sm);
+  const toEnd = () => scroll.current?.scrollToEnd({ animated: false });
+
+  return (
+    <KeyboardFrame>
+      <View style={styles.bar}>
+        <View style={[styles.column, styles.barContent]}>{bar}</View>
+      </View>
+      <ScrollView
+        ref={scroll}
+        style={styles.grow}
+        contentContainerStyle={[styles.column, styles.content]}
+        keyboardShouldPersistTaps="handled"
+        onContentSizeChange={toEnd}
+        onLayout={toEnd}>
+        {children}
+      </ScrollView>
+      <View style={styles.footer} onLayout={(e) => setFooterHeight(e.nativeEvent.layout.height)}>
+        <View style={styles.column}>{footer}</View>
+      </View>
+    </KeyboardFrame>
+  );
+}
+
+const styles = StyleSheet.create({
+  grow: { flex: 1 },
+  column: { width: "100%", maxWidth: 760, alignSelf: "center" },
+  bar: {
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
+    backgroundColor: colors.surface,
+    boxShadow: "0 4px 10px rgba(60, 30, 10, 0.05)",
+    zIndex: 1,
+  },
+  barContent: { gap: space.sm, paddingHorizontal: space.lg, paddingVertical: space.md },
+  footer: { borderTopWidth: 1, borderTopColor: colors.border, backgroundColor: colors.surface },
+  content: { gap: space.sm, padding: space.lg },
+});

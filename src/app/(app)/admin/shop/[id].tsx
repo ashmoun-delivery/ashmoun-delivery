@@ -14,7 +14,7 @@ import { TextField } from "@/components/text-field";
 import { ToggleRow } from "@/components/toggle-row";
 import { Unavailable } from "@/components/unavailable";
 import { errorMessage } from "@/lib/errors";
-import { usePhotoUpload } from "@/lib/upload-photo";
+import { usePhotoUpload } from "@/lib/upload";
 import { card, colors, fonts, radius, space } from "@/theme";
 
 export default function AdminShopMenu() {
