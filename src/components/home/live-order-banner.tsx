@@ -6,34 +6,72 @@ import { api } from "@/convex/_generated/api";
 import { shopNames } from "@/convex/lib/orders";
 import { AppText } from "@/components/app-text";
 import { expectedArrival } from "@/convex/lib/orderStatus";
-import { isActive, orderProgress, ProgressBar, statusLook } from "@/components/order-status";
+import { specialOrderArrival } from "@/convex/lib/specialOrders";
+import { isActive, orderProgress, ProgressBar, statusLook, type ActiveStatus } from "@/components/order-status";
+import { specialLook } from "@/components/special/special-status";
 import { arrivalLabel } from "@/lib/eta";
 import { useNow } from "@/lib/use-now";
-import { colors, fonts, radius, space } from "@/theme";
+import { colors, fonts, radius, space, type IconName } from "@/theme";
 
 export function LiveOrderBanner() {
   const { isAuthenticated } = useConvexAuth();
   const orders = useQuery(api.orders.mine, isAuthenticated ? {} : "skip");
-  const now = useNow();
   const order = orders?.find((o) => isActive(o.status));
   if (!order || !isActive(order.status)) return null;
-  const look = statusLook[order.status];
-  const arrival = expectedArrival(order);
+  return (
+    <Banner
+      icon={statusLook[order.status].icon}
+      title={`طلبك ${statusLook[order.status].short}`}
+      about={shopNames(order.shops)}
+      arrival={expectedArrival(order)}
+      status={order.status}
+      onPress={() => router.push({ pathname: "/order/[id]", params: { id: order._id } })}
+    />
+  );
+}
 
+export function LiveSpecialOrderBanner() {
+  const { isAuthenticated } = useConvexAuth();
+  const orders = useQuery(api.specialOrders.mine, isAuthenticated ? {} : "skip");
+  const order = orders?.find((o) => isActive(o.status));
+  if (!order || !isActive(order.status)) return null;
+  return (
+    <Banner
+      icon={specialLook[order.status].icon}
+      title={specialLook[order.status].title}
+      about={order.snippet}
+      arrival={specialOrderArrival(order)}
+      status={order.status}
+      onPress={() => router.push({ pathname: "/special/[id]", params: { id: order._id } })}
+    />
+  );
+}
+
+type BannerProps = {
+  icon: IconName;
+  title: string;
+  about: string;
+  arrival: number | null;
+  status: ActiveStatus;
+  onPress: () => void;
+};
+
+function Banner({ icon, title, about, arrival, status, onPress }: BannerProps) {
+  const now = useNow();
   return (
     <Pressable
       accessibilityRole="link"
       accessibilityHint="تتبع الطلب"
-      onPress={() => router.push({ pathname: "/order/[id]", params: { id: order._id } })}
+      onPress={onPress}
       style={({ pressed }) => [styles.banner, pressed && styles.pressed]}>
       <View style={styles.row}>
-        <Ionicons name={look.icon} size={24} color={colors.onPrimary} />
+        <Ionicons name={icon} size={24} color={colors.onPrimary} />
         <View style={styles.body}>
           <AppText variant="subtitle" tone="onPrimary">
-            طلبك {look.short}
+            {title}
           </AppText>
           <AppText variant="caption" tone="onPrimary" numberOfLines={1} style={styles.sub}>
-            {arrival === null ? shopNames(order.shops) : `${arrivalLabel(arrival, now)} · ${shopNames(order.shops)}`}
+            {arrival === null ? about : `${arrivalLabel(arrival, now)} · ${about}`}
           </AppText>
         </View>
         <View style={styles.track}>
@@ -42,7 +80,7 @@ export function LiveOrderBanner() {
           </AppText>
         </View>
       </View>
-      <ProgressBar value={orderProgress(order.status)} track="#4A4038" />
+      <ProgressBar value={orderProgress(status)} track="#4A4038" />
     </Pressable>
   );
 }
