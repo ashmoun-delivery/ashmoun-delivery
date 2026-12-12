@@ -1,5 +1,6 @@
 import { router } from "expo-router";
-import { StyleSheet, View } from "react-native";
+import { useEffect } from "react";
+import { Platform, StyleSheet, View } from "react-native";
 import { AppText } from "@/components/app-text";
 import { Button } from "@/components/button";
 import { Sheet } from "@/components/sheet";
@@ -14,6 +15,13 @@ const done = () => router.dismissTo("/checkout");
 export default function CheckoutNote() {
   const note = useCart((s) => s.note);
   const setNote = useCart((s) => s.setNote);
+
+  useEffect(() => {
+    // Browsers open a focused textarea with the caret before its text; native fields put it after.
+    if (Platform.OS !== "web" || !(document.activeElement instanceof HTMLTextAreaElement)) return;
+    const field = document.activeElement;
+    field.setSelectionRange(field.value.length, field.value.length);
+  }, []);
 
   return (
     <Sheet footer={<Button label="تم" onPress={done} />}>

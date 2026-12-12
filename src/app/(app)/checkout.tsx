@@ -239,9 +239,24 @@ function Review({ address, onPlaced }: { address: Doc<"addresses"> | undefined; 
   );
 }
 
+function clearNote() {
+  const { note, setNote } = useCart.getState();
+  setNote("");
+  showToast({
+    message: "اتمسحت الملاحظة",
+    icon: "trash",
+    action: {
+      label: "تراجع",
+      onPress: () => {
+        const cart = useCart.getState();
+        if (cart.lines.length > 0 && !cart.note) setNote(note);
+      },
+    },
+  });
+}
+
 function NoteCard() {
-  const note = useCart((s) => s.note).trim();
-  const setNote = useCart((s) => s.setNote);
+  const note = useCart((s) => s.note).replace(/\s+/g, " ").trim();
 
   return (
     <View style={[styles.card, styles.noteCard]}>
@@ -269,7 +284,7 @@ function NoteCard() {
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="امسح الملاحظة"
-          onPress={() => setNote("")}
+          onPress={clearNote}
           style={({ pressed }) => [styles.removeNote, pressed && styles.pressed]}>
           <Ionicons name="close" size={22} color={colors.mutedInk} />
         </Pressable>
