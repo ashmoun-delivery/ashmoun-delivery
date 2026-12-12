@@ -24,7 +24,7 @@ export function TextField({ label, trailing, style, onFocus, onBlur, ...props }:
           setFocused(false);
           onBlur?.(e);
         }}
-        style={[styles.input, focused && styles.focused, trailing ? styles.withTrailing : null, webNoOutline, style]}
+        style={[styles.input, props.multiline && styles.multiline, focused && styles.focused, trailing ? styles.withTrailing : null, webNoOutline, style]}
         {...props}
       />
       {trailing ? <View style={styles.trailing}>{trailing}</View> : null}
@@ -52,6 +52,7 @@ const styles = StyleSheet.create({
     // Native RTL already aligns inputs to the right; web inputs use dir="auto".
     textAlign: Platform.OS === "web" ? "right" : undefined,
   },
+  multiline: { minHeight: 80, paddingVertical: space.md, textAlignVertical: "top" },
   focused: { borderColor: colors.primary },
   withTrailing: { paddingEnd: 52 },
   trailing: { position: "absolute", end: 0, bottom: 0, width: 50, height: 50, alignItems: "center", justifyContent: "center" },

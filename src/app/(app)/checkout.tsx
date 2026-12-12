@@ -8,20 +8,15 @@ import type { Doc } from "@/convex/_generated/dataModel";
 import { shopNames } from "@/convex/lib/orders";
 import { AppText } from "@/components/app-text";
 import { Button } from "@/components/button";
-import { Chip } from "@/components/chip";
 import { DishNote } from "@/components/dish-note";
 import { FormScreen } from "@/components/form-screen";
 import { PriceSummary } from "@/components/price-summary";
-import { TextField } from "@/components/text-field";
 import { cartProblem, cartShops, useCart, useCartQuote } from "@/lib/cart";
 import { errorMessage } from "@/lib/errors";
 import { haptics } from "@/lib/haptics";
 import { showToast } from "@/lib/toast";
 import { useNow } from "@/lib/use-now";
 import { card, colors, formatPrice, space } from "@/theme";
-
-const QUICK_NOTES = ["اتصل قبل ما توصل", "سيبه عند الباب", "معايا فكة"];
-const MAX_NOTE = 300;
 
 export default function Checkout() {
   const { isLoading, isAuthenticated } = useConvexAuth();
@@ -62,6 +57,7 @@ function Loading() {
 
 const openSignIn = () => router.push({ pathname: "/sign-in", params: { from: "checkout" } });
 const openAddress = () => router.push({ pathname: "/address-new", params: { from: "checkout" } });
+const openNote = () => router.push("/checkout-note");
 
 function SignInStep() {
   const { isAuthenticated } = useConvexAuth();
@@ -119,21 +115,15 @@ function SignInStep() {
 }
 
 function Review({ address, onPlaced }: { address: Doc<"addresses"> | undefined; onPlaced: () => void }) {
-  const { lines, clear } = useCart();
+  const { lines, note, clear } = useCart();
   const place = useMutation(api.orders.place);
   const quote = useCartQuote();
   const priced = quote?.kind === "ok" ? quote : undefined;
   const problem = cartProblem(quote, useNow());
-  const [quickNotes, setQuickNotes] = useState<string[]>([]);
-  const [otherNote, setOtherNote] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [placing, setPlacing] = useState(false);
   const total = priced?.total;
   const notedLines = lines.filter((l) => l.note);
-
-  function toggleNote(note: string) {
-    setQuickNotes((notes) => (notes.includes(note) ? notes.filter((n) => n !== note) : [...notes, note]));
-  }
 
   async function submit() {
     if (address === undefined || total === undefined || placing) return;
@@ -142,7 +132,7 @@ function Review({ address, onPlaced }: { address: Doc<"addresses"> | undefined; 
     try {
       const orderId = await place({
         addressId: address._id,
-        note: [...QUICK_NOTES.filter((n) => quickNotes.includes(n)), otherNote.trim()].filter(Boolean).join("، "),
+        note,
         items: lines.map((l) => ({ productId: l.productId, quantity: l.quantity, selections: l.selections, note: l.note })),
         expectedTotal: total,
       });
@@ -224,21 +214,7 @@ function Review({ address, onPlaced }: { address: Doc<"addresses"> | undefined; 
         </View>
       </View>
 
-      <View style={styles.card}>
-        <AppText variant="subtitle">ملاحظات للطلب أو المندوب</AppText>
-        <View style={styles.chips}>
-          {QUICK_NOTES.map((note) => (
-            <Chip key={note} label={note} selected={quickNotes.includes(note)} onPress={() => toggleNote(note)} />
-          ))}
-        </View>
-        <TextField
-          label="ملاحظة تانية (اختياري)"
-          placeholder="اكتب ملاحظة تانية…"
-          value={otherNote}
-          onChangeText={setOtherNote}
-          maxLength={MAX_NOTE - QUICK_NOTES.join("، ").length - 2}
-        />
-      </View>
+      <NoteCard />
 
       {notedLines.length > 0 ? (
         <View style={styles.card}>
@@ -263,6 +239,60 @@ function Review({ address, onPlaced }: { address: Doc<"addresses"> | undefined; 
   );
 }
 
+function clearNote() {
+  const { note, setNote } = useCart.getState();
+  setNote("");
+  showToast({
+    message: "اتمسحت الملاحظة",
+    icon: "trash",
+    action: {
+      label: "تراجع",
+      onPress: () => {
+        const cart = useCart.getState();
+        if (cart.lines.length > 0 && !cart.note) setNote(note);
+      },
+    },
+  });
+}
+
+function NoteCard() {
+  const note = useCart((s) => s.note).replace(/\s+/g, " ").trim();
+
+  return (
+    <View style={[styles.card, styles.noteCard]}>
+      <Pressable accessibilityRole="button" onPress={openNote} style={({ pressed }) => [styles.note, pressed && styles.pressed]}>
+        <Ionicons name="chatbox-ellipses" size={22} color={colors.primary} />
+        {note ? (
+          <View style={styles.flex}>
+            <AppText variant="caption" tone="muted">
+              ملاحظة للتوصيل
+            </AppText>
+            <AppText variant="subtitle" numberOfLines={2}>
+              {note}
+            </AppText>
+          </View>
+        ) : (
+          <>
+            <AppText variant="subtitle" tone="primaryInk" style={styles.flex}>
+              ضيف ملاحظة للتوصيل
+            </AppText>
+            <Ionicons name="add" size={22} color={colors.primaryInk} />
+          </>
+        )}
+      </Pressable>
+      {note ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="امسح الملاحظة"
+          onPress={clearNote}
+          style={({ pressed }) => [styles.removeNote, pressed && styles.pressed]}>
+          <Ionicons name="close" size={22} color={colors.mutedInk} />
+        </Pressable>
+      ) : null}
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
   loading: { marginTop: space.xxl },
   flex: { flex: 1 },
@@ -274,5 +304,7 @@ const styles = StyleSheet.create({
   line: { flexDirection: "row", alignItems: "center", gap: space.md },
   change: { minHeight: 44, justifyContent: "center" },
   pressed: { opacity: 0.6 },
-  chips: { flexDirection: "row", flexWrap: "wrap", gap: space.sm },
+  noteCard: { flexDirection: "row", gap: 0, padding: 0 },
+  note: { flex: 1, flexDirection: "row", alignItems: "center", gap: space.md, padding: space.lg },
+  removeNote: { justifyContent: "center", paddingHorizontal: space.lg },
 });

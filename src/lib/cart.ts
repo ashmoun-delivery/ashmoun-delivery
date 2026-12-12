@@ -26,6 +26,8 @@ export type CartLine = {
 
 type CartState = {
   lines: CartLine[];
+  note: string;
+  setNote: (note: string) => void;
   add: (line: Omit<CartLine, "key">) => void;
   setQuantity: (key: string, quantity: number) => void;
   clear: () => void;
@@ -68,11 +70,14 @@ export const useCart = create<CartState>()(
   persist(
     (set) => ({
       lines: [],
+      note: "",
+      setNote: (note) => set({ note }),
       add: (line) =>
         set((state) => {
           const key = lineKey(line.productId, line.selections, line.note);
           const existing = state.lines.find((l) => l.key === key);
           return {
+            note: state.lines.length > 0 ? state.note : "",
             lines: existing
               ? state.lines.map((l) =>
                   l.key === key ? { ...l, quantity: Math.min(MAX_QUANTITY, l.quantity + line.quantity) } : l,
@@ -87,7 +92,7 @@ export const useCart = create<CartState>()(
               ? state.lines.filter((l) => l.key !== key)
               : state.lines.map((l) => (l.key === key ? { ...l, quantity: Math.min(MAX_QUANTITY, quantity) } : l)),
         })),
-      clear: () => set({ lines: [] }),
+      clear: () => set({ lines: [], note: "" }),
     }),
     {
       name: "cart",
