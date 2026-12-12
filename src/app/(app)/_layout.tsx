@@ -24,6 +24,7 @@ export default function AppLayout() {
       </Stack.Protected>
       <Stack.Screen name="product/[id]" options={sheetOptions} />
       <Stack.Screen name="sign-in" options={sheetOptions} />
+      <Stack.Screen name="checkout-note" options={sheetOptions} />
       <Stack.Protected guard={isAuthenticated}>
         <Stack.Screen name="addresses" options={sheetOptions} />
         <Stack.Screen name="address-new" options={sheetOptions} />

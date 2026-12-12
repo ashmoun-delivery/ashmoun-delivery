@@ -108,7 +108,6 @@ export function AddressForm({ title, address, submitLabel, onSaved, onDelete }: 
         }}
         maxLength={300}
         multiline
-        style={styles.multiline}
       />
       {!canPickOnMap ? (
         <LocationButton state={location} onPress={() => void locate()} />
@@ -204,7 +203,6 @@ function LocationButton({ state, onPress }: { state: LocationState; onPress: () 
 }
 
 const styles = StyleSheet.create({
-  multiline: { minHeight: 80, paddingVertical: space.md, textAlignVertical: "top" },
   locate: { flexDirection: "row", alignItems: "center", gap: space.md, padding: space.lg, borderRadius: radius.md },
   locateIdle: { borderWidth: 1.5, borderStyle: "dashed", borderColor: colors.primary, backgroundColor: colors.surface },
   locateDone: { backgroundColor: colors.successSoft },
