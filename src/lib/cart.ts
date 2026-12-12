@@ -77,6 +77,7 @@ export const useCart = create<CartState>()(
           const key = lineKey(line.productId, line.selections, line.note);
           const existing = state.lines.find((l) => l.key === key);
           return {
+            note: state.lines.length > 0 ? state.note : "",
             lines: existing
               ? state.lines.map((l) =>
                   l.key === key ? { ...l, quantity: Math.min(MAX_QUANTITY, l.quantity + line.quantity) } : l,
@@ -85,13 +86,12 @@ export const useCart = create<CartState>()(
           };
         }),
       setQuantity: (key, quantity) =>
-        set((state) => {
-          if (quantity > 0) {
-            return { lines: state.lines.map((l) => (l.key === key ? { ...l, quantity: Math.min(MAX_QUANTITY, quantity) } : l)) };
-          }
-          const lines = state.lines.filter((l) => l.key !== key);
-          return { lines, note: lines.length > 0 ? state.note : "" };
-        }),
+        set((state) => ({
+          lines:
+            quantity <= 0
+              ? state.lines.filter((l) => l.key !== key)
+              : state.lines.map((l) => (l.key === key ? { ...l, quantity: Math.min(MAX_QUANTITY, quantity) } : l)),
+        })),
       clear: () => set({ lines: [], note: "" }),
     }),
     {
