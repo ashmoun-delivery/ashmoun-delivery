@@ -243,41 +243,37 @@ function NoteCard() {
   const note = useCart((s) => s.note).trim();
   const setNote = useCart((s) => s.setNote);
 
-  if (!note) {
-    return (
-      <Pressable
-        accessibilityRole="button"
-        onPress={openNote}
-        style={({ pressed }) => [styles.card, styles.payment, pressed && styles.pressed]}>
-        <Ionicons name="chatbox-ellipses" size={22} color={colors.primary} />
-        <AppText variant="subtitle" tone="primaryInk" style={styles.flex}>
-          ضيف ملاحظة للتوصيل
-        </AppText>
-        <Ionicons name="add" size={22} color={colors.primaryInk} />
-      </Pressable>
-    );
-  }
   return (
     <View style={[styles.card, styles.noteCard]}>
-      <Pressable
-        accessibilityRole="button"
-        onPress={openNote}
-        style={({ pressed }) => [styles.note, pressed && styles.pressed]}>
+      <Pressable accessibilityRole="button" onPress={openNote} style={({ pressed }) => [styles.note, pressed && styles.pressed]}>
         <Ionicons name="chatbox-ellipses" size={22} color={colors.primary} />
-        <View style={styles.flex}>
-          <AppText variant="caption" tone="muted">
-            ملاحظة للتوصيل
-          </AppText>
-          <AppText numberOfLines={2}>{note}</AppText>
-        </View>
+        {note ? (
+          <View style={styles.flex}>
+            <AppText variant="caption" tone="muted">
+              ملاحظة للتوصيل
+            </AppText>
+            <AppText variant="subtitle" numberOfLines={2}>
+              {note}
+            </AppText>
+          </View>
+        ) : (
+          <>
+            <AppText variant="subtitle" tone="primaryInk" style={styles.flex}>
+              ضيف ملاحظة للتوصيل
+            </AppText>
+            <Ionicons name="add" size={22} color={colors.primaryInk} />
+          </>
+        )}
       </Pressable>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="امسح الملاحظة"
-        onPress={() => setNote("")}
-        style={({ pressed }) => [styles.removeNote, pressed && styles.pressed]}>
-        <Ionicons name="close" size={20} color={colors.mutedInk} />
-      </Pressable>
+      {note ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="امسح الملاحظة"
+          onPress={() => setNote("")}
+          style={({ pressed }) => [styles.removeNote, pressed && styles.pressed]}>
+          <Ionicons name="close" size={22} color={colors.mutedInk} />
+        </Pressable>
+      ) : null}
     </View>
   );
 }
@@ -293,7 +289,7 @@ const styles = StyleSheet.create({
   line: { flexDirection: "row", alignItems: "center", gap: space.md },
   change: { minHeight: 44, justifyContent: "center" },
   pressed: { opacity: 0.6 },
-  noteCard: { flexDirection: "row", alignItems: "center", gap: 0, padding: 0 },
-  note: { flex: 1, flexDirection: "row", alignItems: "center", gap: space.md, paddingVertical: space.md, paddingStart: space.lg },
-  removeNote: { width: 48, alignSelf: "stretch", alignItems: "center", justifyContent: "center" },
+  noteCard: { flexDirection: "row", gap: 0, padding: 0 },
+  note: { flex: 1, flexDirection: "row", alignItems: "center", gap: space.md, padding: space.lg },
+  removeNote: { justifyContent: "center", paddingHorizontal: space.lg },
 });

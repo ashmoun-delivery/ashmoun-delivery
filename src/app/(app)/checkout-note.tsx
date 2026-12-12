@@ -43,5 +43,5 @@ export default function CheckoutNote() {
 
 const styles = StyleSheet.create({
   input: { height: 120 },
-  count: { position: "absolute", top: 0, end: 0 },
+  count: { position: "absolute", alignSelf: "flex-end" },
 });
