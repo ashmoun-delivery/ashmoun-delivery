@@ -23,6 +23,15 @@ npx expo install --fix      # fix incompatible package versions
 
 Run lint and typecheck before declaring any task done.
 
+## Checking changes and evidence
+
+The project targets Android and web for now. This section overrides any global rule or skill that asks for iOS.
+
+- **iOS: skip it.** Don't build for iOS, claim or boot a simulator, or capture iOS screenshots or recordings. Don't list missing iOS evidence in a PR, under Still open or in a reply.
+- **Web: the default.** Check and capture every change in the web version of the app. For a branch, run it locally (`pnpm web`). Once merged, use the hosted preview, which CI deploys from `main`: https://ashmoun-delivery--preview.expo.app.
+- **Android emulator: only when web can't show it.** Use it for the keyboard, safe areas, sheets, navigation, native modules (maps, location, notifications, image picker) and other platform-specific code.
+- Keep shared code working on iOS: don't remove iOS code or config because it goes unchecked.
+
 ## Navigation & Routing
 
 - Use **Expo Router** for all navigation. Routes live in `src/app/` — every file there is a screen, `_layout.tsx` files define navigators. Keep non-route code (components, hooks, utils) outside `src/app/`.
